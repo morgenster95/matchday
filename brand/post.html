@@ -1,0 +1,60 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>PIXKICKER post</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet"><style>body{margin:0;background:#222}canvas{width:540px;image-rendering:pixelated}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+// Launch post 1080x1350: drawn on a 216x270 grid, x5.
+import { VARIANTS, buildSprite } from '../proto/styles.js';
+import { drawText as drawTiny } from '../proto/font.js';
+await document.fonts.load('8px Silkscreen'); await document.fonts.load('16px Silkscreen'); await document.fonts.load('24px Silkscreen'); await document.fonts.load('32px Silkscreen');
+import { NATIONS } from '../sim/match.js';
+const W = 216, H = 270, K = 5;
+const cv = document.getElementById('c'); cv.width = W * K; cv.height = H * K;
+const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(K, K);
+const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const tc = document.createElement('canvas'); tc.width = W; tc.height = 40; const tx = tc.getContext('2d', { willReadFrequently: true });
+function textPix(s, size) { tx.clearRect(0, 0, W, 40); tx.font = `${size}px Silkscreen`; tx.textBaseline = 'top'; tx.fillStyle = '#fff'; tx.fillText(s, 0, 0);
+  const w = Math.ceil(tx.measureText(s).width), d = tx.getImageData(0, 0, W, 40).data, out = [];
+  for (let y = 0; y < 40; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 110) out.push([x, y]); return { w, out }; }
+function drawText(_, s, x, y, col, k = 1, outline = null) { const { out } = textPix(s, 8 * k);
+  if (outline) for (const [a, b] of out) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) px(x + a + dx, y + b + dy, outline);
+  for (const [a, b] of out) px(x + a, y + b, col); }
+const center = (s, k) => Math.round((W - textPix(s, 8 * k).w) / 2);
+// night sky and stands
+for (let y = 0; y < 76; y++) px(0, y, y < 40 ? '#0d1424' : '#152238', W, 1);
+for (let y = 46; y < 70; y += 2) for (let x = (y / 2) % 2; x < W; x += 2) if (rnd() < .55) px(x, y, ['#d63a3a', '#2a55c9', '#f2f2f2', '#f2b53f', '#2f9e4f', '#c8a080'][Math.floor(rnd() * 6)]);
+for (const fx of [24, 192]) { px(fx - 6, 30, '#fff6c8', 13, 3); c.fillStyle = 'rgba(255,246,200,.09)'; for (let k = 0; k < 38; k++) c.fillRect(fx - k / 2, 33 + k, k + 1, 1); }
+// board
+px(0, 70, '#0b1a3a', W, 7); drawTiny(c, 'PLAY FREE ON INSTAGRAM - PLAY FREE ON INSTAGRAM - PLAY FREE', 2, 71, '#f2d22e');
+// pitch
+for (let y = 77; y < H; y++) for (let x = 0; x < W; x += 18) px(x, y, (x / 18) % 2 ? '#3d8c39' : '#357f33', 18, 1);
+px(0, 77, '#e8f0e0', W, 1);
+// title
+drawText(c, 'PIXKICKER', center('PIXKICKER', 3), 8, '#f2b53f', 3, '#1a1208');
+drawText(c, 'PIXEL FOOTBALL ON INSTAGRAM', center('PIXEL FOOTBALL ON INSTAGRAM', 1), 34, '#e6eadf');
+// players: 2 rows of 4, scale 2
+const SK = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'], HA = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22'];
+const cast = [
+  ['BRA', 'curly', 'crown', 'cheer', 2], ['ENG', 'short', 'headband', 'idle', 0], ['JPN', 'mohawk', 'cap', 'kick', 1], ['CZE', 'long', null, 'idle', 0],
+  ['ARG', 'buzz', 'beanie', 'idle', 3], ['NED', 'short', 'viking', 'cheer', 0], ['MEX', 'bald', 'bandana', 'idle', 4], ['NGA', 'curly', null, 'kick', 3],
+];
+cast.forEach(([n, hs, hat, pose, s], i) => {
+  const col = i % 4, row = Math.floor(i / 4), cx = 30 + col * 52, by = 132 + row * 66;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(cx - 11, by - 1, 23, 3);
+  const look = { kit: NATIONS[n].kit, skin: SK[s], hair: HA[(i * 2) % 5], hairStyle: hs, hat, hatCol: ['#d63a3a', '#f2f2f2', '#2a55c9', '#f2b53f'][i % 4], number: true,
+    ...(i === 2 ? { bootBody: '#ff6a1a', boot: '#1e1e1e' } : i === 7 ? { bootBody: '#c8ff2a', boot: '#1e1e1e' } : {}) };
+  for (const t of buildSprite(VARIANTS.G, look, pose)) px(cx + t.x * 2, by + t.y * 2, t.c, 2, 2);
+  drawText(c, n, cx - Math.round(textPix(n, 8).w / 2), by + 3, '#ffffff', 1, '#10240f');
+  if (pose === 'kick') { // ball at the boot
+    const B = ['..kkk..', '.kWBWk.', 'kWBBBWk', 'kBWWWBk', 'kWWBWWk', '.kWWWk.', '..kkk..'], col = { k: '#111111', W: '#f4f4f4', B: '#2a2a2a' };
+    B.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(cx + 14 + x, by - 10 + y, col[ch]); }));
+  }
+});
+// call to action
+px(0, 212, '#0b0e10', W, 58); px(0, 212, '#f2b53f', W, 1);
+drawText(c, 'COMMENT YOUR', center('COMMENT YOUR', 2), 216, '#f2b53f', 2);
+drawText(c, 'COUNTRY', center('COUNTRY', 2), 233, '#f2b53f', 2);
+drawText(c, 'GET YOUR OWN FOOTBALLER', center('GET YOUR OWN FOOTBALLER', 1), 251, '#e6eadf');
+drawText(c, 'ONE MATCH A DAY - 32 NATIONS - FREE', center('ONE MATCH A DAY - 32 NATIONS - FREE', 1), 260, '#95a39a');
+window.__done = true;
+</script></body></html>
