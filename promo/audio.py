@@ -41,7 +41,30 @@ def lowpass(x, k):  # moving average, cheap
 
 midi = lambda m: 440 * 2 ** ((m - 69) / 12)
 # slower and dramatic (stadium anthem): 90 BPM, A minor: Am F C G, two bars each. Long pads, a big half-time beat, a slow heroic lead.
-if V == '3':
+if V == '4':
+    # story music: tension before the goal (drone + heartbeat), then a soft beat that stays far under the voice. No whistles, no chiptune.
+    tg = C['goals'][0]
+    nt = int(tg * SR); tt = np.arange(nt) / SR
+    add(np.sin(2 * np.pi * 55 * tt) * 0.22 * np.minimum(1, tt / 1.5) + np.sin(2 * np.pi * 82.4 * tt) * 0.1 * (tt / tg), 0)
+    k = 0
+    while 0.2 + k * 0.85 < tg - 0.2:
+        g = 0.4 + 0.6 * (0.2 + k * 0.85) / tg; add(kick(), 0.2 + k * 0.85, 0.5 * g); add(kick(), 0.45 + k * 0.85, 0.3 * g); k += 1
+    BPM = 108; B = 60 / BPM; t0 = C['music']
+    ROOT = [45, 41, 48, 43]
+    def clap():
+        a = noise(0.2, 0.55, 18) * 0.8; b = noise(0.04, 0.4, 150); a[:len(b)] += b; return a
+    bar = 0
+    while t0 + bar * 4 * B < DUR - 0.3:
+        ci = (bar // 2) % 4; at0 = t0 + bar * 4 * B
+        for kk in range(4):
+            at = at0 + kk * B
+            add(kick(), at, 0.7 if kk in (0, 2) else 0.0)
+            if kk in (1, 3): add(clap(), at, 0.35)
+            add(noise(0.05, 0.12, 60), at + B / 2, 1.0)
+            add(tri(midi(ROOT[ci] - 12), B * 0.9, 0.35), at)
+        if bar % 2 == 0: add(pad([ROOT[ci] + 12, ROOT[ci] + 15, ROOT[ci] + 19], 8 * B, 0.12), at0) if 'pad' in globals() else None
+        bar += 1
+elif V == '3':
     # energetic sports anthem: 120 BPM, four on the floor, clap on 2 and 4, driving bass, a simple chant melody. No whistle, no riser at the start.
     BPM = 120; B = 60 / BPM
     ROOT = [45, 41, 48, 43]
@@ -133,7 +156,14 @@ def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 music = mix.copy(); mix[:] = 0   # sound effects go to their own track
 
-if V == '3':
+if V == '4':
+    g0 = C['goals'][0]
+    n = int(1.7 * SR); tr = np.arange(n) / SR; add(lowpass(rng.uniform(-1, 1, n), 5) * (tr / 1.7) ** 2 * 0.4, g0 - 1.7)   # swell into the goal
+    thump(g0); crowd(g0, 4.0, 0.75)
+    for g in C['goals'][1:]: thump(g - 0.05); crowd(g, 2.2, 0.45)
+    for i in range(6): blip(C['type'] + i / 9, 90)
+    chime(C['hit'], (67, 72, 76, 79)); chime(C['gold'])
+elif V == '3':
     for g in C['goals']: thump(g - 0.05); crowd(g, 2.4, 0.55)   # every goal: hit + crowd roar
     chime(C['gold'])
     for i in range(32): blip(C['end'] + i / 24, 72 + (i % 8) * 2)
@@ -162,7 +192,8 @@ vo = np.pad(vo, (0, max(0, N - len(vo))))[:N]
 lvl = np.convolve(np.abs(vo), np.ones(int(0.05 * SR)) / int(0.05 * SR), mode='same') > 0.02
 hold = np.convolve(lvl.astype(float), np.ones(int(0.3 * SR)), mode='same') > 0
 duck = lowpass(np.where(hold, 0.32, 1.0), int(0.06 * SR))
-mix = music * 0.55 * duck + sfx * 0.7 * np.where(hold, 0.6, 1.0) + vo * 1.6
+mm = 0.3 if V == '4' else 0.55
+mix = music * mm * duck + sfx * 0.7 * np.where(hold, 0.6, 1.0) + vo * 1.6
 
 fade = np.ones(N); fade[-int(0.6 * SR):] = np.linspace(1, 0, int(0.6 * SR)); mix *= fade
 mix = mix / np.max(np.abs(mix)) * 0.89
