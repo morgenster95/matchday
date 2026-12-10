@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1 && npx playwright install chromium && pip install numpy
+      - run: npm i --no-save playwright@1 && npx playwright install chromium && pip install numpy && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null))
       - name: Voiceover from the release
         run: |
           mkdir -p promo/vo; S=$([ "$V" = 1 ] && echo a || echo b)
