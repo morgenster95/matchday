@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i -g firebase-tools@14
+      - run: npm i -g firebase-tools@14 && npm i --no-save firebase-admin@13
       - name: Loop
         run: |
           git config user.name "pixkicker-bot"

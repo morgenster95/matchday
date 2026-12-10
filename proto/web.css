@@ -69,3 +69,4 @@ select, input { background: #0e131a; color: var(--txt); border: 1px solid var(--
 .item canvas { width: 48px; height: 68px; image-rendering: pixelated; background: linear-gradient(#3d8c39, #2f7a2f); border-radius: 4px; }
 .item .btn { font-size: 11px; padding: 4px 6px; width: 100%; }
 .item .btn[disabled] { background: #2a3340; color: #6a7380; }
+.posrow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .posrow .btn[disabled] { opacity: .55; }

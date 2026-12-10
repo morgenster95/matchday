@@ -5,6 +5,8 @@ import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
+import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat } from '../engine/shop.js';
+import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
 
@@ -191,44 +193,126 @@ function heroArt(cv) {
     }
   });
 }
-// locker: cosmetic items bought with coins (no effect on the match)
-const SHOP = [
-  { id: 'hat:cap', name: 'Cap', price: 60, look: { hat: 'cap', hatCol: '#d63a3a' } },
-  { id: 'hat:headband', name: 'Headband', price: 40, look: { hat: 'headband', hatCol: '#f2f2f2' } },
-  { id: 'hat:beanie', name: 'Beanie', price: 80, look: { hat: 'beanie', hatCol: '#2a55c9' } },
-  { id: 'hat:bandana', name: 'Bandana', price: 90, look: { hat: 'bandana', hatCol: '#3fbf5a' } },
-  { id: 'hat:viking', name: 'Viking helmet', price: 250, look: { hat: 'viking' } },
-  { id: 'hat:crown', name: 'Crown', price: 400, look: { hat: 'crown' } },
-  { id: 'boot:blaze', name: 'Blaze boots', price: 70, look: { bootBody: '#ff6a1a', boot: '#1e1e1e' } },
-  { id: 'boot:ice', name: 'Ice boots', price: 70, look: { bootBody: '#2a9df4', boot: '#f2f2f2' } },
-  { id: 'boot:neon', name: 'Neon boots', price: 120, look: { bootBody: '#c8ff2a', boot: '#1e1e1e' } },
-  { id: 'boot:pink', name: 'Pink boots', price: 120, look: { bootBody: '#e83a9a', boot: '#f2f2f2' } },
-  { id: 'boot:gold', name: 'Golden boots', price: 300, look: { bootBody: '#f2d22e', boot: '#c8962a' } },
-];
 let pending = [];
-function liveMe() { // live game: no login yet, the player is found by Instagram name (everything here is public anyway)
+// ---------- live: my player (find by name, claim with Google + code, then position, training and shop) ----------
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+let acct = { known: false, user: null, claim: null, orders: [] };
+async function loadAcct() {
+  try {
+    const user = await acct.user || await acc.currentUser();
+    const claim = user ? await acc.myClaim(user.uid) : null;
+    const orders = user && claim?.status === 'done' ? await acc.myOrders(user.uid) : [];
+    acct = { known: true, user, claim, orders };
+  } catch (e) { console.warn(e); acct = { known: true, user: null, claim: null, orders: [] }; }
+  // signed in owner on a new device: open the own player straight away
+  if (acct.claim?.status === 'done' && !ME && allPlayers.some((p) => p.handle === acct.claim.handle)) { localStorage.setItem('pk_me', acct.claim.handle); location.reload(); }
+}
+const isOwner = () => !!(ME && ME.claimed && acct.claim?.status === 'done' && acct.claim.handle === ME.handle);
+// my player as it will be after the coach handles the waiting orders
+function withOrders(p) {
+  const v = JSON.parse(JSON.stringify(p)); v.owned = v.owned || []; v.style = v.style || {};
+  const waiting = acct.orders.filter((o) => !(p.ordersDone || []).includes(o.id));
+  for (const o of waiting) applyOrder(v, o, DAY);
+  return { v, waiting };
+}
+function say(t, bad) { const e = $('#accMsg'); if (e) { e.textContent = t; e.className = bad ? 'live small' : 'pending'; } }
+async function doSignIn() {
+  if (acc.inApp()) {
+    navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {});
+    say('Google sign-in does not work inside Instagram. Tap ••• and "Open in browser" (link copied).', true); return null;
+  }
+  try { acct.user = await acc.signIn(); await loadAcct(); return acct.user; } catch (e) { say('Sign-in failed. Try again.', true); return null; }
+}
+function claimBox() {
+  if (!ME) return `<h2>Already claimed?</h2><div class="card"><p class="dim" style="margin:0 0 8px">Sign in with the Google account you used to claim your player.</p><button class="kbtn" id="accIn" style="width:100%">Sign in with Google</button><p id="accMsg" class="pending"></p></div>`;
+  if (isOwner()) return '';
+  if (ME.claimed) return `<div class="card"><p class="dim" style="margin:0">This player is claimed. Is it yours? <a href="#me" id="accIn" style="color:#f2d22e">Sign in with Google</a></p><p id="accMsg" class="pending"></p></div>`;
+  return `<h2>Is this you? Claim your player</h2><div class="card">
+    <div class="step"><span class="n">1</span><div>Sign in with Google <span class="dim">(so only you can control your player)</span></div></div>
+    <div class="step"><span class="n">2</span><div>Comment the code you get under any post of @pixkicker, from the account <b>@${esc(ME.handle)}</b></div></div>
+    <div class="step"><span class="n">3</span><div>The bot confirms within 10 minutes. Then you pick your position, train and shop here.</div></div>
+    <div id="claimOut"><button class="kbtn red" id="claimGo" style="width:100%">Claim @${esc(ME.handle)}</button></div><p id="accMsg" class="pending"></p></div>`;
+}
+function showCode(code) {
+  $('#claimOut').innerHTML = `<p class="dim" style="margin:0 0 6px">Comment this under any post of @pixkicker:</p><div class="code">${esc(code)}</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="kbtn" id="cpy" style="flex:1">Copy code</button><a class="kbtn red" style="flex:1;text-align:center" href="${IG}" target="_blank" rel="noopener">Open Instagram</a></div>`;
+  $('#cpy').onclick = () => { navigator.clipboard?.writeText(code).catch(() => {}); $('#cpy').textContent = 'Copied'; };
+}
+function ownerHtml(p) {
+  const { v, waiting } = withOrders(p);
+  let h = `<h2>Position</h2><div class="card"><div class="posrow">`;
+  const changedToday = v.posDay === DAY;
+  for (const k of POSITIONS) h += `<button class="btn ${k === v.pos ? '' : 'ghost'}" data-pos="${k}" ${k === v.pos || changedToday ? 'disabled' : ''}>${POS_NAME[k]}</button>`;
+  h += `</div><p class="dim" style="margin:6px 0 0">${changedToday ? 'Position changed today. You can change it again tomorrow.' : 'One change a day. It counts from your next match that has not kicked off yet.'}</p></div>`;
+  h += `<h2>Train · spend coins</h2><div class="card"><div class="coins">${v.coins} <small class="dim">coins</small></div>`;
+  for (const s of trainable(v.pos)) {
+    const cost = upgradeCost(v.stats[s]);
+    h += `<div class="stat"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${v.stats[s]}%"></i></div><b>${v.stats[s]}</b><button class="btn" data-up="${s}" ${v.coins < cost || v.stats[s] >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+  }
+  h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last. Coins come from matches: playing, winning, goals and assists.</p></div>`;
+  h += `<h2>Locker · looks only</h2><div class="card"><div class="shop">`;
+  for (const it of SHOP) {
+    const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;
+    const has = v.owned.includes(it.id);
+    h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
+      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${!has && v.coins < it.price ? 'disabled' : ''}>${worn ? 'Take off' : has ? 'Wear' : it.price + ' coins'}</button></div>`;
+  }
+  h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the matches and on your card.</p></div>`;
+  if (waiting.length) h += `<div class="pending">${waiting.length} order${waiting.length > 1 ? 's' : ''} sent. Your coach confirms within 10 minutes.</div>`;
+  return { h, v };
+}
+function liveMe() {
+  if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
   if (!ME) {
     view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name. No player yet? Comment your country under any post of @pixkicker.</p>
-      <input id="meIn" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>`;
+      <input id="meIn" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${claimBox()}`;
     const go = () => { const v = $('#meIn').value.trim().toLowerCase().replace('@', ''); if (!allPlayers.some((p) => p.handle === v)) { $('#meErr').textContent = 'Not found yet. New players show up within 10 minutes.'; return; } localStorage.setItem('pk_me', v); location.hash = 'me'; location.reload(); };
     $('#meGo').onclick = go; $('#meIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    $('#accIn') && ($('#accIn').onclick = async () => { const u = await doSignIn(); if (u && !acct.claim) say('No claimed player on this Google account yet. Find your player and tap Claim.'); });
     return;
   }
-  const p = ME, main = MAIN[p.pos];
-  const stats = p.pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
+  const owner = isOwner();
+  const { h: oh, v } = owner ? ownerHtml(ME) : { h: '', v: ME };
+  const p = v;
   let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
-      <div class="badges"><span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span><span>${p.trainings} trainings</span></div>
+      <div class="badges">${ME.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
       <div class="coins">${p.coins} <small class="dim">coins</small></div>
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
-  h += `<h2>Stats</h2><div class="card">`;
-  for (const s of stats) h += `<div class="stat"><span>${STATN[s]}${s === main ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div><b>${p.stats[s]}</b></div>`;
-  h += `<p class="dim" style="margin:6px 0 0">★ main stat. Every evening your coach spends your coins on it. Comment TRAIN once a day for +15 coins. The shop with boots and hats opens soon.</p></div>`;
+  h += claimBox() + oh;
+  if (!owner) {
+    h += `<h2>Stats</h2><div class="card">`;
+    for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div><b>${p.stats[s]}</b></div>`;
+    h += `<p class="dim" style="margin:6px 0 0">${ME.claimed ? '★ main stat.' : '★ main stat. Your coins wait for you: claim your player to spend them on training, boots and hats.'}</p></div>`;
+  }
   h += `<h2>Diary</h2><div class="card diary">`;
-  for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day || 'one'}</b>${e.text}</p>`;
-  view.innerHTML = h + `</div><p class="muted small">Not you? <a href="#me" id="meOut" style="color:#f2d22e">Switch player</a></p>`;
+  for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
+  view.innerHTML = h + `</div><p class="muted small">Not you? <a href="#me" id="meOut" style="color:#f2d22e">Switch player</a>${acct.user ? ' · <a href="#me" id="accOut" style="color:#f2d22e">Sign out</a>' : ''}</p>`;
   paintCards(view, () => p, lookOf);
+  view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, isHat(it.id) ? 'idle' : 'kick', 1, 24, 34); });
   $('#meOut').onclick = () => { localStorage.removeItem('pk_me'); location.reload(); };
+  $('#accOut') && ($('#accOut').onclick = async () => { await acc.signOut(); acct = { known: true, user: null, claim: null, orders: [] }; liveMe(); });
+  $('#accIn') && ($('#accIn').onclick = async () => { const u = await doSignIn(); if (u) { if (isOwner()) liveMe(); else say(acct.claim?.status === 'done' ? `This Google account owns @${acct.claim.handle}.` : 'This Google account has not claimed this player.', true); } });
+  $('#claimGo') && ($('#claimGo').onclick = async () => {
+    const u = acct.user || await doSignIn(); if (!u) return;
+    try {
+      const r = await acc.startClaim(u.uid, ME.handle);
+      if (r.other) say(`This Google account already owns @${r.other}. One player per account.`, true);
+      else if (r.done) say('This player is already yours. It shows up here within 10 minutes.');
+      else showCode(r.code);
+    } catch (e) { console.warn(e); say('Could not start the claim. Try again.', true); }
+  });
+  const order = async (op, k) => {
+    try { const o = await acc.sendOrder(acct.user.uid, ME.handle, op, k, ME.ordersDone || []); acct.orders = [...acct.orders.filter((x) => !(ME.ordersDone || []).includes(x.id)), o]; liveMe(); }
+    catch (e) { alert(e.message || 'Order failed. Try again.'); }
+  };
+  view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up));
+  view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match? You can change it once a day.`)) order('pos', b.dataset.pos); });
+  view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
+    const it = SHOP.find((x) => x.id === b.dataset.buy);
+    const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;
+    if (worn) order('off', isHat(it.id) ? 'hat' : 'boot'); else if (v.owned.includes(it.id)) order('wear', it.id); else order('buy', it.id);
+  });
 }
 function meView() {
   if (LIVE) return liveMe();

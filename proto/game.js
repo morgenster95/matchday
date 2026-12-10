@@ -596,8 +596,9 @@ function lookOf(a, kit) {
     a.look = { hairStyle: HAIRS[(hh >>> 7) % HAIRS.length], boot: ['#f2d22e', '#ffffff', '#ff5a4a', '#3fa0ff'][(hh >>> 11) % 4] };
     if (BRAND) { // brand style: big heads; real players show items bought in the shop (demo: picked from the handle)
       a.look.chibi = true;
-      if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.look.hat = HATS[(hh >>> 15) % HATS.length]; a.look.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
-      if (!a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.look.bootBody = B[0]; a.look.boot = B[1]; }
+      if (a.p.style) Object.assign(a.look, a.p.style);
+      else if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.look.hat = HATS[(hh >>> 15) % HATS.length]; a.look.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
+      if (!a.p.style && !a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.look.bootBody = B[0]; a.look.boot = B[1]; }
     }
   }
   return { ...a.look, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], stripes: kit.stripes };
@@ -666,8 +667,9 @@ function cuteLook(a, kit) {
   if (!a.cute) {
     const hh = hash(a.p.handle);
     a.cute = { hairStyle: ['short', 'curly', 'long', 'buzz', 'mohawk', 'short', 'bald'][(hh >>> 7) % 7] };
-    if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.cute.hat = CUTE_HATS[(hh >>> 15) % 5]; a.cute.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
-    if (!a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.cute.bootBody = B[0]; a.cute.boot = B[1]; }
+    if (a.p.style) Object.assign(a.cute, a.p.style); // live game: what the player bought in the shop
+    else if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.cute.hat = CUTE_HATS[(hh >>> 15) % 5]; a.cute.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
+    if (!a.p.style && !a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.cute.bootBody = B[0]; a.cute.boot = B[1]; }
   }
   return { ...a.cute, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], number: true };
 }

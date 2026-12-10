@@ -6,6 +6,7 @@
 // (table, coins, diaries, injuries). The web replays every locked match from the same frozen squads and seed,
 // so everyone sees the same match and the same result.
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
+import { applyOrder } from './shop.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, FIRST_KO, hhmm } from '../proto/schedule.js';
 
@@ -62,7 +63,7 @@ export const sortedTable = (state) => CODES.map((code) => ({ code, ...state.team
   .sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF || x.code.localeCompare(y.code));
 
 // what playMatch needs, nothing else (the web gets exactly this)
-export const snap = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])] });
+export const snap = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])], style: { ...(p.style || {}) } });
 
 export function worldLevel(state) {
   const all = Object.values(state.players);
@@ -148,10 +149,7 @@ export function settle(state) {
       const coins = pay.get(p.handle) || 0;
       p.coins += coins;
       let text = `${d.s} +${coins} coins.`;
-      // the coach spends coins on the main stat (until the web shop opens)
-      const k = MAIN[p.pos]; let spent = 0, n = 0;
-      while (p.coins >= upgradeCost(p.stats[k]) && p.stats[k] < 99) { spent += upgradeCost(p.stats[k]); p.coins -= upgradeCost(p.stats[k]); p.stats[k]++; n++; }
-      if (n) text += ` Coach spent ${spent} on ${STATN[k]} drills: ${p.stats[k]} now.`;
+      // coins wait for the player: only the owner spends them on the web (claim with Google + code, user 10. 12.)
       addEntry(p, T.day, text);
       if (p.injured) p.injured--;
       const inj = r.events.find((e) => e.type === 'injury' && e.player === p.handle);
@@ -213,6 +211,8 @@ export function applyComment(state, c, nowMs = Date.now()) {
   state.seenComments.push(c.id);
   const text = c.text || '';
   const p = state.players[handle] || Object.values(state.players).find((x) => c.userId && x.igId === c.userId);
+  const code = (text.toUpperCase().match(/\bPK-[A-Z0-9]{4}\b/) || [])[0];
+  if (code) return { type: 'claim', code, handle, player: p || null };
   const { nations } = nationsIn(text);
   if (!p) {
     if (nations.length > 1) return { type: 'ask', reply: `@${handle}, we spotted ${nations.slice(0, 3).map(nationName).join(' and ')} in your comment. Which country do you play for? Comment just one and your footballer is ready.` };
@@ -226,7 +226,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
     state.players[handle] = np;
     const nm = nextMatch(state, nation, nowMs);
     addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. First match ${nm.when}${vsOpp(nm)}.`);
-    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Comment TRAIN under our training posts for +${TRAIN_COINS} coins a day. Wrong country? Comment another one within ${SWITCH_HOURS} hours to switch.` };
+    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to pick your position, train and shop. Wrong country? Comment another one within ${SWITCH_HOURS} hours to switch.` };
   }
   if (!p.igId && c.userId) p.igId = c.userId;
   // TRAIN counts only under our training posts (queue items with train: true, user 10. 12.); elsewhere it is ignored
@@ -247,11 +247,31 @@ export function applyComment(state, c, nowMs = Date.now()) {
   return null;
 }
 
+// ---------- claim and orders (Firestore is read by the bot, see bot/poll.mjs) ----------
+export function confirmClaim(state, handle, uid) {
+  const p = state.players[handle]; if (!p || !uid) return false;
+  if (p.ownerUid === uid) return true;
+  p.ownerUid = uid; p.claimedDay = state.day;
+  addEntry(p, state.day, 'Signed my contract in person today. From now on I decide how I train.');
+  return true;
+}
+// orders from orders/{uid}; only the owner's orders count. Returns the number applied.
+export function applyOrders(state, handle, uid, list) {
+  const p = state.players[handle]; if (!p || !uid || p.ownerUid !== uid || !Array.isArray(list)) return 0;
+  let n = 0; const notes = [];
+  for (const o of list.slice(0, 40)) { const before = (p.ordersDone || []).length; const t = applyOrder(p, o, state.day); if ((p.ordersDone || []).length > before) n++; if (t) notes.push(t); }
+  const ups = notes.filter((t) => t.startsWith('Trained'));
+  const other = notes.filter((t) => !t.startsWith('Trained'));
+  if (ups.length) other.unshift(ups.length > 1 ? `Extra drills: ${ups.length} sessions. ${ups.at(-1)}` : ups[0]);
+  if (other.length) addEntry(p, state.day, other.join(' '));
+  return n;
+}
+
 // ---------- public data for the web (data/world.json) ----------
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
   const pl = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0,
-    injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), rating: Math.round(overall(p)) });
+    injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
     teams: sortedTable(state), players: Object.values(state.players).map(pl),

@@ -48,3 +48,25 @@ test('three matchdays: locks, evening edition, web replay gives the same result'
   assert.ok(p.diary.length >= 2, 'diary grows');
   console.log(Object.keys(st.players).length, 'players;', p.handle, p.diary);
 });
+
+test('claim code and web orders (shop, training, position)', async () => {
+  const { newState, applyComment, confirmClaim, applyOrders, publicWorld } = await import('../engine/game.js');
+  const { upgradeCost } = await import('../sim/match.js');
+  const st = newState(); const now = Date.parse('2026-12-11T10:00:00Z');
+  applyComment(st, { id: 'c1', username: 'kid', text: 'Brazil striker' }, now);
+  const r = applyComment(st, { id: 'c2', username: 'kid', text: 'my code pk-ab12' }, now);
+  assert.equal(r.type, 'claim'); assert.equal(r.code, 'PK-AB12');
+  assert.equal(applyComment(st, { id: 'c3', username: 'nobody', text: 'PK-ZZ99' }, now).player, null);
+  const p = st.players.kid; p.coins = 200;
+  assert.equal(applyOrders(st, 'kid', 'uid1', [{ id: 'o0001', op: 'buy', k: 'hat:cap' }]), 0, 'not claimed yet');
+  assert.ok(confirmClaim(st, 'kid', 'uid1'));
+  assert.equal(applyOrders(st, 'kid', 'uidX', [{ id: 'o0002', op: 'buy', k: 'hat:cap' }]), 0, 'foreign uid');
+  const sh = p.stats.shoot, cost = upgradeCost(sh);
+  const list = [{ id: 'o0003', op: 'buy', k: 'hat:cap' }, { id: 'o0004', op: 'up', k: 'shoot' }, { id: 'o0005', op: 'pos', k: 'MID' }, { id: 'o0006', op: 'pos', k: 'DEF' }, { id: 'o0007', op: 'buy', k: 'hat:crown' }];
+  applyOrders(st, 'kid', 'uid1', list);
+  assert.equal(p.stats.shoot, sh + 1); assert.equal(p.pos, 'MID', 'one position change a day');
+  assert.equal(p.style.hat, 'cap'); assert.equal(p.coins, 200 - 60 - cost, 'crown too expensive');
+  const c = p.coins; applyOrders(st, 'kid', 'uid1', list); assert.equal(p.coins, c, 'orders apply once');
+  const w = publicWorld(st, now).players.find((x) => x.handle === 'kid');
+  assert.ok(w.claimed && w.ordersDone.includes('o0003') && w.style.hat === 'cap');
+});

@@ -1,7 +1,27 @@
 rules_version = '2';
-// Locked until the game launches: only the loop (service account) reads and writes.
+// Players write only their own claim request and their own orders. The game state is changed only by the bot loop
+// (service account), which checks every claim code against the Instagram comment and every order against the coins.
 service cloud.firestore {
   match /databases/{db}/documents {
+    match /claims/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // the player may only set status 'pending' ('done' is written by the bot); a confirmed claim cannot be overwritten
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (resource == null || resource.data.status != 'done')
+        && request.resource.data.keys().hasOnly(['handle', 'code', 'uid', 'status', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.code is string && request.resource.data.code.matches('^PK-[A-Z0-9]{4}$')
+        && request.resource.data.handle is string && request.resource.data.handle.matches('^[a-z0-9._]{1,30}$');
+    }
+    match /orders/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['handle', 'list', 'updatedAt'])
+        && request.resource.data.handle is string && request.resource.data.handle.matches('^[a-z0-9._]{1,30}$')
+        && request.resource.data.list is list && request.resource.data.list.size() <= 40
+        && request.resource.data.updatedAt == request.time;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

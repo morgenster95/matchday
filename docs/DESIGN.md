@@ -121,3 +121,9 @@ Triky jsou i dobrá odměna pro Patreon (oslavy) a obsah do videí („Trick of 
 - Web na živých datech: `data/world.json` (píše smyčka), `proto/demo.js` v režimu LIVE; „My player“ = hledání podle IG jména (bez přihlášení, data jsou veřejná).
 - Videa pro IG nejsou v gitu: Release `media`, `tools/build-site.sh` stáhne videa čekající ve frontě do `dist/media/`.
 - Hlas promo videí: workflow `vo` (edge-tts v Actions, `promo/vo.json`), z cloudového sezení je TTS server blokovaný.
+
+## Převzetí hráče a obchod (10. 12.)
+- Hráč se přidá komentářem se zemí (pozice jde napsat hned, např. „Brazil striker“). Na webu (My player) najde hráče, klikne **Claim** → přihlášení Googlem → kód `PK-XXXX` (Firestore `claims/{uid}`, status pending) → kód okomentuje na IG ze svého účtu → bot ověří kód + jméno a zapíše `ownerUid`, odpoví. Jeden Google účet = jeden hráč. Ruční převzetí: příkaz `{ id, cmd: "claim", handle, uid }`.
+- Majitel na webu: **pozice** (1× denně, platí od dalšího nezamčeného zápasu), **trénink** (+1 do dovednosti za `upgradeCost`), **šatna** (čepice a kopačky, jen vzhled, vidět v zápasech). Objednávky jdou do `orders/{uid}.list`, bot je ve smyčce (~5 min) jednou provede (`engine/shop.js applyOrder`, kontrola mincí), zapíše do deníku a z listu je smaže. Bot čte jen dokumenty změněné od minulého kola (kvóta Firestore zdarma).
+- Mince nepřevzatého hráče čekají (trenér už je neutrácí), motivace k převzetí.
+- Kontrola Firestore: workflow `fscheck`.

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ig, igPost, mediaToPoll, comments, TOKEN, USER } from './ig.js';
-import { applyComment, step } from '../engine/game.js';
+import { applyComment, step, confirmClaim, applyOrders, SITE } from '../engine/game.js';
 import { ROOT, loadState, saveState, writeWorld } from './state.mjs';
 
 const DRY = !!process.env.DRY_RUN;
@@ -19,15 +19,68 @@ async function reply(c, message) {
   if (REPLIED) fs.appendFileSync(REPLIED, `${c.id}\n`);
 }
 
+// Firestore (claims and web orders), only with the service account
+async function firestore() {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return null;
+  try {
+    const { initializeApp, cert } = await import('firebase-admin/app');
+    const { getFirestore } = await import('firebase-admin/firestore');
+    initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+    return getFirestore();
+  } catch (e) { console.warn(`firestore off: ${e.message}`); return null; }
+}
+
+// claim: the code from the web (claims/{uid}, written after Google sign-in) must belong to the commenter's handle
+async function checkClaim(db, state, r) {
+  if (!r.player) return `@${r.handle}, you need a player first. Comment your country (like Brazil or 🇧🇷) and then send your code again.`;
+  if (!db) return null;
+  const q = await db.collection('claims').where('code', '==', r.code).limit(1).get();
+  const d = q.docs[0];
+  if (!d || d.get('handle') !== r.handle || !['pending', 'done'].includes(d.get('status'))) {
+    console.log(`✗ claim @${r.handle}: invalid code ${r.code}`);
+    return r.player.ownerUid ? null : `@${r.handle}, that code isn't valid. Open ${SITE}, find your player, tap Claim and comment the code shown there.`;
+  }
+  const already = r.player.ownerUid === d.get('uid');
+  confirmClaim(state, r.handle, d.get('uid'));
+  if (d.get('status') !== 'done') await d.ref.update({ status: 'done', verifiedAt: new Date() });
+  console.log(`✓ claim @${r.handle}`);
+  return already ? null : `✅ @${r.handle}, your player is yours now! Open ${SITE} to pick your position, train and shop.`;
+}
+
+// web orders: only documents changed since the last round are read (free Firestore quota)
+async function readOrders(db, state) {
+  if (!db) return;
+  const { Timestamp } = await import('firebase-admin/firestore');
+  const since = Math.max(0, (state.ordersAt || 0) - 60000); // a minute of overlap: orders apply once anyway
+  const started = Date.now();
+  const snap = await db.collection('orders').where('updatedAt', '>', Timestamp.fromMillis(since)).get();
+  for (const d of snap.docs) {
+    const handle = d.get('handle'); const p = state.players[handle];
+    const n = applyOrders(state, handle, d.id, d.get('list') || []);
+    if (n) console.log(`🛒 @${handle}: ${n} orders`);
+    if (!p || p.ownerUid !== d.id) continue;
+    // done orders leave the list (updatedAt stays, so the document is not read again)
+    await db.runTransaction(async (tx) => {
+      const cur = await tx.get(d.ref);
+      const left = (cur.get('list') || []).filter((o) => !(p.ordersDone || []).includes(o.id));
+      if (left.length !== (cur.get('list') || []).length) tx.update(d.ref, { list: left });
+    });
+  }
+  state.ordersAt = started;
+}
+
 async function main() {
   const state = loadState();
   for (const l of step(state, NOW())) console.log(`⏱ ${l}`);
+  const db = DRY ? null : await firestore();
+  try { await readOrders(db, state); } catch (e) { console.warn(`orders: ${e.message}`); }
   // manual commands (data/commands.json): [{ id, cmd: 'enlist', handle, text }]; each runs once
   try {
     const cmds = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'commands.json'), 'utf8'));
     for (const c of cmds) {
       if (state.commandsDone.includes(c.id)) continue;
       if (c.cmd === 'enlist') console.log(`✍ ${c.handle}: ${applyComment(state, { id: `cmd-${c.id}`, username: c.handle, text: c.text }, NOW())?.type || 'nothing'}`);
+      if (c.cmd === 'claim') console.log(`✍ claim @${c.handle}: ${confirmClaim(state, c.handle, c.uid)}`); // { handle, uid } when IG hides the code comment
       if (c.cmd === 'news') state.news.push({ day: state.day, kind: 'special', text: c.text });
       state.commandsDone.push(c.id);
     }
@@ -42,8 +95,9 @@ async function main() {
           if (state.seenComments.includes(c.id)) continue;
           const r = applyComment(state, c, NOW());
           if (!r) continue;
+          if (r.type === 'claim') r.reply = await checkClaim(db, state, r).catch((e) => { console.warn(`claim: ${e.message}`); return null; });
           n++;
-          console.log(`${{ enlist: '⚽', ask: '?', train: '💪', trained: '·', switch: '🔁' }[r.type] || '•'} @${c.username}: ${r.type}${r.player ? ` ${r.player.nation} ${r.player.pos}` : ''}`);
+          console.log(`${{ enlist: '⚽', claim: '🔑', ask: '?', train: '💪', trained: '·', switch: '🔁' }[r.type] || '•'} @${c.username}: ${r.type}${r.player ? ` ${r.player.nation} ${r.player.pos}` : ''}`);
           if (r.reply) await reply(c, r.reply).catch((e) => console.warn(`reply: ${e.message}`));
         }
         state.mediaCounts[m.id] = m.count;
