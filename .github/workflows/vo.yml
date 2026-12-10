@@ -14,7 +14,7 @@ jobs:
     env: { GH_TOKEN: '${{ github.token }}', VOICES: '${{ inputs.voices }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install edge-tts && sudo apt-get install -y ffmpeg > /dev/null
+      - run: pip install edge-tts && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null))
       - run: python promo/vo.py
       - name: Upload to release media
         run: |
