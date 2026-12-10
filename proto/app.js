@@ -1,0 +1,261 @@
+// Web mockup in the MUD AND IRON layout: game screen on the left, panel on the right, bar at the bottom.
+// Same data idea as Fronta (static site + data JSON + Firebase only for claim and player orders).
+// Here everything comes from the demo world (proto/demo.js), nothing is saved.
+import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
+import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
+import { drawText } from './font.js';
+import { VARIANTS, buildSprite, HATS } from './styles.js';
+import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
+
+const $ = (s) => document.querySelector(s);
+const VIEWER = new URL('./index.html', import.meta.url).href;   // match viewer next to this file
+const view = $('#panel');
+const q = new URLSearchParams(location.search);
+const ME = allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
+const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
+const nm = (c) => NATIONS[c].name;
+const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<span class="ai">AI</span>');
+const formHtml = (f) => f.slice(-5).map((r) => `<span class="f ${r}">${r}</span>`).join('');
+const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defending', gk: 'Goalkeeping' };
+
+// logo + header
+{
+  $('#dayno').textContent = `MATCHDAY ${DAY} · WINTER CUP`;
+  $('#counts').innerHTML = `<b>${allPlayers.length.toLocaleString('en')}</b> players`;
+  $('#nations').innerHTML = `${teams.filter((t) => t.squad.length).length} of ${teams.length} nations claimed`;
+}
+
+// ---------- live schedule ----------
+// Demo clock: real time, but placed inside today's matchday (?now=HH:MM, default 16:47 UTC) so the page shows all three states.
+const nowParam = q.get('now') || '16:47';
+const dayStart = Date.UTC(2026, 11, 10);
+const offset = dayStart + (+nowParam.slice(0, 2) * 60 + +nowParam.slice(3)) * 60000 - Date.now();
+const NOW = () => Date.now() + offset;
+// prime time: matches with the most real players kick off last (evening in Europe, afternoon in the US)
+const realN = (x) => team(x.h).squad.length + team(x.a).squad.length;
+const slots = matches.map((x, i) => i).sort((a, b) => realN(matches[a]) - realN(matches[b]));
+const ko = (slot) => kickoff(dayStart, slot);
+const statusOf = (slot) => { const el = (NOW() - ko(slot)) / 1000; return el < 0 ? 'next' : el < LEN ? 'live' : 'ft'; };
+let hideScores = false;
+
+function finishedToday() { return slots.filter((i, slot) => statusOf(slot) === 'ft').map((i) => matches[i]); }
+
+let onScreen = null;   // slot shown on the big screen
+function show(slot) {
+  const i = slots[slot], st = statusOf(slot);
+  onScreen = slot;
+  const src = st === 'ft' ? `${VIEWER}#embed=1&m=${i}&style=cute20` : `${VIEWER}#embed=1&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
+  $('#screen').src = src;
+  const x = matches[i];
+  $('#onair').innerHTML = `${st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
+  document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
+}
+function matchRow(slot) {
+  const i = slots[slot], x = matches[i], st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
+  let mid;
+  if (st === 'ft') mid = hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`;
+  else if (st === 'live') { const sc = scoreAt(x.m, el); mid = `<span class="live">${hideScores ? '' : sc[0] + '-' + sc[1]} ${isHalfTime(el) ? 'HT' : Math.floor(clockMinute(el)) + "'"}</span>`; }
+  else mid = hhmm(ko(slot));
+  const real = realN(x);
+  return `<div class="row ${st} ${slot === onScreen ? 'on' : ''}" data-s="${slot}">
+    <span class="tm">${kit(x.h)} ${x.h}</span><span class="sc">${mid}</span><span class="tm r">${x.a} ${kit(x.a)}</span>
+    <span class="who">${real ? real + ' players' : 'AI v AI'}</span></div>`;
+}
+function matchesView() {
+  const live = [], next = [], ft = [];
+  slots.forEach((i, slot) => ({ live, next, ft })[statusOf(slot)].push(slot));
+  if (onScreen === null) show(live[0] ?? next[0] ?? 0);
+  let h = '';
+  if (!localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from 13:00 UTC. Win coins, train, buy boots and hats.</p>
+    <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
+  h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
+  h += `<h3>Up next</h3>${next.map(matchRow).join('') || '<p class="muted">All matches played. Evening edition at 21:00 UTC.</p>'}`;
+  h += `<h3>Full time · ${ft.length} of 16</h3>${[...ft].reverse().map(matchRow).join('')}`;
+  h += `<p class="muted small">Matches with the most real players kick off last, in prime time. Nations nobody has claimed yet are played by AI.</p>
+    <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
+  view.innerHTML = h;
+  $('#wClaim') && ($('#wClaim').onclick = () => claim());
+  $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
+  view.querySelectorAll('.row[data-s]').forEach((r) => r.onclick = () => { if (statusOf(+r.dataset.s) !== 'next') show(+r.dataset.s); });
+  clearTimeout(window.__mvT); window.__mvT = setTimeout(() => { if (curTab === 'matches') matchesView(); }, 15000);
+  tick();
+}
+function tick() {
+  const n = slots.findIndex((i, slot) => statusOf(slot) === 'next');
+  if (n < 0) { $('#nextko').textContent = 'Evening edition at 21:00 UTC'; return; }
+  const l = Math.ceil((ko(n) - NOW()) / 1000);
+  $('#nextko').textContent = `Next kick-off in ${Math.floor(l / 60)}m ${String(l % 60).padStart(2, '0')}s`;
+}
+setInterval(tick, 1000);
+
+function liveTable() {
+  const rows = teams.map((t) => ({ ...t, form: [...t.form], today: false }));
+  const R = (c) => rows.find((r) => r.code === c);
+  for (const x of finishedToday()) {
+    const [g0, g1] = x.m.score;
+    for (const [r, f, a] of [[R(x.h), g0, g1], [R(x.a), g1, g0]]) {
+      r.P++; r.GF += f; r.GA += a; r.today = true;
+      if (f > a) { r.W++; r.Pts += 3; r.form.push('W'); } else if (f === a) { r.D++; r.Pts++; r.form.push('D'); } else { r.L++; r.form.push('L'); }
+    }
+  }
+  return rows.sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF);
+}
+
+function tableView() {
+  let h = `<h2>Live table · ${finishedToday().length} of 16 today's matches in</h2><div class="card"><table>
+    <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
+  liveTable().forEach((t, i) => {
+    h += `<tr class="${t.code === ME.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>
+      <td>${t.squad.length || '<span class="ai">AI</span>'}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td>
+      <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td><td>${formHtml(t.form)}</td></tr>`;
+  });
+  h += `</table><p class="dim">Pl = real players claimed. AI = nobody has claimed this nation yet.</p></div><h2>Top scorers</h2><div class="card"><table>`;
+  for (const p of scorers()) h += `<tr><td class="n">${kit(p.nation)} ${p.handle}</td><td class="n dim">${p.pos}</td><td>${p.goals} goals</td><td class="dim">${p.assists} ast</td></tr>`;
+  view.innerHTML = h + '</table></div>';
+}
+
+function nationsView(code) {
+  if (!code) {
+    let h = `<h2>Nations</h2><div class="grid2">`;
+    for (const t of [...teams].sort((a, b) => b.squad.length - a.squad.length)) {
+      h += `<div class="card nation" data-n="${t.code}">${kit(t.code)}<b>${nm(t.code)}</b>${cnt(t.code)}</div>`;
+    }
+    view.innerHTML = h + '</div>';
+    view.querySelectorAll('[data-n]').forEach((d) => d.onclick = () => (location.hash = `nations/${d.dataset.n}`));
+    return;
+  }
+  const t = team(code), pos = table().indexOf(t) + 1;
+  let h = `<div class="card"><div style="display:flex;align-items:center;gap:10px">${kit(code)}<h3 style="margin:0;flex:1">${nm(code)}</h3>
+    <span class="dim">${pos}. place · ${t.Pts} pts</span></div><div style="margin-top:6px">${formHtml(t.form)}</div></div>`;
+  h += `<h2>Tactics vote for tomorrow</h2><div class="card"><div class="vote">
+    <button class="btn ghost">ATTACK<span class="pct">41 %</span></button><button class="btn">BALANCED<span class="pct">38 %</span></button><button class="btn ghost">DEFEND<span class="pct">21 %</span></button></div>
+    <p class="dim" style="margin:8px 0 0">Only players of ${nm(code)} can vote. Closes at kick-off.</p></div>`;
+  h += `<h2>Squad · ${t.squad.length} players</h2><div class="card"><table><tr><th class="n">Player</th><th>Pos</th><th>Apps</th><th>Goals</th><th>Form</th></tr>`;
+  const order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  for (const p of [...t.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps)) {
+    h += `<tr class="${p === ME ? 'mine' : ''}"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
+      <td>${p.pos}</td><td>${p.apps}</td><td>${p.goals}</td><td>${formHtml(p.form)}</td></tr>`;
+  }
+  if (!t.squad.length) h += `<tr><td class="n dim" colspan="5">Nobody yet. Be the first footballer of ${nm(code)}!</td></tr>`;
+  view.innerHTML = h + `</table></div><button class="btn" id="join" style="width:100%">Play for ${nm(code)}</button>`;
+  $('#join').onclick = () => claim(code);
+  view.querySelectorAll('[data-av]').forEach((cv) => { const p = t.squad.find((x) => x.handle === cv.dataset.av); paint(cv, lookOf(p), 'idle', 1, 20, 30); });
+}
+
+// ---------- Cute 20 figures (the same code-drawn style as the match) ----------
+const SKINS = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'], HAIRC = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22', '#d8c090'];
+const hsh = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const GK = { shirt: '#3fbf5a', shorts: '#222222', socks: '#3fbf5a' };
+function lookOf(p) {
+  const h = hsh(p.handle);
+  if (!p.style) p.style = {};
+  return { kit: p.pos === 'GK' ? GK : NATIONS[p.nation].kit, skin: SKINS[h % 5], hair: HAIRC[(h >>> 3) % 6], number: true,
+    hairStyle: ['short', 'curly', 'long', 'buzz', 'mohawk', 'short', 'bald'][(h >>> 7) % 7], ...p.style };
+}
+function paint(cv, look, pose = 'idle', scale = 1, w = 24, h = 34) {
+  cv.width = w; cv.height = h; const c = cv.getContext('2d');
+  for (const t of buildSprite(VARIANTS.G, look, pose)) { c.fillStyle = t.c; c.fillRect(Math.floor(w / 2) + t.x, h - 3 + t.y, 1, 1); }
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(Math.floor(w / 2) - 5, h - 2, 11, 1);
+}
+function avatar(cv, p) { paint(cv, lookOf(p)); }
+function heroArt(cv) {
+  const W = 150, H = 40; cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  for (let x = 0; x < W; x += 10) { c.fillStyle = (x / 10) % 2 ? '#3d8c39' : '#357f33'; c.fillRect(x, 0, 10, H); }
+  const list = [['BRA', 'curly', 'crown', 'idle'], ['CZE', 'short', 'headband', 'run1'], ['ENG', 'long', null, 'kick'], ['JPN', 'mohawk', 'cap', 'cheer'], ['ARG', 'buzz', 'beanie', 'idle'], ['NED', 'short', 'viking', 'run3']];
+  list.forEach(([n, hs, hat, pose], i) => {
+    const kit = (NATIONS[n] || NATIONS.ESP).kit;
+    for (const t of buildSprite(VARIANTS.G, { kit, skin: SKINS[i % 5], hair: HAIRC[(i * 2) % 6], hairStyle: hs, hat, hatCol: ['#d63a3a', '#f2f2f2', '#2a55c9'][i % 3], number: true }, pose)) {
+      c.fillStyle = t.c; c.fillRect(13 + i * 25 + t.x, H - 4 + t.y, 1, 1);
+    }
+  });
+}
+// locker: cosmetic items bought with coins (no effect on the match)
+const SHOP = [
+  { id: 'hat:cap', name: 'Cap', price: 60, look: { hat: 'cap', hatCol: '#d63a3a' } },
+  { id: 'hat:headband', name: 'Headband', price: 40, look: { hat: 'headband', hatCol: '#f2f2f2' } },
+  { id: 'hat:beanie', name: 'Beanie', price: 80, look: { hat: 'beanie', hatCol: '#2a55c9' } },
+  { id: 'hat:bandana', name: 'Bandana', price: 90, look: { hat: 'bandana', hatCol: '#3fbf5a' } },
+  { id: 'hat:viking', name: 'Viking helmet', price: 250, look: { hat: 'viking' } },
+  { id: 'hat:crown', name: 'Crown', price: 400, look: { hat: 'crown' } },
+  { id: 'boot:blaze', name: 'Blaze boots', price: 70, look: { bootBody: '#ff6a1a', boot: '#1e1e1e' } },
+  { id: 'boot:ice', name: 'Ice boots', price: 70, look: { bootBody: '#2a9df4', boot: '#f2f2f2' } },
+  { id: 'boot:neon', name: 'Neon boots', price: 120, look: { bootBody: '#c8ff2a', boot: '#1e1e1e' } },
+  { id: 'boot:pink', name: 'Pink boots', price: 120, look: { bootBody: '#e83a9a', boot: '#f2f2f2' } },
+  { id: 'boot:gold', name: 'Golden boots', price: 300, look: { bootBody: '#f2d22e', boot: '#c8962a' } },
+];
+let pending = [];
+function meView() {
+  const p = ME, main = MAIN[p.pos];
+  const stats = p.pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
+  let h = `<div class="card pcard"><canvas id="av"></canvas><div>
+      <h3>${p.handle}</h3><div class="dim">${kit(p.nation)} ${nm(p.nation)} · ${p.pos}${p.injured ? ' · <span class="ai">INJURED ' + p.injured + ' d</span>' : ''}</div>
+      <div class="badges" style="margin:6px 0">${p.perk === 'armband' ? '<span>© Captain armband</span>' : ''}${p.perk === 'boots' ? '<span>Golden boots</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
+      <div class="coins">${p.coins} <small class="dim">coins</small></div></div></div>`;
+  h += `<h2>Train · spend coins</h2><div class="card">`;
+  for (const s of stats) {
+    const cost = upgradeCost(p.stats[s]);
+    h += `<div class="stat"><span>${STATN[s]}${s === main ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div>
+      <b>${p.stats[s]}</b><button class="btn" data-up="${s}" ${p.coins < cost ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+  }
+  h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last.</p>${pending.length ? `<div class="pending">Orders sent: ${pending.join(', ')}. Your coach will confirm within 10 minutes.</div>` : ''}</div>`;
+  const owned = p.owned || (p.owned = new Set(['hat:headband']));
+  h += `<h2>Locker · looks only, no game bonus</h2><div class="card"><div class="shop">`;
+  for (const it of SHOP) {
+    const worn = it.id.startsWith('hat') ? p.style?.hat === it.look.hat : p.style?.bootBody === it.look.bootBody;
+    const has = owned.has(it.id);
+    h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
+      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${!has && p.coins < it.price ? 'disabled' : ''}>${worn ? 'Take off' : has ? 'Wear' : it.price + ' coins'}</button></div>`;
+  }
+  h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the live matches, the highlights and on your card.</p></div>`;
+  h += `<h2>Diary</h2><div class="card diary">`;
+  for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day}</b>${e.text}</p>`;
+  view.innerHTML = h + '</div>';
+  avatar($('#av'), p);
+  view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, it.id.startsWith('boot') ? 'kick' : 'idle', 1, 24, 34); });
+  view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
+    const it = SHOP.find((x) => x.id === b.dataset.buy), hat = it.id.startsWith('hat');
+    const worn = hat ? p.style.hat === it.look.hat : p.style.bootBody === it.look.bootBody;
+    if (!p.owned.has(it.id)) { if (p.coins < it.price) return; p.coins -= it.price; p.owned.add(it.id); pending.push(it.name); }
+    if (worn) { if (hat) { delete p.style.hat; delete p.style.hatCol; } else { delete p.style.bootBody; delete p.style.boot; } }
+    else p.style = { ...p.style, ...it.look };
+    meView();
+  });
+  view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => {
+    const s = b.dataset.up; const c = upgradeCost(p.stats[s]);
+    if (p.coins < c) return;
+    p.coins -= c; p.stats[s]++; pending.push(`${STATN[s]} +1`); meView();
+  });
+}
+
+function claim(code = '') {
+  const m = $('#modal');
+  const opts = Object.entries(NATIONS).map(([c, n]) => `<option value="${c}" ${c === code ? 'selected' : ''}>${n.name}</option>`).join('');
+  m.innerHTML = `<div class="sheet"><h3 style="margin:0 0 4px">Claim your footballer</h3><p class="dim" style="margin:0">Free. One player per Instagram account.</p>
+    <div class="step"><span class="n">1</span><div>Pick your nation and position<br><select>${opts}</select> <select><option>Forward</option><option>Midfielder</option><option>Defender</option><option>Goalkeeper</option></select></div></div>
+    <div class="step"><span class="n">2</span><div>Sign in with Google <span class="dim">(so only you can train your player)</span></div></div>
+    <div class="step"><span class="n">3</span><div>Comment this code under any post of our Instagram:<div class="code">KICKOFF-7K2Q</div><span class="dim">The bot links your comment to your player within 5 minutes and replies.</span></div></div>
+    <button class="btn" style="width:100%">Sign in with Google</button> <p class="dim" style="text-align:center;margin:10px 0 0">Or just comment <b>CLAIM Czechia striker</b> under the pinned post.</p>
+    <p style="text-align:center;margin:8px 0 0"><button class="btn ghost" id="closeM">Close</button></p></div>`;
+  m.hidden = false;
+  $('#closeM').onclick = () => (m.hidden = true);
+}
+$('#claimBtn').onclick = () => claim();
+$('#claimBtn2') && ($('#claimBtn2').onclick = () => claim());
+
+let curTab = 'matches';
+function route() {
+  const [tab, arg] = (location.hash.slice(1) || 'matches').split('/');
+  curTab = tab;
+  document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), me: meView }[tab] || matchesView)();
+  view.scrollTop = 0;
+  document.body.classList.toggle('sheet', tab !== 'matches');
+}
+addEventListener('hashchange', route);
+$('#find').onkeydown = (e) => {
+  if (e.key !== 'Enter') return;
+  const p = allPlayers.find((x) => x.handle.toLowerCase().includes(e.target.value.toLowerCase().replace('@', '')));
+  if (p) location.hash = `nations/${p.nation}`;
+};
+route();
+if (q.get('claim')) claim('CZE');

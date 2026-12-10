@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATCHDAY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./web.css">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div id="hud">
+  <div class="brand"><h1>MATCHDAY</h1><span id="dayno"></span><small id="nextko"></small></div>
+  <div class="stats"><span id="counts"></span><small id="nations"></small></div>
+  <button class="kbtn red" id="claimBtn">Claim</button>
+</div>
+<div id="stage">
+  <div class="screenwrap"><iframe id="screen" title="Live match"></iframe></div>
+  <div id="onair"></div>
+  <div id="bar">
+    <input id="find" placeholder="Find a player: @handle" autocomplete="off">
+    <a class="kbtn" data-tab="matches" href="#matches">Matches</a>
+    <a class="kbtn" data-tab="table" href="#table">Table</a>
+    <a class="kbtn" data-tab="nations" href="#nations">Nations</a>
+    <a class="kbtn" data-tab="me" href="#me">My player</a>
+    <button class="kbtn red" id="claimBtn2">Claim</button>
+  </div>
+</div>
+<aside id="side"><div id="panel"></div></aside>
+<div id="modal" hidden></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
