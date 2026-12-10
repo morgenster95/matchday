@@ -6,12 +6,13 @@ import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
 import { poseAt, drawPose, joints } from './pose.js';
-import { drawPoseHD, HAIRS } from './pose-hd.js';
+import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
 
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
-const SIZE = +(new URLSearchParams(location.search).get('size') || 14);
+const SIZE = +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
 const G = SIZE >= 32 ? 32 / 14 : SIZE >= 24 ? 24 / 14 : 1;
+const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
 const W = 320, H = 224;                              // screen
 const BW = Math.round(W * G), BH = Math.round(H * G); // world buffer
 const LT = Math.round(G);                            // line thickness
@@ -571,7 +572,15 @@ function poseOf(a, t) {
   }
 }
 function lookOf(a, kit) {
-  if (!a.look) { const hh = hash(a.p.handle); a.look = { hairStyle: HAIRS[(hh >>> 7) % HAIRS.length], boot: ['#f2d22e', '#ffffff', '#ff5a4a', '#3fa0ff'][(hh >>> 11) % 4] }; }
+  if (!a.look) {
+    const hh = hash(a.p.handle);
+    a.look = { hairStyle: HAIRS[(hh >>> 7) % HAIRS.length], boot: ['#f2d22e', '#ffffff', '#ff5a4a', '#3fa0ff'][(hh >>> 11) % 4] };
+    if (BRAND) { // brand style: big heads; real players show items bought in the shop (demo: picked from the handle)
+      a.look.chibi = true;
+      if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.look.hat = HATS[(hh >>> 15) % HATS.length]; a.look.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
+      if (!a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.look.bootBody = B[0]; a.look.boot = B[1]; }
+    }
+  }
   return { ...a.look, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], stripes: kit.stripes };
 }
 function drawPlayer(a) {
@@ -672,7 +681,7 @@ function drawHud() {
     drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
     drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
   }
-  if (new URLSearchParams(location.search).has('size')) { const s = `${SIZE} PX PLAYERS`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
+  if (G > 1 || new URLSearchParams(location.search).has('size')) { const s = `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
