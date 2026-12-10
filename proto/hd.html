@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MATCHDAY detail test</title>
+<style>body{margin:0;background:#0b0e13;color:#dfe6ee;font:14px system-ui} canvas{image-rendering:pixelated;display:block;margin:10px auto}</style></head>
+<body>
+<canvas id="cmp" width="400" height="236" style="width:1200px"></canvas>
+<canvas id="scene" width="240" height="135" style="width:960px"></canvas>
+<script type="module">
+import { drawPose, poseAt } from './pose.js';
+import { drawPoseHD } from './pose-hd.js';
+import { SCENES, ballAt } from './tricks.js';
+import { drawText } from './font.js';
+
+const P = {
+  stand: { la: -12, ra: 12 },
+  run: { h: 5.7, lt: 30, ls: 10, rt: -30, rs: 50, la: -35, ra: 35, r: -8 },
+  kick: { lt: -10, rt: 60, rs: -5, la: -50, ra: 50, r: 8 },
+  bicycle: { h: 6, r: 125, lt: 25, rt: 60, la: 150, ra: 140 },
+  header: { h: 4, r: -85, lt: -5, rt: -10, la: 170, ra: 170 },
+  cheer: { la: 170, ra: 160, le: -20, re: 20 },
+};
+const LOOKS = [
+  { kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#2a55c9' }, skin: '#dba27a', hair: '#3a2416', hairStyle: 'short', number: 1 },
+  { kit: { shirt: '#f2d22e', shorts: '#2a55c9', socks: '#f2f2f2' }, skin: '#8a5634', hair: '#111111', hairStyle: 'curly', boot: '#2fbf5a' },
+  { kit: { shirt: '#8fc8f0', shorts: '#23306b', socks: '#f2f2f2' }, skin: '#f1c7a0', hair: '#c89a4a', hairStyle: 'long', stripes: '#f2f2f2' },
+  { kit: { shirt: '#f2f2f2', shorts: '#23306b', socks: '#f2f2f2' }, skin: '#5e3a22', hair: '#111111', hairStyle: 'buzz', boot: '#ff5a4a' },
+  { kit: { shirt: '#f08a24', shorts: '#f2f2f2', socks: '#f08a24' }, skin: '#f1c7a0', hair: '#7a4a22', hairStyle: 'mohawk' },
+  { kit: { shirt: '#3fbf5a', shorts: '#222222', socks: '#3fbf5a' }, skin: '#b87a50', hair: '#2a1d14', hairStyle: 'bald' },
+];
+function grass(ctx, w, h, y0, stripe) {
+  for (let i = 0; i * stripe < w; i++) { ctx.fillStyle = i % 2 ? '#357f33' : '#3d8c39'; ctx.fillRect(i * stripe, y0, stripe, h - y0); }
+  ctx.fillStyle = 'rgba(0,0,0,0.07)';
+  for (let y = y0; y < h; y += 2) for (let x = (y >> 1) % 2; x < w; x += 5) ctx.fillRect(x, y, 1, 1);
+}
+// ---- comparison sheet
+{
+  const c = document.getElementById('cmp').getContext('2d');
+  c.fillStyle = '#10141a'; c.fillRect(0, 0, 400, 236);
+  const rows = [['NOW 14 PX', 1, 40], ['DETAIL 24 PX', 1.7, 110], ['DETAIL 32 PX', 2.3, 214]];
+  grass(c, 400, 236, 0, 20);
+  const names = Object.keys(P);
+  for (const [label, k, gy] of rows) {
+    drawText(c, label, 3, gy - (k === 1 ? 26 : k < 2 ? 40 : 52), '#f2d22e', 1, '#10141a');
+    names.forEach((n, i) => {
+      const look = LOOKS[i % LOOKS.length], x = 30 + i * 62;
+      const pose = { ...poseAt([[0, P[n]]], 0), x: 0 };
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x - 4 * k, gy + 1, 9 * k, Math.max(1, k * 0.8));
+      if (k === 1) drawPose(c, pose, look, gy, x, false);
+      else drawPoseHD(c, pose, look, gy, x, n === 'bicycle', k);
+    });
+  }
+  names.forEach((n, i) => drawText(c, n, 30 + i * 62 - n.length * 2, 226, '#ffffff', 1, '#10141a'));
+}
+// ---- the bicycle kick scene at 32 px
+const sc = SCENES.find((s) => s.id === (new URLSearchParams(location.search).get('scene') || 'bicycle')) || SCENES[0];
+const K = 2.3, cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+const look0 = { ...LOOKS[0] }, lookK = { ...LOOKS[5] }, lookE = { ...LOOKS[3] };
+function frame(t) {
+  ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, 240, 30);
+  for (let x = 0; x < 240; x += 3) for (let y = 2; y < 26; y += 4) { ctx.fillStyle = ['#d63a3a', '#f2f2f2', '#2a55c9', '#5a5a66'][(x * 7 + y * 3) % 4]; ctx.fillRect(x, y + ((sc.goalAt && t > sc.goalAt && (x + y) % 2) ? -1 : 0), 2, 3); }
+  ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, 26, 240, 8);
+  drawText(ctx, 'MATCHDAY LEAGUE   CLAIM YOUR PLAYER', 6, 28, '#9fd0ff');
+  grass(ctx, 240, 135, 34, 30);
+  const GY = 48 * K - 0;  // scene ground (48) scaled
+  if (sc.goal === 'left' || sc.goal === 'right') {
+    const px = (sc.goal === 'left' ? 10 : 86) * K, back = (sc.goal === 'left' ? 2 : 94) * K, top = GY - 19 * K;
+    ctx.fillStyle = 'rgba(230,240,230,0.5)';
+    for (let y = top; y <= GY; y += 3) ctx.fillRect(Math.min(px, back), y, Math.abs(px - back), 1);
+    for (let x = Math.min(px, back); x <= Math.max(px, back); x += 3) ctx.fillRect(x, top, 1, GY - top);
+    ctx.fillStyle = '#fff'; ctx.fillRect(px - 1, top, 3, GY - top); ctx.fillRect(Math.min(px, back), top - 1, Math.abs(px - back) + 2, 3);
+  }
+  sc.actors.forEach((a, i) => {
+    const p = poseAt(a.keys, t), sx = (a.flip ? 96 - p.x : p.x) * K;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(sx - 8, GY + 1, 17, 2);
+    const look = a.look.kit.shirt === '#3fbf5a' || a.look.kit.shirt === '#e07a2a' ? lookK : i ? lookE : look0;
+    drawPoseHD(ctx, { ...p, x: 0 }, look, GY, sx, !!a.flip, K);
+  });
+  const b = ballAt(sc, t);
+  if (b) {
+    const x = Math.round(b.x * K), y = Math.round(b.y * K);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 2, GY + 1, 5, 2);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x - 3, y - 2, 6, 5); ctx.fillRect(x - 2, y - 3, 4, 7);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, y - 2, 4, 5); ctx.fillRect(x - 1, y - 3 + 1, 2, 5);
+    ctx.fillStyle = '#222'; ctx.fillRect(x - 1, y, 2, 1); ctx.fillRect(x, y - 1, 1, 1);
+  }
+  if (sc.goalAt && t > sc.goalAt && t < sc.goalAt + 1.6) drawText(ctx, 'GOAL!', 120 - 29, 40, '#f2d22e', 4, '#3a2a00');
+}
+let T = 0, last = performance.now(), manual = false;
+const loop = (now) => { if (!manual) { T = (T + (now - last) / 1000 * 0.6) % (sc.len + 0.6); frame(T); } last = now; requestAnimationFrame(loop); };
+requestAnimationFrame(loop);
+window.__setTime = (t) => { manual = true; frame(t); };
+</script>
+</body></html>

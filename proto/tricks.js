@@ -152,7 +152,7 @@ function point(sc, spec, t) {
   return spec;
 }
 
-function ballAt(sc, t) {
+export function ballAt(sc, t) {
   const segs = sc.ball;
   if (!segs.length) return null;
   let s = segs.find((g) => t >= g.t0 && t <= g.t1);
