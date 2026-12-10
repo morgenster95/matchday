@@ -16,10 +16,17 @@
   <button class="kbtn red" id="claimBtn">Claim</button>
 </div>
 <div id="stage">
-  <div class="screenwrap"><iframe id="screen" title="Live match"></iframe></div>
-  <div id="onair"></div>
+  <div id="tvtop">
+    <div id="onair"></div>
+    <div class="findbox"><input id="find" list="handles" placeholder="Find a player or nation" autocomplete="off"><button class="kbtn" id="findGo">Find</button><datalist id="handles"></datalist></div>
+  </div>
+  <div class="screenwrap"><div class="tv">
+    <div class="tvglass"><iframe id="screen" title="Live match"></iframe></div>
+    <div class="tvfoot"><span class="tvbrand">MATCHDAY TV</span>
+      <div class="chan"><button class="kbtn" id="chPrev" title="Previous match">◀</button><span id="chName"></span><button class="kbtn" id="chNext" title="Next match">▶</button></div>
+      <span class="led"></span></div>
+  </div><div class="stand"></div></div>
   <div id="bar">
-    <input id="find" placeholder="Find a player: @handle" autocomplete="off">
     <a class="kbtn" data-tab="matches" href="#matches">Matches</a>
     <a class="kbtn" data-tab="leagues" href="#leagues">Leagues</a>
     <a class="kbtn" data-tab="table" href="#table">Table</a>

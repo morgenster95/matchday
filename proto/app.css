@@ -13,11 +13,26 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 #hud .stats small { color: var(--muted); font-size: 16px; }
 #hud #claimBtn { display: none; }
 #stage { grid-area: stage; position: relative; background: #0d1a10; overflow: hidden; }
-.screenwrap { position: absolute; inset: 0 0 72px 0; display: flex; align-items: center; justify-content: center; }
-#screen { border: 0; width: min(100%, calc((100vh - 136px) * 320 / 224)); aspect-ratio: 320 / 224; background: #000; image-rendering: pixelated; }
-#onair { position: absolute; right: 16px; bottom: 84px; background: rgba(11,14,16,.88); border-left: 4px solid var(--accent); padding: 6px 12px; font-family: 'Silkscreen', monospace; font-size: 12px; color: var(--ink); }
-#bar { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
-#find { flex: 1; min-width: 0; background: #0b0e10; border: 2px solid var(--line); color: var(--ink); font: 20px 'VT323', monospace; padding: 8px 12px; border-radius: 0; }
+.screenwrap { position: absolute; inset: 64px 0 72px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#stage { background: radial-gradient(ellipse at 50% 0%, #2a3a2e 0%, #121a15 45%, #0b0f0d 100%); }
+#stage::before { content: ''; position: absolute; left: 0; right: 0; bottom: 72px; height: 26%; background: linear-gradient(transparent, rgba(0,0,0,.35)), repeating-linear-gradient(90deg, #3a2a1c 0 60px, #33251a 60px 62px); opacity: .55; }
+.tv { position: relative; z-index: 1; background: linear-gradient(#2b2f33, #16191c); padding: 14px 14px 0; border-radius: 14px; border: 2px solid #000;
+  box-shadow: 0 18px 40px rgba(0,0,0,.6), inset 0 2px 0 #474d53, inset 0 -2px 0 #0b0d0f; }
+.tvglass { background: #000; padding: 4px; border-radius: 6px; box-shadow: inset 0 0 0 2px #050607; position: relative; }
+.tvglass::after { content: ''; position: absolute; inset: 4px; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 35%); border-radius: 4px; }
+.tvfoot { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 6px; }
+.tvbrand { font-family: 'Silkscreen', monospace; font-size: 11px; color: #9aa3ab; letter-spacing: .2em; }
+.led { width: 8px; height: 8px; border-radius: 50%; background: #ff4a32; box-shadow: 0 0 8px #ff4a32; }
+.chan { display: flex; align-items: center; gap: 8px; } .chan .kbtn { padding: 5px 10px; font-size: 12px; }
+#chName { font-family: 'Silkscreen', monospace; font-size: 11px; color: var(--accent); min-width: 150px; text-align: center; }
+.stand { position: relative; z-index: 1; width: 120px; height: 14px; background: linear-gradient(#202428, #0d0f11); border: 2px solid #000; border-top: 0; border-radius: 0 0 8px 8px; }
+#tvtop { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 18px; z-index: 2; }
+.findbox { flex: 1; display: flex; max-width: 520px; margin-left: auto; }
+.findbox .kbtn { font-size: 12px; }
+#screen { display: block; border: 0; width: min(calc(100vw - 420px - 80px), calc((100vh - 64px - 64px - 72px - 90px) * 320 / 224)); aspect-ratio: 320 / 224; background: #000; image-rendering: pixelated; }
+#onair { background: rgba(11,14,16,.88); border-left: 4px solid var(--accent); padding: 10px 14px; font-family: 'Silkscreen', monospace; font-size: 13px; white-space: nowrap; color: var(--ink); }
+#bar { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 10px 16px; z-index: 2; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+#find { flex: 1; min-width: 0; background: #0b0e10; border: 2px solid var(--accent); color: var(--ink); font: 24px 'VT323', monospace; padding: 8px 14px; border-radius: 0; }
 .kbtn { background: #20282f; color: var(--ink); border: 2px solid #000; box-shadow: inset 0 -3px 0 #0b0e10, inset 0 2px 0 #2e3840; padding: 9px 14px; font-size: 12px; text-decoration: none; cursor: pointer; white-space: nowrap; border-radius: 0; }
 .kbtn.on { color: var(--accent); }
 .kbtn.red { background: var(--red); box-shadow: inset 0 -3px 0 #6e2418, inset 0 2px 0 #d0614c; color: #fff3e0; }
@@ -47,9 +62,12 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
   #hud { position: sticky; top: 0; z-index: 6; padding: 8px 12px; }
   #hud h1 { font-size: 20px; } #hud .stats { font-size: 17px; } #hud .stats small { display: none; }
   #stage { height: auto; }
-  .screenwrap { position: static; display: block; }
-  #screen { width: 100%; display: block; }
-  #onair { display: none; }
+  #stage::before { display: none; }
+  #tvtop { position: static; height: auto; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; }
+  #onair { font-size: 10px; padding: 6px 10px; } .findbox { max-width: none; margin: 0; } #find { font-size: 20px; }
+  .screenwrap { position: static; display: block; padding: 0 6px 10px; }
+  .tv { padding: 6px 6px 0; border-radius: 8px; } .stand { display: none; }
+  #screen { width: 100%; } .tvfoot { height: 40px; } .tvbrand { display: none; } #chName { min-width: 0; flex: 1; font-size: 9px; } .chan { flex: 1; }
   #dayno { font-size: 10px; } #hud .brand { grid-template-columns: 1fr; }
   #bar { position: fixed; z-index: 7; height: 60px; padding: 0; gap: 0; background: #0b0e10; border-top: 2px solid #000; }
   #bar #find { display: none; }

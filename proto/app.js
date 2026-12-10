@@ -50,7 +50,18 @@ function show(slot) {
   const x = matches[i];
   $('#onair').innerHTML = `${st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
+  const ch = channels(), k = ch.indexOf(slot);
+  $('#chName').textContent = `${st === 'live' ? 'LIVE' : 'REPLAY'} ${x.h}-${x.a} · ${k + 1}/${ch.length}`;
 }
+// TV channels: live matches first, then finished ones from the latest back
+function channels() {
+  const live = [], ft = [];
+  slots.forEach((i, slot) => { const st = statusOf(slot); if (st === 'live') live.push(slot); else if (st === 'ft') ft.push(slot); });
+  return [...live, ...ft.reverse()];
+}
+function zap(d) { const ch = channels(); if (!ch.length) return; const k = ch.indexOf(onScreen); show(ch[(k + d + ch.length) % ch.length]); }
+$('#chPrev').onclick = () => zap(-1);
+$('#chNext').onclick = () => zap(1);
 function matchRow(slot) {
   const i = slots[slot], x = matches[i], st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
   let mid;
@@ -299,10 +310,19 @@ function route() {
 }
 addEventListener('hashchange', route);
 { const st = slots.map((i, slot) => statusOf(slot)); const l = st.indexOf('live'); show(l >= 0 ? l : Math.max(0, st.indexOf('next'))); }
-$('#find').onkeydown = (e) => {
-  if (e.key !== 'Enter') return;
-  const p = allPlayers.find((x) => x.handle.toLowerCase().includes(e.target.value.toLowerCase().replace('@', '')));
-  if (p) location.hash = `nations/${p.nation}`;
-};
+// search: a player handle or a nation; jumps to the nation and puts its match of the day on the TV
+$('#handles').innerHTML = [...Object.values(NATIONS).map((n) => n.name), ...allPlayers.map((p) => '@' + p.handle)].map((v) => `<option value="${v}">`).join('');
+function find() {
+  const v = $('#find').value.trim().toLowerCase().replace('@', ''); if (!v) return;
+  const nat = Object.keys(NATIONS).find((c) => NATIONS[c].name.toLowerCase() === v || c.toLowerCase() === v);
+  const p = nat ? null : allPlayers.find((x) => x.handle.toLowerCase() === v) || allPlayers.find((x) => x.handle.toLowerCase().includes(v));
+  const code = nat || p?.nation;
+  if (!code) { $('#find').value = ''; $('#find').placeholder = 'Nobody found. Try another name'; return; }
+  const slot = slots.findIndex((i) => matches[i].h === code || matches[i].a === code);
+  if (slot >= 0 && statusOf(slot) !== 'next') show(slot);
+  location.hash = `nations/${code}`;
+}
+$('#find').onkeydown = (e) => { if (e.key === 'Enter') find(); };
+$('#findGo').onclick = find;
 route();
 if (q.get('claim')) claim('CZE');
