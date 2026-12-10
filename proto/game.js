@@ -6,15 +6,23 @@ import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
 import { poseAt, drawPose, joints } from './pose.js';
+import { drawPoseHD, HAIRS } from './pose-hd.js';
 
 // ---------- canvas & pitch geometry ----------
-const W = 320, H = 224;
-const PX0 = 20, PY0 = 32, PW = 280, PH = 160;      // pitch rectangle in pixels
+// ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
+const SIZE = +(new URLSearchParams(location.search).get('size') || 14);
+const G = SIZE >= 32 ? 32 / 14 : SIZE >= 24 ? 24 / 14 : 1;
+const W = 320, H = 224;                              // screen
+const BW = Math.round(W * G), BH = Math.round(H * G); // world buffer
+const LT = Math.round(G);                            // line thickness
+const ZP = 2.2 * G;                                  // ball height: metres -> pixels
+const ZT = G > 1 ? Math.max(1.25, 3 / G) : 3;        // trick close-up zoom
+const PX0 = 20 * G, PY0 = 32 * G, PW = 280 * G, PH = 160 * G;      // pitch rectangle in pixels
 const SX = PW / 105, SY = PH / 68;                  // metres -> pixels
 const px = (x) => PX0 + x * SX, py = (y) => PY0 + y * SY;
 const cv = document.getElementById('pitch');
 const sctx = cv.getContext('2d');          // screen
-const buf = document.createElement('canvas'); buf.width = 320; buf.height = 224;
+const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
 const bctx = buf.getContext('2d');        // world is drawn here, then copied (with zoom) to the screen
 let ctx = bctx;
 cv.width = W; cv.height = H;
@@ -46,7 +54,7 @@ function startMatch(idx, highlights, liveStart = null) {
       const x = ti === 0 ? base[0] : 105 - base[0];
       actors.push({
         p, ti, slot, label, x, y: base[1], fx: ti === 0 ? 1 : -1,
-        skin: SKIN[hh % SKIN.length], hair: HAIR[(hh >> 3) % HAIR.length],
+        skin: SKIN[hh % SKIN.length], hair: HAIR[(hh >>> 3) % HAIR.length],
         anim: 'idle', animT: 0, walk: 0, force: null, gk: slot === 0,
       });
     });
@@ -57,7 +65,7 @@ function startMatch(idx, highlights, liveStart = null) {
     keeperKits: [{ shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' }, { shirt: '#e07a2a', shorts: '#222', socks: '#e07a2a' }],
     ball: { x: 52.5, y: 34, z: 0, mode: 'held', holder: null, fx: 0, fy: 0, tx: 0, ty: 0, t: 0, dur: 1, arc: 0 },
     half: 1, score: [0, 0], minute: 0, toast: null, big: null, netShake: [0, 0], excite: 0,
-    live: liveStart, el: 0, t: 0, slow: 1, cam: { z: 1, x: W / 2, y: H / 2 }, pending: liveStart ? [...m.events] : null,
+    live: liveStart, el: 0, t: 0, slow: 1, cam: { z: 1, x: BW / 2, y: BH / 2 }, pending: liveStart ? [...m.events] : null,
     phases: liveStart ? [] : buildSchedule(m, highlights, rng), phase: null, step: null, steps: [], phaseT: 0, done: false, log: [],
   };
   S.ball.holder = actors.find((x) => x.ti === 0 && x.slot === 9);
@@ -117,16 +125,16 @@ const sceneKeys = (id) => SCENES.find((s) => s.id === id).actors[0].keys;
 function startTrick(a, id, flip) {
   const T = MT[id], keys = sceneKeys(id);
   a.trick = { id, T, keys, t: T.t0, x0: poseAt(keys, T.t0).x, flip };
-  a.force = null; S.slow = 0.4; S.cam.z = 3; S.cam.x = px(a.x); S.cam.y = py(a.y) - 8;
+  a.force = null; S.slow = 0.4; S.cam.z = ZT; S.cam.x = px(a.x); S.cam.y = py(a.y) - 8 * G;
 }
 function trickJoint(a, t, name) { // screen position of a joint
   const tr = a.trick, p = poseAt(tr.keys, t);
-  const j = joints({ ...p, x: p.x - tr.x0 }, py(a.y))[name];
-  return { x: px(a.x) + (tr.flip ? -j.x : j.x), y: j.y };
+  const j = joints({ ...p, x: p.x - tr.x0 }, 0)[name];
+  return { x: px(a.x) + (tr.flip ? -j.x : j.x) * G, y: py(a.y) + j.y * G };
 }
 function endTrick(a) {
   const tr = a.trick, p = poseAt(tr.keys, tr.T.end);
-  a.x += ((p.x - tr.x0) / SX) * (tr.flip ? -1 : 1);
+  a.x += ((p.x - tr.x0) * G / SX) * (tr.flip ? -1 : 1);
   a.trick = null; a.anim = 'idle'; S.slow = 1; S.cam.z = 1;
 }
 const give = (a) => { S.ball.mode = 'held'; S.ball.holder = a; };
@@ -219,7 +227,7 @@ const Step = {
       this.a = a; this.T = T; this.done = false; this.kicked = false;
       const flip = T.face === 'away' ? d === 1 : d === -1;
       if (T.cross) {
-        this.from = { x: px(S.ball.x), y: py(S.ball.y) - S.ball.z * 2.2 };
+        this.from = { x: px(S.ball.x), y: py(S.ball.y) - S.ball.z * ZP };
         if (crosser) { crosser.anim = 'kick'; crosser.animT = 0.3; }
         S.ball.mode = 'screen'; S.ball.holder = null;
       }
@@ -234,7 +242,7 @@ const Step = {
       const t = tr ? tr.t : T.end;
       if (!this.kicked && T.cross) {
         const u = Math.min(1, (t - T.t0) / (T.contact - T.t0));
-        S.ball.scr = { x: this.from.x + (this.target.x - this.from.x) * u, y: this.from.y + (this.target.y - this.from.y) * u - T.cross * 10 * u * (1 - u) };
+        S.ball.scr = { x: this.from.x + (this.target.x - this.from.x) * u, y: this.from.y + (this.target.y - this.from.y) * u - T.cross * 10 * G * u * (1 - u) };
       }
       if (!this.kicked && t >= T.contact) {
         this.kicked = true;
@@ -242,7 +250,7 @@ const Step = {
         S.ball.x = (j.x - PX0) / SX; S.ball.y = a.y;
         const gx = goalX(a.ti), ty = 34 + ev.y * 3;
         if (ev.trick === 'chip') launch(gx + d * 1.6, ty, 22, 9, 0);
-        else launch(gx + d * 1.6, ty, 30, 0.5, (py(a.y) - j.y) / 2.2);
+        else launch(gx + d * 1.6, ty, 30, 0.5, (py(a.y) - j.y) / ZP);
         this.keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; this.keeper.anim = 'dive'; this.keeper.animT = 1.4;
         if (ev.trick === 'chip') { this.keeper.anim = 'cheer'; this.keeper.animT = 0.6; }
       }
@@ -494,64 +502,89 @@ function update(dt) {
 const crowd = [];
 {
   const r = makeRng(42);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < W; x += 2) for (let row = 0; row < 6; row++) crowd.push({ x, y: y ? H - 26 + row * 4 : 2 + row * 4, c: r.int(6), ph: r() * 6 });
+  const rows = Math.floor((PY0 - 8) / 4);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < BW; x += 2 * LT) for (let row = 0; row < rows; row++) crowd.push({ x, y: y ? PY0 + PH + 8 + row * 4 : 2 + row * 4, c: r.int(6), ph: r() * 6 });
 }
 
 function drawStands(t) {
-  ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, 26); ctx.fillRect(0, H - 26, W, 26);
+  ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, BW, PY0 - 6); ctx.fillRect(0, PY0 + PH + 6, BW, BH);
   const cols = [S.kits[0].shirt, S.kits[1].shirt, S.kits[0].shorts, '#6a6a78', '#d9b08c', '#3a3a48'];
   for (const c of crowd) {
     const jump = S.excite > 0 && Math.sin(t * 14 + c.ph) > 0.3 ? -1 : 0;
     const wob = Math.sin(t * 2 + c.ph) > 0.92 ? -1 : 0;
-    ctx.fillStyle = cols[c.c]; ctx.fillRect(c.x, c.y + jump + wob, 2, 2);
-    ctx.fillStyle = '#d9b08c'; ctx.fillRect(c.x, c.y - 1 + jump + wob, 1, 1);
+    ctx.fillStyle = cols[c.c]; ctx.fillRect(c.x, c.y + jump + wob, 2 * LT, 2);
+    ctx.fillStyle = '#d9b08c'; ctx.fillRect(c.x, c.y - 1 + jump + wob, LT, 1);
   }
   // advertising boards
-  ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, 24, W, 7); ctx.fillRect(0, H - 31, W, 7);
+  ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, PY0 - 8, BW, 7); ctx.fillRect(0, PY0 + PH + 1, BW, 7);
   const msg = 'MATCHDAY LEAGUE   CLAIM YOUR PLAYER   MATCHDAY LEAGUE   CLAIM YOUR PLAYER   ';
-  drawText(ctx, msg, 8 - ((t * 10) % 120), 25, '#9fd0ff', 1);
-  drawText(ctx, 'PLAY FREE ON INSTAGRAM   ' .repeat(4), -((t * 8) % 100), H - 30, '#f2d22e', 1);
+  drawText(ctx, msg.repeat(Math.ceil(G)), 8 - ((t * 10) % 120), PY0 - 7, '#9fd0ff', 1);
+  drawText(ctx, 'PLAY FREE ON INSTAGRAM   ' .repeat(4 * Math.ceil(G)), -((t * 8) % 100), PY0 + PH + 2, '#f2d22e', 1);
 }
 
 function drawPitch() {
   // grass with mowing stripes and a light dither
-  ctx.fillStyle = '#2f7a2f'; ctx.fillRect(0, 30, W, H - 60);
+  ctx.fillStyle = '#2f7a2f'; ctx.fillRect(0, PY0 - 2, BW, PH + 4);
   for (let i = 0; i < 14; i++) {
     ctx.fillStyle = i % 2 ? '#357f33' : '#3d8c39';
-    ctx.fillRect(PX0 - 8 + i * 21.2, PY0 - 2, 21.2, PH + 4);
+    ctx.fillRect(Math.round(PX0 - 8 * G + i * 21.2 * G), PY0 - 2, Math.round(21.2 * G) + 1, PH + 4);
   }
   ctx.fillStyle = 'rgba(0,0,0,0.08)';
-  for (let y = PY0 - 2; y < PY0 + PH + 2; y += 2) for (let x = PX0 - 8 + ((y >> 1) % 2); x < PX0 + PW + 8; x += 6) ctx.fillRect(x, y, 1, 1);
+  for (let y = PY0 - 2; y < PY0 + PH + 2; y += 2) for (let x = Math.round(PX0 - 8 * G) + ((y >> 1) % 2); x < PX0 + PW + 8 * G; x += 6) ctx.fillRect(x, y, 1, 1);
   const L = '#e6efe0';
   ctx.fillStyle = L;
-  const hl = (x0, x1, y) => ctx.fillRect(Math.round(px(x0)), Math.round(py(y)), Math.round(px(x1) - px(x0)) + 1, 1);
-  const vl = (x, y0, y1) => ctx.fillRect(Math.round(px(x)), Math.round(py(y0)), 1, Math.round(py(y1) - py(y0)) + 1);
+  const hl = (x0, x1, y) => ctx.fillRect(Math.round(px(x0)), Math.round(py(y)), Math.round(px(x1) - px(x0)) + LT, LT);
+  const vl = (x, y0, y1) => ctx.fillRect(Math.round(px(x)), Math.round(py(y0)), LT, Math.round(py(y1) - py(y0)) + LT);
   hl(0, 105, 0); hl(0, 105, 68); vl(0, 0, 68); vl(105, 0, 68); vl(52.5, 0, 68);
   for (const [x0, x1] of [[0, 16.5], [88.5, 105]]) { hl(x0, x1, 13.84); hl(x0, x1, 54.16); vl(x0 === 0 ? x1 : x0, 13.84, 54.16); }
   for (const [x0, x1] of [[0, 5.5], [99.5, 105]]) { hl(x0, x1, 24.84); hl(x0, x1, 43.16); vl(x0 === 0 ? x1 : x0, 24.84, 43.16); }
-  for (let a = 0; a < 64; a++) {
-    const ang = (a / 64) * Math.PI * 2;
-    ctx.fillRect(Math.round(px(52.5 + Math.cos(ang) * 9.15)), Math.round(py(34 + Math.sin(ang) * 9.15)), 1, 1);
+  for (let a = 0; a < 64 * G * G; a++) {
+    const ang = (a / (64 * G * G)) * Math.PI * 2;
+    ctx.fillRect(Math.round(px(52.5 + Math.cos(ang) * 9.15)), Math.round(py(34 + Math.sin(ang) * 9.15)), LT, LT);
   }
-  for (const x of [11, 94, 52.5]) ctx.fillRect(Math.round(px(x)), Math.round(py(34)), 1, 1);
+  for (const x of [11, 94, 52.5]) ctx.fillRect(Math.round(px(x)), Math.round(py(34)), LT + 1, LT);
   // goals with nets
   for (const side of [0, 1]) {
-    const gx = side ? px(105) : px(0) - 6;
+    const gd = Math.round(6 * G), gx = side ? px(105) : px(0) - gd;
     const y0 = Math.round(py(30.34)), y1 = Math.round(py(37.66));
     const shake = S.netShake[side] > 0 ? Math.round(Math.sin(S.netShake[side] * 40)) : 0;
     ctx.fillStyle = 'rgba(230,240,230,0.55)';
-    for (let y = y0; y <= y1; y += 2) ctx.fillRect(Math.round(gx) + (side ? 0 : 0) + shake * (side ? 1 : -1), y, 6, 1);
-    for (let x = 0; x <= 6; x += 2) ctx.fillRect(Math.round(gx) + x + shake * (side ? 1 : -1), y0, 1, y1 - y0);
+    for (let y = y0; y <= y1; y += 2) ctx.fillRect(Math.round(gx) + shake * (side ? 1 : -1), y, gd, 1);
+    for (let x = 0; x <= gd; x += 2) ctx.fillRect(Math.round(gx) + x + shake * (side ? 1 : -1), y0, 1, y1 - y0);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(Math.round(px(side ? 105 : 0)) - (side ? 0 : 0), y0 - 1, side ? 7 : -7, 1);
-    ctx.fillRect(Math.round(px(side ? 105 : 0)) - (side ? 0 : 0), y1 + 1, side ? 7 : -7, 1);
-    ctx.fillRect(Math.round(px(side ? 105 : 0)), y0 - 1, 1, y1 - y0 + 3);
+    ctx.fillRect(Math.round(px(side ? 105 : 0)), y0 - LT, side ? gd + 1 : -gd - 1, LT);
+    ctx.fillRect(Math.round(px(side ? 105 : 0)), y1 + 1, side ? gd + 1 : -gd - 1, LT);
+    ctx.fillRect(Math.round(px(side ? 105 : 0)), y0 - LT, LT, y1 - y0 + 1 + 2 * LT);
   }
 }
 
+// detailed players (24/32 px): the pose renderer from proto/hd.html, poses from the actor state
+function poseOf(a, t) {
+  const s = Math.sin(a.walk * Math.PI / 2);
+  switch (a.anim) {
+    case 'run': return { ...poseAt([[0, {}]], 0), h: 6 - 0.35 * Math.abs(s), r: -8, lt: 32 * s, rt: -32 * s, ls: 10 + 35 * Math.max(0, -s), rs: 10 + 35 * Math.max(0, s), la: -35 * s, le: 40, ra: 35 * s, re: 40 };
+    case 'kick': return { ...poseAt([[0, {}]], 0), r: 8, lt: -10, ls: 10, rt: 60, rs: -5, la: -50, ra: 50 };
+    case 'cheer': return { ...poseAt([[0, {}]], 0), h: 6 + Math.max(0, Math.sin(t * 9)) * 1.2, la: 165, ra: 175, le: 10, re: 10 };
+    case 'fall': return { ...poseAt([[0, {}]], 0), h: 1.5, r: 88, lt: 5, rt: -5, ls: 15, la: 100, ra: 70 };
+    case 'dive': return { ...poseAt([[0, {}]], 0), h: a.animT > 0.9 ? 4.5 : 2, r: -82, lt: -10, rt: 10, ls: 20, la: 170, ra: 175 };
+    default: { const b = Math.sin(t * 2.5 + a.slot) * 0.15; return { ...poseAt([[0, {}]], 0), h: 6 - Math.abs(b), la: -12 + b * 20, ra: 12 - b * 20, lt: -4, rt: 4 }; }
+  }
+}
+function lookOf(a, kit) {
+  if (!a.look) { const hh = hash(a.p.handle); a.look = { hairStyle: HAIRS[(hh >>> 7) % HAIRS.length], boot: ['#f2d22e', '#ffffff', '#ff5a4a', '#3fa0ff'][(hh >>> 11) % 4] }; }
+  return { ...a.look, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], stripes: kit.stripes };
+}
 function drawPlayer(a) {
   const x = Math.round(px(a.x)), y = Math.round(py(a.y));
   const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
+  if (G > 1) {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - Math.round(3 * G), y, Math.round(7 * G), LT); ctx.fillRect(x - Math.round(2 * G), y + LT, Math.round(5 * G), 1);
+    if (a.trick) {
+      const tr = a.trick, p = poseAt(tr.keys, tr.t);
+      drawPoseHD(ctx, p, lookOf(a, kit), y, x + (tr.flip ? -1 : 1) * (p.x - tr.x0) * G, tr.flip, G);
+    } else drawPoseHD(ctx, poseOf(a, S.t), lookOf(a, kit), y, x, a.fx < 0, G);
+    return;
+  }
   if (a.trick) {
     const tr = a.trick, p = poseAt(tr.keys, tr.t);
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 3, y, 7, 1);
@@ -583,8 +616,23 @@ function drawPlayer(a) {
   P(1, yy(-11), '#2a1a12');
 }
 
+function ballHD(x, y) {
+  const r = 1.5 * G;
+  for (let dy = -Math.ceil(r) - 1; dy <= Math.ceil(r) + 1; dy++) for (let dx = -Math.ceil(r) - 1; dx <= Math.ceil(r) + 1; dx++) {
+    const d = Math.hypot(dx + 0.5, dy + 0.5);
+    if (d > r + 1) continue;
+    ctx.fillStyle = d > r ? '#14100c' : (dx + dy + Math.floor(S.ball.x * 4)) % 4 === 0 ? '#2a2a2a' : dx + dy < -1 ? '#ffffff' : '#dcdcdc';
+    ctx.fillRect(x + dx, y + dy, 1, 1);
+  }
+}
 function drawBall() {
   const b = S.ball;
+  if (G > 1) {
+    if (b.mode === 'screen' && b.scr) return ballHD(Math.round(b.scr.x), Math.round(b.scr.y));
+    const x = Math.round(px(b.x)), y = Math.round(py(b.y));
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - Math.round(1.5 * G), y + 1, Math.round(3 * G), LT);
+    return ballHD(x, y - Math.round(1.5 * G) - Math.round(b.z * ZP));
+  }
   if (b.mode === 'screen' && b.scr) {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b.scr.x) - 1, Math.round(b.scr.y) - 1, 2, 2);
     ctx.fillStyle = '#222'; ctx.fillRect(Math.round(b.scr.x), Math.round(b.scr.y) - 1, 1, 1);
@@ -592,14 +640,14 @@ function drawBall() {
   }
   const x = Math.round(px(b.x)), y = Math.round(py(b.y));
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - 1, y + 1, 3, 1);
-  const z = Math.round(b.z * 2.2);
+  const z = Math.round(b.z * ZP);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 2 - z, 3, 2); ctx.fillRect(x, y - 3 - z, 1, 1);
   ctx.fillStyle = '#222'; ctx.fillRect(x + ((Math.floor(b.x * 3) % 2) ? 0 : -1), y - 2 - z, 1, 1);
 }
 
 function label(a, color = '#fff') {
   const s = a.label.slice(0, 14);
-  const x = Math.round(px(a.x) - textWidth(s) / 2), y = Math.round(py(a.y) - (a.trick ? 34 : 21));
+  const x = Math.round(px(a.x) - textWidth(s) / 2), y = Math.round(py(a.y) - (a.trick ? 34 : 21) * G);
   drawText(ctx, s, x, y, color, 1, '#10141a');
 }
 
@@ -624,6 +672,7 @@ function drawHud() {
     drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
     drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
   }
+  if (new URLSearchParams(location.search).has('size')) { const s = `${SIZE} PX PLAYERS`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
@@ -651,13 +700,17 @@ function draw(t) {
   if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
   // camera: whole pitch, or a 2x close-up that follows the trick
   const z = S.cam.z, vw = W / z, vh = H / z;
-  if (star) { S.cam.x += (px(star.x) - S.cam.x) * 0.1; S.cam.y += (py(star.y) - 10 - S.cam.y) * 0.1; }
-  const cx = Math.round(clamp(S.cam.x - vw / 2, 0, W - vw)), cy = Math.round(clamp(S.cam.y - vh / 2, 0, H - vh));
+  if (star) { S.cam.x += (px(star.x) - S.cam.x) * 0.1; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * 0.1; }
+  else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
+    const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y);
+    S.cam.x += (bx - S.cam.x) * 0.05; S.cam.y += (by - S.cam.y) * 0.05;
+  }
+  const cx = Math.round(clamp(S.cam.x - vw / 2, 0, BW - vw)), cy = Math.round(clamp(S.cam.y - vh / 2, 0, BH - vh));
   sctx.imageSmoothingEnabled = false;
   sctx.drawImage(buf, cx, cy, vw, vh, 0, 0, W, H);
   ctx = sctx;
   drawHud();
-  if (z > 1) {
+  if (star) {
     ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(W - 66, H - 18, 62, 12);
     ctx.fillStyle = Math.floor(t * 3) % 2 ? '#ff5a4a' : '#7a2a22'; ctx.fillRect(W - 62, H - 14, 3, 3);
     drawText(ctx, 'SLOW MOTION', W - 56, H - 15, '#fff');
