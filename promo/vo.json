@@ -138,6 +138,36 @@
     19.4,
     "It's free. Which country are you?"
    ]
+  ],
+  "d": [
+   [
+    0.3,
+    "[whispers] Last minute. Tie game. One shot."
+   ],
+   [
+    3.6,
+    "[shouting] Goooal! What a goal!"
+   ],
+   [
+    6.0,
+    "[excited] Now imagine... that was you."
+   ],
+   [
+    8.8,
+    "Comment your country, and your player appears."
+   ],
+   [
+    12.6,
+    "Your nation plays a real match every single day. Live!"
+   ],
+   [
+    16.6,
+    "Train. Earn coins. Climb to the Elite League."
+   ],
+   [
+    20.4,
+    "[shouting] So... which country are you playing for?"
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."

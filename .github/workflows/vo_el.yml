@@ -1,0 +1,17 @@
+# Voiceover with ElevenLabs: Actions -> vo_el -> Run workflow. Secret ELEVENLABS_API_KEY. Output to the Release media (vo_<script>_<voice>.mp3/json).
+name: vo_el
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: 'script name in promo/vo.json', required: true, default: 'd' }
+      voice: { description: 'ElevenLabs voice name (part of it)', required: true, default: 'adam' }
+permissions: { contents: write }
+jobs:
+  vo:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null)
+      - run: python3 promo/vo_el.py "${{ inputs.script }}" "${{ inputs.voice }}"
+      - run: gh release upload media out/vo_${{ inputs.script }}_${{ inputs.voice }}.* --clobber
