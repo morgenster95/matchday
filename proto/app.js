@@ -5,7 +5,7 @@ import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
 import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
-import { cardHtml, paintCards, rating, TIERS } from './cards.js';
+import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
 
 const $ = (s) => document.querySelector(s);
@@ -234,7 +234,7 @@ const CLUBS = ['Harbour Rovers', 'Northgate FC', 'Red Mill United', 'Ironbridge 
 const PYR = [
   { k: 'elite', clubs: 8, need: 'Top 2 of League One' },
   { k: 'one', clubs: 16, need: 'Top 4 of League Two' },
-  { k: 'two', clubs: 32, need: 'Unlock: 7 trainings, rating 55, 5 matches' },
+  { k: 'two', clubs: 32, need: '7 trainings + rating 55' },
   { k: 'cup', clubs: teams.length, need: 'Everyone starts here. Claim a player.' },
 ];
 const TASKS = [
@@ -255,8 +255,11 @@ function leaguesView() {
   h += `<h3>Earn coins today</h3><div class="tasks">`;
   for (const [t, c, w] of TASKS) h += `<div class="task"><span>${t}<small>${w}</small></span><b>${c}</b></div>`;
   h += `</div><button class="kbtn" id="invite" style="width:100%;margin-top:6px">Copy my invite link</button>`;
-  h += `<h3>The pyramid · Season 1 ends in 3 days</h3><div class="pyr">`;
-  for (const L of PYR) h += `<div class="lv ${TIERS[L.k].cls}"><b>${TIERS[L.k].name}</b><span>${L.clubs} ${L.k === 'cup' ? 'nations' : 'clubs'}</span><small>${L.need}</small></div>`;
+  h += `<h3>The leagues · Season 1 ends in 3 days</h3><div class="badges-row">`;
+  [...PYR].reverse().forEach((L, i) => {
+    const here = L.k === 'cup', locked = i > 1;
+    h += `${i ? '<span class="arrow">›</span>' : ''}<div class="lg ${here ? 'here' : ''}">${badgeSvg(L.k, { locked })}<b>${TIERS[L.k].name}</b><span>${L.clubs} ${L.k === 'cup' ? 'nations' : 'clubs'}</span><small>${here ? 'YOU ARE HERE' : L.need}</small></div>`;
+  });
   h += `</div><p class="muted small">Promotion and relegation every season. Inactive players drop back to the National Cup.</p>`;
   const stars = [...allPlayers].sort((a, b) => b.goals - a.goals);
   const ex = [[stars[0], 'elite', 30, CLUBS[0]], [stars[1], 'one', 20, CLUBS[1]], [stars[2], 'two', 9, CLUBS[2]], [stars[3], 'cup', 0, '']];
