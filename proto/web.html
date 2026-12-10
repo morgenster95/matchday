@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MATCHDAY</title>
+<link rel="stylesheet" href="./web.css">
+</head>
+<body>
+<header>
+  <canvas id="logo" width="120" height="16"></canvas>
+  <div class="hdr-info"><b id="dayno"></b><span id="counts"></span></div>
+  <button class="claim-btn" id="claimBtn">Claim a player</button>
+</header>
+<main id="view"></main>
+<nav>
+  <a href="#matches" data-tab="matches"><i>⚽</i>Matches</a>
+  <a href="#table" data-tab="table"><i>☰</i>Table</a>
+  <a href="#nations" data-tab="nations"><i>⚑</i>Nations</a>
+  <a href="#me" data-tab="me"><i>☺</i>My player</a>
+</nav>
+<div id="modal" hidden></div>
+<script type="module" src="./web.js"></script>
+</body>
+</html>

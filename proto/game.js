@@ -1,7 +1,7 @@
 // MATCHDAY prototype: every match of the day is watchable.
 // The match is simulated first (sim/match.js -> list of events); this file turns
 // that list into a full 90-minute replay on a pixel pitch drawn entirely in code.
-import { makeRng, makePlayer, playMatch, roundRobin, NATIONS, POS } from '../sim/match.js';
+import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
 
 // ---------- canvas & pitch geometry ----------
@@ -13,20 +13,8 @@ const cv = document.getElementById('pitch');
 const ctx = cv.getContext('2d');
 cv.width = W; cv.height = H;
 
-// ---------- demo world: 32 real nations, some claimed by (fake) IG users ----------
-const wr = makeRng(20261210);
-const SYL = ['ka', 'ro', 'mi', 'te', 'zo', 'lu', 'an', 've', 'do', 'ri', 'sa', 'no', 'ba', 'fe', 'ku', 'li', 'jo', 'pa'];
-const TAIL = ['_fc', '.10', '_9', '', '.gol', '_7', '.ball', '99', '_kick', '23'];
-const mkHandle = () => wr.pick(SYL) + wr.pick(SYL) + (wr() < 0.5 ? wr.pick(SYL) : '') + wr.pick(TAIL);
-const codes = Object.keys(NATIONS);
-const teams = codes.map((code, i) => {
-  const n = i < 10 ? 4 + wr.int(26) : i < 20 ? 1 + wr.int(6) : 0;
-  const squad = [];
-  for (let k = 0; k < n; k++) squad.push(makePlayer(wr, mkHandle(), code, wr.weighted(POS, (p) => ({ GK: 1, DEF: 3, MID: 3, FWD: 3 }[p]))));
-  return { code, squad };
-});
-const team = (c) => teams.find((t) => t.code === c);
-const matches = roundRobin(codes)[0].map(([h, a], i) => ({ h, a, m: playMatch(team(h), team(a), makeRng(7000 + i)) }));
+// ---------- demo world (shared with the web mockup) ----------
+import { teams, team, matches } from './demo.js';
 
 // ---------- formation (4-4-2), team attacking towards +x ----------
 const FORM = [
@@ -554,6 +542,7 @@ document.getElementById('spoil').onchange = (e) => { hide = !e.target.checked; r
 document.getElementById('hl').onchange = (e) => { if (S) { startMatch(S.idx, e.target.checked); renderList(); } };
 
 const q = new URLSearchParams(location.search);
+if (q.get('embed')) document.body.classList.add('embed');
 startMatch(+(q.get('m') || 0), q.get('hl') === '1');
 if (q.get('hl') === '1') document.getElementById('hl').checked = true;
 if (q.get('speed')) speed = +q.get('speed');

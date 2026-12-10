@@ -64,3 +64,21 @@ Patreon (stužka → zlaté kopačky, hvězda → kapitánská páska, pes → m
 - Jak pojmenovat AI náhradníky (teď „CZE AI“): vymyšlená jména podle země?
 - Živý zápasový den (13:00–13:30), nebo výsledky hned?
 - Kolik národů na začátku (teď 32) a kdy přidat další.
+
+## Web a technika (stejně jako Fronta, maketa `proto/web.html`)
+Obrazovky (mobil, lidé přicházejí z IG): **Matches** (nahoře přehrávač zápasu s nejvíc hráči, seznam 16 zápasů dne s tlačítkem Watch, včerejší výsledky),
+**Table** (tabulka s počtem hráčů národa a formou, střelci), **Nations** (seznam národů → stránka národa: forma, hlasování o taktice, soupiska, „Play for …“),
+**My player** (pixelový avatar v dresu, mince, statistiky s tlačítky +1 a cenou, deník), **Claim** (národ + pozice → Google → kód do komentáře).
+
+| Část | Fronta | MATCHDAY |
+|---|---|---|
+| Stav hry | `data/state.json` + `state-records/` v gitu | stejně (hráči, národy, tabulka, deníky, mince) |
+| Web | statický (Vite) na Firebase Hosting, data jako JSON | stejně; zápasy se přehrávají v prohlížeči ze seznamu událostí, takže data jsou malá |
+| Claim | Google login → kód `ENLIST-XXXX` do Firestore `claims` → komentář na IG → smyčka spáruje | stejně, kód `KICKOFF-XXXX`; navíc claim přímo komentářem „CLAIM Czechia striker“ |
+| Akce hráče z webu | Firestore `profiles` (signup, moveTo, stance) → smyčka do 5 min provede | stejně: `train` (nákup statistik), `vote` (taktika); web hned ukáže „orders sent“ |
+| Bot | `ingest/poll-comments.mjs` (Graph API, odpovědi pod komentáře) | stejný kód, jiné šablony odpovědí |
+| Smyčka | GitHub Actions `front-loop.yml` + `tools/loop.sh` každých ~5 min | stejně; denní kolo 13:00 UTC |
+| Videa | workflow `reel`, headless Chrome, edge-tts, Release `media` | stejně, natáčí se přehrávač (`window.__advance`) |
+
+Potřeba nově: IG účet + Meta aplikace/token (nebo stejné firemní portfolio), nový Firebase projekt (Spark zdarma stačí na začátek), doména.
+Mince se mění jen ve smyčce (hráč posílá jen objednávku), takže podvádět přes web nejde a není potřeba žádná placená Cloud Function.
