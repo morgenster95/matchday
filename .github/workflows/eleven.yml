@@ -1,0 +1,15 @@
+# ElevenLabs voice test: Actions -> eleven -> Run workflow (secret ELEVENLABS_API_KEY). Uploads out/el_*.mp3 to the Release media.
+name: eleven
+on:
+  workflow_dispatch:
+    inputs:
+      voice: { description: 'voice name', required: false, default: 'Larry' }
+permissions: { contents: write }
+jobs:
+  eleven:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/eleven.py "${{ inputs.voice }}"
+      - run: ls out/el_*.mp3 && gh release upload media out/el_*.mp3 --clobber
