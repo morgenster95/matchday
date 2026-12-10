@@ -11,24 +11,16 @@ def call(method, path, body=None, raw=False):
         with urllib.request.urlopen(req, timeout=120) as r: return r.status, (r.read() if raw else json.load(r))
     except urllib.error.HTTPError as e: return e.code, e.read().decode()[:400]
 st, me = call('GET', '/v1/user/subscription'); print('subscription', st, me if st != 200 else {k: me.get(k) for k in ('tier', 'character_count', 'character_limit')})
-vid = None
 st, own = call('GET', '/v1/voices'); print('own voices', st)
-if st == 200:
-    for v in own['voices']:
-        if NAME.lower() in v['name'].lower(): vid = v['voice_id']; print('own voice', v['name'], vid); break
-if not vid:
-    st, sh = call('GET', '/v1/shared-voices?' + urllib.parse.urlencode({'search': NAME, 'page_size': 10})); print('library search', st)
-    if st == 200:
-        for v in sh.get('voices', []):
-            print('  candidate:', v['name'], '|', v.get('category'), '|', v.get('use_case'))
-        hit = next((v for v in sh.get('voices', []) if NAME.lower() in v['name'].lower()), None)
-        if hit:
-            vid = hit['voice_id']; st, r = call('POST', f"/v1/voices/add/{hit['public_owner_id']}/{hit['voice_id']}", {'new_name': hit['name']}); print('add to account', st, '' if st == 200 else r)
-    else: print(sh)
-if not vid: raise SystemExit('voice not found')
-LINES = ["Goooal! Unbelievable! What a strike!", "Imagine that was you.", "Your country. Your player. Every single day.", "Comment your country, and your footballer is ready!"]
+voices = own['voices'] if st == 200 else []
+for v in voices: print('  voice:', v['name'], '|', v.get('category'), '|', (v.get('labels') or {}).get('descriptive', ''), '|', (v.get('labels') or {}).get('use_case', ''))
+WANT = [w.lower() for w in sys.argv[1:]] or ['charlie', 'josh', 'liam', 'adam', 'brian', 'george']
+pick = [v for v in voices if any(w in v['name'].lower() for w in WANT)]
+LINES = {'v2': "Goooal! Unbelievable! What a strike! ... Imagine that was you. ... Your country. Your player. Every single day. ... Comment your country, and your footballer is ready!",
+         'v3': "[shouting] Goooal! [excited] Unbelievable! What a strike! [softly] Imagine... that was you. [excited] Your country. Your player. Every single day! [energetic] Comment your country, and your footballer is ready!"}
 os.makedirs('out', exist_ok=True)
-for style, stab in (('hype', 0.3), ('steady', 0.5)):
-    st, audio = call('POST', f'/v1/text-to-speech/{vid}?output_format=mp3_44100_128', {'text': ' ... '.join(LINES), 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': stab, 'similarity_boost': 0.8, 'style': 0.6 if style == 'hype' else 0.3, 'use_speaker_boost': True}}, raw=True)
-    print('tts', style, st, '' if st == 200 else audio)
-    if st == 200: open(f'out/el_{NAME.lower()}_{style}.mp3', 'wb').write(audio)
+for v in pick:
+    for model, key, vs in (('eleven_v3', 'v3', {'stability': 0.3}), ('eleven_multilingual_v2', 'v2', {'stability': 0.3, 'similarity_boost': 0.8, 'style': 0.7, 'use_speaker_boost': True})):
+        st, audio = call('POST', f"/v1/text-to-speech/{v['voice_id']}?output_format=mp3_44100_128", {'text': LINES[key], 'model_id': model, 'voice_settings': vs}, raw=True)
+        print('tts', v['name'], model, st, '' if st == 200 else audio)
+        if st == 200: open(f"out/el_{v['name'].split()[0].lower()}_{key}.mp3", 'wb').write(audio)
