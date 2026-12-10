@@ -10,5 +10,7 @@ jobs:
         with: { node-version: 22 }
       - run: |
           for d in pixkicker.app www.pixkicker.app; do for t in NS A AAAA TXT CNAME; do echo "$d $t = $(dig +short $d $t | tr '\n' ' ')"; done; done
+      - run: |
+          for u in https://pixkicker.app https://pixkicker.app/media/howto_1.jpg https://www.pixkicker.app https://pixkicker.web.app/media/howto_1.jpg; do echo "$u -> $(curl -s -o /dev/null -w '%{http_code} ssl=%{ssl_verify_result}' -m 20 $u)"; done
       - run: npm i --no-save firebase-admin@13 && node tools/domain.mjs
         env: { FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
