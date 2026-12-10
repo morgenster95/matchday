@@ -10,7 +10,9 @@ import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
 
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
-const SIZE = +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
+// ?sprite=p1|p2: test players generated in PixelLab (frames recoloured to each nation's kit)
+const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
+const SIZE = SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
 const G = SIZE >= 32 ? 32 / 14 : SIZE >= 24 ? 24 / 14 : 1;
 const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
 const W = 320, H = 224;                              // screen
@@ -583,9 +585,59 @@ function lookOf(a, kit) {
   }
   return { ...a.look, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], stripes: kit.stripes };
 }
+// ---------- PixelLab test sprites ----------
+const SPR = { strips: {}, cache: new Map() };
+const SRC = { // how to find kit pixels in the generated sprite
+  p1: (h, sa, l) => (sa > 0.4 && (h < 18 || h > 340) && l > 0.2 ? 'shirt' : sa < 0.18 && l > 0.78 ? 'shorts' : null),
+  p2: (h, sa, l) => (sa > 0.45 && h > 38 && h < 70 ? 'shirt' : sa > 0.35 && h > 195 && h < 250 ? 'shorts' : sa < 0.15 && l > 0.8 ? 'socks' : null),
+};
+if (SPRITE) for (const an of ['run', 'kick', 'bicycle']) { const im = new Image(); im.src = new URL(`./sprites/${SPRITE}_${an}.png`, import.meta.url).href; SPR.strips[an] = im; }
+const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+function hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const sa = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, sa, l];
+}
+function strip(an, kit) {
+  const key = an + kit.shirt + kit.shorts + kit.socks;
+  if (SPR.cache.has(key)) return SPR.cache.get(key);
+  const im = SPR.strips[an]; if (!im || !im.complete || !im.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, cls = [], ref = { shirt: [], shorts: [], socks: [] };
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) { cls.push(null); continue; }
+    const [h, sa, l] = hsl(p[i], p[i + 1], p[i + 2]), k = SRC[SPRITE](h, sa, l); cls.push(k ? [k, l] : null); if (k) ref[k].push(l);
+  }
+  const med = (v) => (v.sort((q, w) => q - w)[v.length >> 1] || 0.5);
+  const R = { shirt: med(ref.shirt), shorts: med(ref.shorts), socks: med(ref.socks) };
+  cls.forEach((q, j) => {
+    if (!q) return;
+    const [k, l] = q, t = rgb(kit[k]), f = l / R[k], i = j * 4;
+    for (let ch = 0; ch < 3; ch++) p[i + ch] = Math.round(f > 1 ? t[ch] + (255 - t[ch]) * Math.min(1, (f - 1) * 1.5) : t[ch] * f);
+  });
+  x.putImageData(d, 0, 0); SPR.cache.set(key, c); return c;
+}
+function drawSpriteActor(a, kit, x, y) {
+  let an = 'run', fr = 0;
+  if (a.trick) { an = a.trick.id === 'chip' ? 'kick' : 'bicycle'; const n = an === 'bicycle' ? 13 : 9; fr = Math.min(n - 1, Math.floor((a.trick.t / a.trick.T.end) * n)); }
+  else if (a.anim === 'run') fr = 1 + (Math.floor(a.walk * 2) % 8);
+  else if (a.anim === 'kick') { an = 'kick'; fr = clamp(Math.floor((1 - a.animT / 0.3) * 6) + 2, 1, 8); }
+  else if (a.anim === 'fall' || a.anim === 'dive') { an = 'bicycle'; fr = 12; }
+  const s = strip(an, kit); if (!s) return false;
+  const flip = a.trick ? a.trick.flip : a.fx < 0;
+  ctx.save(); ctx.translate(x, 0); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(s, fr * 64, 0, 64, 64, -32, y - 58, 64, 64);
+  ctx.restore(); return true;
+}
 function drawPlayer(a) {
   const x = Math.round(px(a.x)), y = Math.round(py(a.y));
   const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
+  if (SPRITE) {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - Math.round(3 * G), y, Math.round(7 * G), LT);
+    if (drawSpriteActor(a, kit, x, y)) return;
+  }
   if (G > 1) {
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - Math.round(3 * G), y, Math.round(7 * G), LT); ctx.fillRect(x - Math.round(2 * G), y + LT, Math.round(5 * G), 1);
     if (a.trick) {
@@ -681,7 +733,7 @@ function drawHud() {
     drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
     drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
   }
-  if (G > 1 || new URLSearchParams(location.search).has('size')) { const s = `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
+  if (SPRITE || G > 1 || new URLSearchParams(location.search).has('size')) { const s = SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
