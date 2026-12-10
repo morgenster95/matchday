@@ -2,3 +2,5 @@ node_modules/
 *.mp4
 dist
 promo/_frames*
+marketing/vo_samples/
+marketing/promo_preview_*

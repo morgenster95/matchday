@@ -1,109 +1,138 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>PIXKICKER promo</title>
 <link rel="stylesheet" href="../proto/cards.css">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&family=Anton&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0b0f0d; }
-  body { position: relative; font-family: 'Silkscreen', monospace; color: #e6eadf;
-    background: radial-gradient(ellipse at 50% 30%, #23402a 0%, #121a15 50%, #080b09 100%); }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  body { position: relative; font-family: 'Silkscreen', monospace; color: #e6eadf; }
   .layer { position: absolute; inset: 0; display: none; }
   .on { display: block; }
-  #top { position: absolute; left: 60px; right: 60px; top: 250px; height: 280px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
-  #top div { font-size: 64px; line-height: 1.1; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 0 #000; }
-  #top .gold { color: #f2b53f; }
-  .tv { position: absolute; left: 44px; top: 560px; width: 992px; background: linear-gradient(#2b2f33, #16191c); border: 4px solid #000; border-radius: 22px; padding: 16px 16px 0; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 3px 0 #474d53; box-sizing: border-box; }
-  .glass { background: #000; padding: 0; border-radius: 6px; overflow: hidden; width: 960px; height: 672px; }
-  iframe { border: 0; width: 960px; height: 672px; display: block; }
+  /* the match behind everything: full screen in v1, dimmed backdrop in v2 */
+  #full { position: absolute; inset: 0; }
+  #full iframe { border: 0; width: 1080px; height: 1920px; display: block; }
+  #shade { position: absolute; inset: 0; background: rgba(4, 10, 6, 0); pointer-events: none; }
+  .v2 #full { filter: blur(5px) saturate(.8); transform: scale(1.04); }
+  #top { position: absolute; left: 50px; right: 50px; top: 230px; height: 280px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+  #top div { background: rgba(8,12,10,.5); padding: 2px 22px; font-size: 66px; line-height: 1.1; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 0 #000, 0 0 24px rgba(0,0,0,.8); }
+  #top .gold, .gold { color: #f2b53f; }
+  .v1 #top { top: 250px; }
+  .tv { position: absolute; left: 44px; top: 560px; width: 992px; background: linear-gradient(#2b2f33, #16191c); border: 4px solid #000; border-radius: 22px; padding: 16px 16px 0; box-shadow: 0 30px 80px rgba(0,0,0,.85), inset 0 3px 0 #474d53; box-sizing: border-box; }
+  .glass { background: #000; border-radius: 6px; overflow: hidden; width: 960px; height: 672px; }
+  .glass iframe { border: 0; width: 960px; height: 672px; display: block; }
   .tvfoot { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 18px; color: #9aa3ab; letter-spacing: .25em; }
   .led { width: 14px; height: 14px; border-radius: 50%; background: #ff4a32; box-shadow: 0 0 14px #ff4a32; }
-  #bottom { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font-size: 40px; color: #f2b53f; text-shadow: 0 4px 0 #000; }
-  .cardwrap { position: absolute; left: 0; right: 0; top: 600px; display: flex; justify-content: center; }
+  /* voice captions: big, bold, two lines max, current word lit */
+  #cap { position: absolute; left: 70px; right: 70px; top: 1440px; text-align: center; font-family: 'Anton', sans-serif; font-size: 92px; line-height: 1.08; text-transform: uppercase; color: #fff;
+    -webkit-text-stroke: 10px #000; paint-order: stroke fill; letter-spacing: .01em; }
+  #cap b { color: #ffd23a; font-weight: normal; }
+  .cardwrap { position: absolute; left: 0; right: 0; top: 560px; display: flex; justify-content: center; }
   .cardwrap .pc { transform: scale(3.4); transform-origin: top center; }
-  .badges { position: absolute; left: 0; right: 0; top: 1270px; display: flex; justify-content: center; gap: 28px; }
-  .badges svg { width: 190px; height: 190px; }
-  .chips { position: absolute; left: 90px; right: 90px; top: 700px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; }
-  .chip { height: 56px; border: 4px solid #000; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25); }
-  .big { position: absolute; left: 60px; right: 60px; text-align: center; color: #fff; text-shadow: 0 6px 0 #000; }
-  .board { position: absolute; left: 90px; right: 90px; top: 600px; }
-  .brow { display: grid; grid-template-columns: 70px 260px 1fr 230px; align-items: center; gap: 18px; height: 92px; margin-bottom: 14px; background: #11171b; border: 4px solid #000; padding: 0 18px; font-size: 40px; }
+  .badges { position: absolute; left: 0; right: 0; top: 1230px; display: flex; justify-content: center; gap: 28px; }
+  .v1 .badges { top: 1180px; } .v1 .cardwrap { top: 560px; } .v1 .cardwrap .pc { transform: scale(3.1); }
+  .badges svg { width: 180px; height: 180px; }
+  .chips { position: absolute; left: 90px; right: 90px; top: 620px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; }
+  .chip { height: 56px; border: 4px solid #000; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25), 0 6px 18px rgba(0,0,0,.6); }
+  .big { position: absolute; left: 50px; right: 50px; text-align: center; color: #fff; text-shadow: 0 6px 0 #000, 0 0 30px rgba(0,0,0,.9); }
+  .board { position: absolute; left: 90px; right: 90px; top: 580px; }
+  .brow { display: grid; grid-template-columns: 70px 260px 1fr 230px; align-items: center; gap: 18px; height: 92px; margin-bottom: 14px; background: rgba(17,23,27,.94); border: 4px solid #000; padding: 0 18px; font-size: 40px; }
   .brow .k { height: 46px; border: 3px solid #000; }
-  .brow .bar { height: 26px; background: #0b0e10; } .brow .bar i { display: block; height: 100%; width: 0; background: #f2b53f; transition: none; }
+  .brow .bar { height: 26px; background: #0b0e10; } .brow .bar i { display: block; height: 100%; width: 0; background: #f2b53f; }
   .brow .n { text-align: right; font-family: 'VT323', monospace; font-size: 50px; color: #95a39a; }
   .brow.hit { border-color: #f2b53f; } .brow.hit .n { color: #f2b53f; }
-  .bubble { position: absolute; left: 120px; top: 1300px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 60px; padding: 18px 34px; border: 5px solid #000; box-shadow: 8px 8px 0 #000; }
+  .bubble { position: absolute; left: 110px; top: 1250px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 60px; padding: 18px 34px; border: 5px solid #000; box-shadow: 8px 8px 0 #000; }
   .bubble small { display: block; font-size: 34px; color: #666; }
   #fig { position: absolute; image-rendering: pixelated; }
-  .logo { position: absolute; left: 0; right: 0; top: 1390px; text-align: center; font-size: 30px; color: #95a39a; letter-spacing: .2em; }
+  .logo { position: absolute; left: 0; right: 0; top: 1800px; text-align: center; font-size: 30px; color: #c9d2cb; letter-spacing: .2em; text-shadow: 0 3px 0 #000; }
+  .arrow { position: absolute; left: 0; right: 0; top: 1560px; text-align: center; font-size: 120px; color: #f2b53f; text-shadow: 0 6px 0 #000; }
 </style></head>
 <body>
+<div id="full"></div><div id="shade"></div>
 <div id="top"></div>
 <div id="L-tv" class="layer"><div class="tv"><div class="glass" id="glass"></div><div class="tvfoot"><span>PIXKICKER TV</span><span class="led"></span></div></div></div>
 <div id="L-card" class="layer"><div class="cardwrap" id="cardwrap"></div><div class="badges" id="badges"></div></div>
 <div id="L-board" class="layer"><div class="board" id="board"></div><div class="bubble" id="bubble"></div><canvas id="fig"></canvas></div>
-<div id="L-end" class="layer"><div class="chips" id="chips"></div><div class="big" id="endbig" style="top:1060px;font-size:84px"></div><div class="big" id="endsub" style="top:1290px;font-size:40px;color:#f2b53f"></div><div class="logo">PIXKICKER - FREE - ONE MATCH A DAY</div></div>
-<div id="bottom"></div>
+<div id="L-end" class="layer"><div class="chips" id="chips"></div><div class="big" id="endbig" style="top:960px;font-size:88px"></div><div class="big" id="endsub" style="top:1200px;font-size:42px;color:#f2b53f"></div></div>
+<div id="cap"></div>
+<div class="logo">PIXKICKER - FREE - ON INSTAGRAM</div>
 <script type="module">
 import { NATIONS } from '../sim/match.js';
 import { cardHtml, paintCards, badgeSvg } from '../proto/cards.js';
 import { VARIANTS, buildSprite } from '../proto/styles.js';
 const V = new URLSearchParams(location.search).get('v') || '1';
 const $ = (s) => document.querySelector(s);
-await document.fonts.load('64px Silkscreen'); await document.fonts.load('40px VT323');
+document.body.classList.add('v' + V);
+await document.fonts.load('64px Silkscreen'); await document.fonts.load('40px VT323'); await document.fonts.load('92px Anton');
 
-// ---- scenes ----
+// ---- scenes (times follow the voiceover: promo/vo.json, real starts in vo_<script>_<voice>.json) ----
+// full: clips of the match in the full-screen holder, tv: clips on the TV; shade: how dark the full-screen match is
 const SC = {
-  1: { dur: 20, tv: [
-      { from: 0, to: 7, m: 13, skip: 7.0, you: 1 },
-      { from: 7, to: 10.6, m: 13, skip: 19.6, you: 1 } ],
-    text: [[0, 3, ['THIS COULD', 'BE <span class="gold">YOU</span>']], [3, 7, ['YOUR OWN', 'PIXEL FOOTBALLER']], [7, 10.6, ['PLAYING FOR', 'YOUR NATION']],
-           [10.6, 15, ['TRAIN. BUY BOOTS.', '<span class="gold">CLIMB THE LEAGUES.</span>']], [15, 20, ['WHICH COUNTRY', 'DO YOU PLAY FOR?']]],
-    bottom: [[7, 10.6, 'LIVE. EVERY DAY.']],
-    layers: [['tv', 0, 10.6], ['card', 10.6, 15], ['end', 15, 20]],
+  1: { dur: 21.6, vo: 'a',
+    full: [{ from: 0, to: 8.4, m: 13, skip: 6.5, you: 1, hl: 1 }, { from: 8.4, to: 11.6, m: 13, skip: 19.6, you: 1, hl: 1 }, { from: 11.6, to: 21.6, m: 5, skip: 2, hl: 0, nohud: 1 }],
+    tv: [],
+    shade: [[0, 11.6, 0], [11.6, 21.6, 0.62]],
+    text: [[0, 4.1, ['THIS COULD', 'BE <span class="gold">YOU</span>']], [8.4, 11.6, ['YOUR COUNTRY', '<span class="gold">LIVE. EVERY DAY.</span>']],
+           [11.6, 16, ['TRAIN. EARN COINS.', '<span class="gold">CLIMB THE LEAGUES.</span>']], [16, 21.6, ['WHICH COUNTRY', 'DO YOU PLAY FOR?']]],
+    layers: [['card', 11.6, 16], ['end', 16, 21.6]],
     end: ['COMMENT YOUR', 'COUNTRY', 'GET YOUR OWN FOOTBALLER'] },
-  2: { dur: 20, tv: [
-      { from: 0, to: 2.4, m: 1, skip: 5.0 }, { from: 2.4, to: 5.0, m: 7, skip: 28.9 }, { from: 5.0, to: 7.2, m: 8, skip: 6.4 } ],
-    text: [[0, 7.2, ['32 NATIONS', '<span class="gold">16 MATCHES A DAY</span>']], [7.2, 15, ['WHICH COUNTRY', 'HAS THE BEST FANS?']], [15, 20, ['PUT YOUR COUNTRY', '<span class="gold">ON TOP</span>']]],
-    bottom: [],
-    layers: [['tv', 0, 7.2], ['board', 7.2, 15], ['end', 15, 20]],
+  2: { dur: 21.6, vo: 'b',
+    full: [{ from: 0, to: 21.6, m: 5, skip: 2, hl: 0, nohud: 1 }],
+    tv: [{ from: 0, to: 2.4, m: 1, skip: 5.0, hl: 1 }, { from: 2.4, to: 4.8, m: 7, skip: 28.9, hl: 1 }, { from: 4.8, to: 6.8, m: 8, skip: 6.4, hl: 1 }],
+    shade: [[0, 21.6, 0.55]],
+    text: [[0, 6.8, ['32 NATIONS', '<span class="gold">16 MATCHES A DAY</span>']], [6.8, 14.9, ['RIGHT NOW', '<span class="gold">0 PLAYERS</span>']], [14.9, 18.1, ['YOUR TURN']], [18.1, 21.6, ['WHICH COUNTRY', 'HAS THE BEST FANS?']]],
+    layers: [['tv', 0, 6.8], ['board', 6.8, 14.9], ['end', 14.9, 21.6]],
     end: ['COMMENT', 'YOUR COUNTRY', 'EVERY COMMENT = 1 PLAYER'] },
 }[V];
-window.REEL = { dur: SC.dur, tv: SC.tv };
+// voice lines (andrew): [start, end, text]; captions show the line, the word being spoken is lit
+const VO = {
+  a: [[0.2, 2.0, 'This is your footballer.'], [2.19, 4.0, 'Yes. YOU.'], [4.18, 6.3, 'Look at this... bicycle kick!'], [6.48, 8.3, 'GOAL! What a strike!'],
+      [8.47, 11.5, 'Every day your country plays a real match. Live.'], [11.64, 15.9, 'Train. Earn coins. Climb from the National Cup to the Elite League.'],
+      [16.06, 18.2, 'Want in? Just comment your country.'], [18.39, 21.3, "That's it. It's free. Your player is waiting."]],
+  b: [[0.2, 2.0, 'Thirty-two nations.'], [2.19, 4.7, 'Sixteen matches. Every single day.'], [4.85, 6.7, 'And right now...'], [6.84, 8.9, 'every country has zero players.'],
+      [9.02, 10.9, 'One comment changes that.'], [11.01, 14.8, "Someone typed Brazil. Boom. Brazil's first footballer."],
+      [14.95, 18.0, 'Your turn. Comment your country and you play for it.'], [18.12, 21.3, 'So... which country has the best fans? Prove it below!']],
+}[SC.vo];
+window.REEL = { dur: SC.dur };
 
-// ---- TV: one iframe per clip, the recorder steps it ----
-window.__setMatch = (seg) => new Promise((ok) => {
-  const f = document.createElement('iframe');
-  f.src = `../proto/index.html?embed=1&anon=1&rec=1&hl=1&style=cute20&v=cute20&m=${seg.m}${seg.you ? '&you=1' : ''}`;
-  f.onload = () => { const w = f.contentWindow; const wait = () => (w.__tick ? (w.__advance(seg.skip), ok(w)) : setTimeout(wait, 50)); wait(); };
-  $('#glass').innerHTML = ''; $('#glass').appendChild(f);
-});
+// ---- match holders: the page steps every iframe itself (30 fps), never real time ----
+const holders = { full: { el: $('#full'), segs: SC.full, port: 1, cur: null, w: null }, tv: { el: $('#glass'), segs: SC.tv, port: 0, cur: null, w: null } };
+function load(h, seg) {
+  return new Promise((ok) => {
+    const f = document.createElement('iframe');
+    f.src = `../proto/index.html?embed=1&anon=1&rec=1&hl=${seg.hl}&style=cute20&v=cute20&m=${seg.m}${seg.you ? '&you=1' : ''}${h.port ? '&portrait=1' : ''}${seg.nohud ? '&nohud=1' : ''}`;
+    f.onload = () => { const w = f.contentWindow; const wait = () => (w.__tick ? (w.__advance(seg.skip), ok(w)) : setTimeout(wait, 50)); wait(); };
+    h.el.innerHTML = ''; h.el.appendChild(f);
+  });
+}
 
-// ---- card scene (video 1): the YOU card turns from bronze to gold ----
+// ---- card scene (v1): the YOU card turns from bronze to gold ----
 const you = { handle: 'you', nation: 'FRA', pos: 'FWD', apps: 0, stats: { pace: 52, shoot: 58, pass: 50, def: 44, gk: 20 } };
 const gold = { ...you, stats: { pace: 76, shoot: 88, pass: 74, def: 52, gk: 20 } };
 const look = { kit: NATIONS.FRA.kit, skin: '#b87a50', hair: '#2a1d14', hairStyle: 'short', number: true, hat: 'headband', hatCol: '#f2f2f2', bootBody: '#ff6a1a', boot: '#1e1e1e' };
 let cardState = '';
-function card(t) { const st = t < 12.6 ? 'cup' : 'one'; if (st === cardState) return; cardState = st;
+const GOLD_AT = 14.2; // "...to the Elite League"
+function card(t) { const st = t < GOLD_AT ? 'cup' : 'one'; if (st === cardState) return; cardState = st;
   $('#cardwrap').innerHTML = cardHtml(st === 'cup' ? you : gold, { tier: st, club: st === 'cup' ? 'France' : 'Harbour Rovers' });
   paintCards($('#cardwrap'), () => you, () => look);
   $('#badges').innerHTML = ['cup', 'two', 'one', 'elite'].map((k, i) => badgeSvg(k, { locked: st === 'cup' ? i > 0 : i > 2 })).join(''); }
 
-// ---- board scene (video 2): every nation at 0 players, one comment puts Brazil on the board ----
+// ---- board scene (v2): every nation at 0 players, one comment puts Brazil on the board ----
 const NB = ['BRA', 'ENG', 'GER', 'ARG', 'FRA', 'MEX'];
 $('#board').innerHTML = NB.map((c) => `<div class="brow" data-c="${c}"><span class="k" style="background:${NATIONS[c].kit.shirt}"></span><span>${NATIONS[c].name.toUpperCase().slice(0, 9)}</span><span class="bar"><i></i></span><span class="n">0 PLAYERS</span></div>`).join('');
+const BUBBLE = 9.0, TYPE = 11.1, HIT = 12.35; // "One comment changes that." / "Someone typed Brazil." / "Boom."
 function board(t) {
-  const l = t - 7.2, typed = 'Brazil';
-  const n = Math.max(0, Math.min(typed.length, Math.floor((l - 2.2) * 6)));
-  $('#bubble').style.display = l > 1.8 ? 'block' : 'none';
-  $('#bubble').innerHTML = `<small>new comment</small>${typed.slice(0, n)}${n < typed.length && Math.floor(l * 3) % 2 ? '_' : ''}`;
-  const hit = l > 4.0, row = $('[data-c="BRA"]');
+  const typed = 'Brazil';
+  const n = Math.max(0, Math.min(typed.length, Math.floor((t - TYPE) * 9)));
+  $('#bubble').style.display = t > BUBBLE ? 'block' : 'none';
+  $('#bubble').innerHTML = `<small>new comment</small>${typed.slice(0, n)}${n < typed.length && Math.floor(t * 3) % 2 ? '_' : ''}`;
+  const hit = t > HIT, row = $('[data-c="BRA"]');
   row.classList.toggle('hit', hit); row.querySelector('.n').textContent = hit ? '1 PLAYER' : '0 PLAYERS';
-  row.querySelector('i').style.width = hit ? Math.min(100, (l - 4.0) * 400) * 0.12 + '%' : '0';
+  row.querySelector('i').style.width = hit ? Math.min(12, (t - HIT) * 48) + '%' : '0';
   const fig = $('#fig'); fig.style.display = hit ? 'block' : 'none';
   if (hit) { const W = 24, H = 34, S = 8; fig.width = W; fig.height = H; fig.style.width = W * S + 'px'; fig.style.height = H * S + 'px';
     const c = fig.getContext('2d'); c.clearRect(0, 0, W, H);
-    const pose = Math.floor((l - 4.0) * 4) % 2 ? 'cheer' : 'idle';
+    const pose = Math.floor((t - HIT) * 4) % 2 ? 'cheer' : 'idle';
     for (const p of buildSprite(VARIANTS.G, { kit: NATIONS.BRA.kit, skin: '#8a5634', hair: '#111111', hairStyle: 'curly', number: true }, pose)) { c.fillStyle = p.c; c.fillRect(12 + p.x, H - 3 + p.y, 1, 1); }
-    const rise = Math.min(1, (l - 4.0) * 2.5); fig.style.left = '680px'; fig.style.top = (1560 - rise * 300) + 'px'; }
+    const rise = Math.min(1, (t - HIT) * 2.5); fig.style.left = '700px'; fig.style.top = (1520 - rise * 280) + 'px'; }
 }
 
 // ---- end card ----
@@ -111,16 +140,31 @@ $('#chips').innerHTML = Object.values(NATIONS).map((n) => `<span class="chip" st
 $('#endbig').innerHTML = `${SC.end[0]}<br><span style="color:#f2b53f">${SC.end[1]}</span>`;
 $('#endsub').textContent = SC.end[2];
 
-// ---- per frame ----
+// ---- captions: the current line, the word being spoken in yellow (words spread evenly over the line) ----
+function caption(t) {
+  const l = VO.find(([a, b]) => t >= a && t < b + 0.15);
+  if (!l) { $('#cap').innerHTML = ''; return; }
+  const words = l[2].split(' '), k = Math.min(words.length - 1, Math.floor((t - l[0]) / (l[1] - l[0]) * words.length));
+  $('#cap').innerHTML = words.map((w, i) => (i === k ? `<b>${w}</b>` : w)).join(' ');
+}
+
+// ---- per frame (the recorder awaits it, then takes the screenshot) ----
 const pick = (arr, t) => arr.find(([a, b]) => t >= a && t < b);
-window.__frame = (t) => {
+window.__frame = async (t, dt = 1 / 30) => {
+  for (const h of Object.values(holders)) {
+    const seg = h.segs.find((s) => t >= s.from && t < s.to) || null;
+    if (seg !== h.cur) { h.cur = seg; h.w = seg ? await load(h, seg) : (h.el.innerHTML = '', null); }
+    if (h.w) { h.w.__tick(dt / 2); h.w.__tick(dt / 2); h.w.__redraw(); }
+  }
+  const sh = pick(SC.shade, t); $('#shade').style.background = `rgba(4,10,6,${sh ? sh[2] : 0})`;
   for (const [k, a, b] of SC.layers) $('#L-' + k).classList.toggle('on', t >= a && t < b);
   const tx = pick(SC.text, t); $('#top').innerHTML = tx ? tx[2].map((l) => `<div>${l}</div>`).join('') : '';
-  const bt = pick(SC.bottom, t); $('#bottom').textContent = bt ? bt[2] : '';
-  if (t >= 10.6 && t < 15 && V === '1') card(t);
-  if (V === '2' && t >= 7.2 && t < 15) board(t);
-  // end chips pop in one by one
-  if (t >= 15) document.querySelectorAll('.chip').forEach((c, i) => { c.style.visibility = (t - 15) * 24 > i ? 'visible' : 'hidden'; });
+  if (V === '1' && t >= 11.6 && t < 16) card(t);
+  if (V === '2' && t >= 6.8 && t < 14.9) board(t);
+  const e0 = SC.layers.find(([k]) => k === 'end')[1];
+  if (t >= e0) document.querySelectorAll('.chip').forEach((c, i) => { c.style.visibility = (t - e0) * 24 > i ? 'visible' : 'hidden'; });
+  caption(t);
+  $('.logo').style.display = V === '1' && t < 11.6 ? 'none' : 'block'; // the match has its own SLOW MOTION box there
 };
 window.__ready = true;
 </script></body></html>

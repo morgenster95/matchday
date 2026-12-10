@@ -782,7 +782,9 @@ function label(a, color = '#fff') {
   drawText(ctx, s, x, y, color, 1, '#10141a');
 }
 
+const NOHUD = /[?#&]nohud=1/.test(location.search + location.hash); // promo backdrop: no score bar, banners or labels
 function drawHud() {
+  if (NOHUD) return;
   // scoreboard
   ctx.fillStyle = '#10141a'; ctx.fillRect(4, 4, 104, 13);
   ctx.fillStyle = S.kits[0].shirt; ctx.fillRect(6, 6, 3, 9);
@@ -829,7 +831,7 @@ function draw(t) {
   drawBall();
   const h = S.ball.holder;
   const star = S.actors.find((q) => q.trick);
-  if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
+  if (NOHUD) {} else if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
   // camera: whole pitch, or a 2x close-up that follows the trick
   const z = S.cam.z, vw = W / z, vh = H / z;
   if (star) { S.cam.x += (px(star.x) - S.cam.x) * 0.1; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * 0.1; }
