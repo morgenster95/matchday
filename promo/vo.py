@@ -1,0 +1,34 @@
+# Voiceover for promo reels (runs in GitHub Actions, workflow vo: the TTS host is not reachable from Claude's sandbox).
+# promo/vo.json: voices {key: [edge-tts voice, rate]}, scripts {name: [[start_s, sentence], ...]}.
+# Output in out/: vo_<script>_<voice>.mp3 (whole track, each sentence at its start time) and
+# vo_<script>_<voice>.json (real length of every sentence, to check the timing before render).
+import asyncio, json, subprocess, sys, os
+import edge_tts
+
+cfg = json.load(open('promo/vo.json'))
+only = set(filter(None, (os.environ.get('VOICES') or '').split(',')))
+os.makedirs('out/parts', exist_ok=True)
+
+def dur(f):
+    return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).decode().strip())
+
+async def main():
+    for key, (voice, rate) in cfg['voices'].items():
+        if only and key not in only: continue
+        for name, lines in cfg['scripts'].items():
+            parts, info = [], []
+            for i, (t, text) in enumerate(lines):
+                f = f'out/parts/{name}_{key}_{i}.mp3'
+                await edge_tts.Communicate(text, voice, rate=rate).save(f)
+                parts.append((t, f)); info.append({'t': t, 'len': round(dur(f), 2), 'text': text})
+            for a, b in zip(info, info[1:]):
+                if a['t'] + a['len'] > b['t']: print(f'! {name}/{key}: "{a["text"]}" runs into the next line by {a["t"] + a["len"] - b["t"]:.2f} s')
+            ins = sum([['-i', f] for _, f in parts], [])
+            flt = ''.join(f'[{i}:a]adelay={int(t * 1000)}|{int(t * 1000)}[d{i}];' for i, (t, _) in enumerate(parts))
+            flt += ''.join(f'[d{i}]' for i in range(len(parts))) + f'amix=inputs={len(parts)}:normalize=0[o]'
+            out = f'out/vo_{name}_{key}.mp3'
+            subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', flt, '-map', '[o]', '-ac', '1', '-b:a', '160k', out])
+            json.dump(info, open(f'out/vo_{name}_{key}.json', 'w'), indent=1)
+            print(f'{out}: {dur(out):.1f} s')
+
+asyncio.run(main())

@@ -21,8 +21,9 @@ const CUTE = /cute20/.test(location.search + location.hash);          // code-dr
 const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(QS).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
 const G = SIZE > 14 ? SIZE / 14 : 1;
 const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
-const W = 320, H = 224;                              // screen
-const BW = Math.round(W * G), BH = Math.round(H * G); // world buffer
+const PORTRAIT = /[?#&]portrait=1/.test(location.search + location.hash); // full-height phone view (promo videos): 9:16 window that follows the ball
+const W = PORTRAIT ? 180 : 320, H = PORTRAIT ? 320 : 224;   // screen
+const BW = Math.round(320 * G), BH = Math.round(224 * G);    // world buffer
 const LT = Math.round(G);                            // line thickness
 const ZP = 2.2 * G;                                  // ball height: metres -> pixels
 const ZT = G > 1 ? Math.max(2, Math.round(3 / G)) : 3;   // whole-number zoom keeps pixels even        // trick close-up zoom
@@ -813,7 +814,8 @@ function drawHud() {
     const [t1, ...rest] = S.big.lines;
     const r = rest.filter(Boolean);
     ctx.fillStyle = 'rgba(16,20,26,0.45)'; ctx.fillRect(0, 33, W, 27 + r.length * 8);
-    drawText(ctx, t1, (W - textWidth(t1, 3)) / 2, 36, '#f2d22e', 3, '#3a2a00');
+    const bs = textWidth(t1, 3) > W - 6 ? 2 : 3;   // portrait: smaller headline so it fits
+    drawText(ctx, t1, (W - textWidth(t1, bs)) / 2, 36, '#f2d22e', bs, '#3a2a00');
     r.forEach((s, i) => drawText(ctx, s, (W - textWidth(s)) / 2, 54 + i * 8, '#fff', 1, '#10141a'));
   }
 }

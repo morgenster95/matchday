@@ -1,0 +1,30 @@
+{
+  "voices": {
+    "brian": ["en-US-BrianNeural", "+8%"],
+    "andrew": ["en-US-AndrewNeural", "+10%"],
+    "ryan": ["en-GB-RyanNeural", "+8%"],
+    "ava": ["en-US-AvaNeural", "+8%"]
+  },
+  "scripts": {
+    "a": [
+      [0.2, "This is your footballer."],
+      [1.6, "Yes. YOU."],
+      [3.2, "Look at this... bicycle kick!"],
+      [6.0, "GOAL! What a strike!"],
+      [8.4, "Every day your country plays a real match. Live."],
+      [11.6, "Train. Earn coins. Climb from the National Cup to the Elite League."],
+      [15.4, "Want in? Just comment your country."],
+      [17.8, "That's it. It's free. Your player is waiting."]
+    ],
+    "b": [
+      [0.2, "Thirty-two nations."],
+      [1.6, "Sixteen matches. Every single day."],
+      [4.4, "And right now..."],
+      [5.6, "every country has zero players."],
+      [7.6, "One comment changes that."],
+      [9.6, "Someone typed Brazil. Boom. Brazil's first footballer."],
+      [13.0, "Your turn. Comment your country and you play for it."],
+      [16.4, "So... which country has the best fans? Prove it below!"]
+    ]
+  }
+}

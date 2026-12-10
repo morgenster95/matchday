@@ -1,0 +1,22 @@
+# Voiceover for promo reels: promo/vo.json -> mp3 in the GitHub Release "media" (not in git).
+name: vo
+on:
+  workflow_dispatch:
+    inputs:
+      voices: { description: 'voice keys from promo/vo.json, comma separated (empty = all)', required: false, default: '' }
+  push:
+    branches: [main]
+    paths: [promo/vo.json, promo/vo.py]
+permissions: { contents: write }
+jobs:
+  vo:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', VOICES: '${{ inputs.voices }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts && sudo apt-get install -y ffmpeg > /dev/null
+      - run: python promo/vo.py
+      - name: Upload to release media
+        run: |
+          gh release view media > /dev/null 2>&1 || gh release create media --title media --notes "Videos and audio for Instagram (not in git)."
+          gh release upload media out/vo_* --clobber
