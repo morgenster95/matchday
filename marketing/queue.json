@@ -17,6 +17,25 @@
         "permalink": "https://www.instagram.com/p/DgyU3EKjeec/",
         "at": "2026-12-10T23:23:44.795Z"
       }
+    },
+    {
+      "id": "reel-story-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_reel_story_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T00:05:00Z",
+      "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now",
+      "caption": "Last minute. Tie game. One shot. ⚽\n\nNow imagine that was YOU.\n\nComment your country below and get your own pixel footballer. Your nation plays a real match every single day, live. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    },
+    {
+      "id": "story-reel-story-1",
+      "type": "story",
+      "files": [
+        "pixkicker_reel_story_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T00:15:00Z",
+      "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now"
     }
   ]
 }
