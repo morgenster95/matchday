@@ -35,7 +35,8 @@ const sctx = cv.getContext('2d');          // screen
 const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
 const bctx = buf.getContext('2d');        // world is drawn here, then copied (with zoom) to the screen
 let ctx = bctx;
-cv.width = W; cv.height = H;
+const SS = 4;                                       // the screen is drawn 4x finer than the pixel grid: the camera glides in quarter pixels
+cv.width = W * SS; cv.height = H * SS; sctx.setTransform(SS, 0, 0, SS, 0, 0);
 
 // ---------- demo world (shared with the web mockup) ----------
 import { teams, team, matches } from './demo.js';
@@ -445,11 +446,21 @@ function phaseSteps(ph) {
 }
 
 // ---------- simulation tick ----------
+// camera: eases toward the ball (or the trick star), once per simulation step so it moves together with the players
+function camStep(real) {
+  const star = S.actors.find((q) => q.trick);
+  if (star) { const k = 1 - Math.pow(0.9, real * 60); S.cam.x += (px(star.x) - S.cam.x) * k; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * k; }
+  else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
+    const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y), k = 1 - Math.pow(0.95, real * 60);
+    S.cam.x += (bx - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k;
+  }
+}
 function update(dt) {
   if (!S) return;
   const real = dt;
   dt *= S.slow || 1;                    // slow motion slows the world, not the live clock
   S.t += dt;
+  camStep(real);
   if (S.live) { S.el += real; S.minute = Math.floor(clockMinute(S.el)); }
   // director
   if (S.live && S.el < 0) { /* warm-up before kick-off */ }
@@ -836,12 +847,9 @@ function draw(t) {
   if (NOHUD) {} else if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
   // camera: whole pitch, or a 2x close-up that follows the trick
   const z = S.cam.z, vw = W / z, vh = H / z;
-  if (star) { S.cam.x += (px(star.x) - S.cam.x) * 0.1; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * 0.1; }
-  else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
-    const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y);
-    S.cam.x += (bx - S.cam.x) * 0.05; S.cam.y += (by - S.cam.y) * 0.05;
-  }
-  const cx = Math.round(clamp(S.cam.x - vw / 2, 0, BW - vw)), cy = Math.round(clamp(S.cam.y - vh / 2, 0, BH - vh));
+  // the camera moves in update() (same fixed steps as the players), here it only crops: no rounding to whole pixels,
+  // so players and camera no longer round at different moments (that made everything hop by 1 px while the camera moved)
+  const cx = clamp(S.cam.x - vw / 2, 0, BW - vw), cy = clamp(S.cam.y - vh / 2, 0, BH - vh);
   sctx.imageSmoothingEnabled = false;
   sctx.drawImage(buf, cx, cy, vw, vh, 0, 0, W, H);
   ctx = sctx;
