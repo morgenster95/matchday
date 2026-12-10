@@ -2,7 +2,7 @@
 // Same data idea as Fronta (static site + data JSON + Firebase only for claim and player orders).
 // Here everything comes from the demo world (proto/demo.js), nothing is saved.
 import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
-import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
+import { DAY, EMPTY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
@@ -12,7 +12,10 @@ const $ = (s) => document.querySelector(s);
 const VIEWER = new URL('./index.html', import.meta.url).href;   // match viewer next to this file
 const view = $('#panel');
 const q = new URLSearchParams(location.search);
-const ME = allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
+const ME = EMPTY ? null : allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
+const EMB = EMPTY ? '#embed=1&empty=1&anon=1' : '#embed=1';
+const IG = 'https://www.instagram.com/pixkicker';
+const SOON = `<div class="welcome"><b>KICK-OFF SOON</b><p>Comment your country under any post on our Instagram. You get your own footballer and play for your nation every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
 const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
 const nm = (c) => NATIONS[c].name;
 const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<span class="ai">AI</span>');
@@ -21,15 +24,15 @@ const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defendin
 
 // logo + header
 {
-  $('#dayno').textContent = `MATCHDAY ${DAY} · WINTER CUP`;
+  $('#dayno').textContent = EMPTY ? 'PRESEASON · AI MATCHES' : `MATCHDAY ${DAY} · WINTER CUP`;
   $('#counts').innerHTML = `<b>${allPlayers.length.toLocaleString('en')}</b> players`;
   $('#nations').innerHTML = `${teams.filter((t) => t.squad.length).length} of ${teams.length} nations claimed`;
 }
 
 // ---------- live schedule ----------
 // Demo clock: real time, but placed inside today's matchday (?now=HH:MM, default 16:47 UTC) so the page shows all three states.
-const nowParam = q.get('now') || '16:47';
-const dayStart = Date.UTC(2026, 11, 10);
+const nowParam = q.get('now') || (EMPTY ? new Date().toISOString().slice(11, 16) : '16:47');
+const dayStart = EMPTY ? Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) : Date.UTC(2026, 11, 10);
 const offset = dayStart + (+nowParam.slice(0, 2) * 60 + +nowParam.slice(3)) * 60000 - Date.now();
 const NOW = () => Date.now() + offset;
 // prime time: matches with the most real players kick off last (evening in Europe, afternoon in the US)
@@ -45,7 +48,7 @@ let onScreen = null;   // slot shown on the big screen
 function show(slot) {
   const i = slots[slot], st = statusOf(slot);
   onScreen = slot;
-  const src = st === 'ft' ? `${VIEWER}#embed=1&m=${i}&style=cute20` : `${VIEWER}#embed=1&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
+  const src = st === 'ft' ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
   $('#screen').src = src;
   const x = matches[i];
   $('#onair').innerHTML = `${st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
@@ -77,7 +80,8 @@ function matchesView() {
   const live = [], next = [], ft = [];
   slots.forEach((i, slot) => ({ live, next, ft })[statusOf(slot)].push(slot));
   let h = '';
-  if (!localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from 13:00 UTC. Win coins, train, buy boots and hats.</p>
+  if (EMPTY) h += SOON;
+  else if (!localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from 13:00 UTC. Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
   h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
   h += `<h3>Up next</h3>${next.map(matchRow).join('') || '<p class="muted">All matches played. Evening edition at 21:00 UTC.</p>'}`;
@@ -116,7 +120,7 @@ function tableView() {
   let h = `<h2>Live table · ${finishedToday().length} of 16 today's matches in</h2><div class="card"><table>
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
   liveTable().forEach((t, i) => {
-    h += `<tr class="${t.code === ME.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>
+    h += `<tr class="${t.code === ME?.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>
       <td>${t.squad.length || '<span class="ai">AI</span>'}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td><td>${formHtml(t.form)}</td></tr>`;
   });
@@ -138,7 +142,7 @@ function nationsView(code) {
   const t = team(code), pos = table().indexOf(t) + 1;
   let h = `<div class="card"><div style="display:flex;align-items:center;gap:10px">${kit(code)}<h3 style="margin:0;flex:1">${nm(code)}</h3>
     <span class="dim">${pos}. place · ${t.Pts} pts</span></div><div style="margin-top:6px">${formHtml(t.form)}</div></div>`;
-  h += `<h2>Tactics vote for tomorrow</h2><div class="card"><div class="vote">
+  if (!EMPTY) h += `<h2>Tactics vote for tomorrow</h2><div class="card"><div class="vote">
     <button class="btn ghost">ATTACK<span class="pct">41 %</span></button><button class="btn">BALANCED<span class="pct">38 %</span></button><button class="btn ghost">DEFEND<span class="pct">21 %</span></button></div>
     <p class="dim" style="margin:8px 0 0">Only players of ${nm(code)} can vote. Closes at kick-off.</p></div>`;
   h += `<h2>Squad · ${t.squad.length} players</h2><div class="card"><table><tr><th class="n">Player</th><th>Pos</th><th>Apps</th><th>Goals</th><th>Form</th></tr>`;
@@ -196,6 +200,7 @@ const SHOP = [
 ];
 let pending = [];
 function meView() {
+  if (!ME) { view.innerHTML = SOON + '<p class="muted small">Your player card, training, coins, boots and hats will be here.</p>'; return; }
   const p = ME, main = MAIN[p.pos];
   const stats = p.pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
   let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
@@ -257,8 +262,8 @@ const TASKS = [
 // example cards for the higher tiers: demo players with boosted stats (what you become)
 function sample(p, add) { const s = {}; for (const k in p.stats) s[k] = Math.min(99, p.stats[k] + (k === 'gk' && p.pos !== 'GK' ? 0 : add)); return { ...p, stats: s }; }
 function leaguesView() {
-  const p = ME;
-  const steps = [['Train 7 days', 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];
+  const p = ME || { handle: 'you', nation: 'BRA', pos: 'FWD', apps: 0, stats: { pace: 44, shoot: 50, pass: 44, def: 44, gk: 20 } };
+  const steps = [['Train 7 days', EMPTY ? 0 : 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];
   const done = steps.reduce((a, [, v, m]) => a + Math.min(1, v / m), 0) / steps.length;
   let h = `<h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
   for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
@@ -272,19 +277,21 @@ function leaguesView() {
     h += `${i ? '<span class="arrow">›</span>' : ''}<div class="lg ${here ? 'here' : ''}">${badgeSvg(L.k, { locked })}<b>${TIERS[L.k].name}</b><span>${L.clubs} ${L.k === 'cup' ? 'nations' : 'clubs'}</span><small>${here ? 'YOU ARE HERE' : L.need}</small></div>`;
   });
   h += `</div><p class="muted small">Promotion and relegation every season. Inactive players drop back to the National Cup.</p>`;
-  const stars = [...allPlayers].sort((a, b) => b.goals - a.goals);
+  const fake = (handle, nation) => ({ handle, nation, pos: 'FWD', apps: 0, goals: 0, stats: { pace: 46, shoot: 54, pass: 46, def: 44, gk: 20 } });
+  const stars = EMPTY ? [fake('your.name', 'BRA'), fake('you.10', 'ENG'), fake('you_9', 'JPN'), fake('you.gol', 'CZE')] : [...allPlayers].sort((a, b) => b.goals - a.goals);
   const ex = [[stars[0], 'elite', 30, CLUBS[0]], [stars[1], 'one', 20, CLUBS[1]], [stars[2], 'two', 9, CLUBS[2]], [stars[3], 'cup', 0, '']];
   const shown = ex.map(([q, t, add, club]) => [sample(q, add), t, club]);
   h += `<h3>Cards by league</h3><div class="gallery">${shown.map(([q, t, club]) => cardHtml(q, { tier: t, club })).join('')}</div>`;
-  h += `<h3>League Two · top clubs</h3><div class="card"><table class="tbl">`;
-  CLUBS.slice(2, 8).forEach((c, i) => h += `<tr><td>${i + 1}</td><td>${c}</td><td class="muted">${11 + (i * 7) % 9} players</td><td><b>${18 - i * 2}</b></td></tr>`);
-  view.innerHTML = h + '</table></div>';
+  if (!EMPTY) h += `<h3>League Two · top clubs</h3><div class="card"><table class="tbl">`;
+  if (!EMPTY) CLUBS.slice(2, 8).forEach((c, i) => h += `<tr><td>${i + 1}</td><td>${c}</td><td class="muted">${11 + (i * 7) % 9} players</td><td><b>${18 - i * 2}</b></td></tr>`);
+  view.innerHTML = h + (EMPTY ? '' : '</table></div>');
   const map = new Map(shown.map(([q]) => [q.handle, q])); map.set(p.handle, p);
   paintCards(view, (hd) => map.get(hd), lookOf);
   $('#invite').onclick = (e) => { e.target.textContent = 'Copied: pixkicker.app/r/' + p.handle; };
 }
 
 function claim(code = '') {
+  if (EMPTY) { window.open(IG, '_blank', 'noopener'); return; }
   const m = $('#modal');
   const opts = Object.entries(NATIONS).map(([c, n]) => `<option value="${c}" ${c === code ? 'selected' : ''}>${n.name}</option>`).join('');
   m.innerHTML = `<div class="sheet"><h3 style="margin:0 0 4px">Claim your footballer</h3><p class="dim" style="margin:0">Free. One player per Instagram account.</p>

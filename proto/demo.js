@@ -3,6 +3,8 @@
 import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIONS, POS, MAIN } from '../sim/match.js';
 
 export const DAY = 6;
+// launch mode (empty=1 in the URL or hash): nobody has claimed a player yet, every nation is played by AI
+export const EMPTY = typeof location !== 'undefined' && (/[?#&]empty=1/.test(location.href) || !!globalThis.PK_LAUNCH);
 const wr = makeRng(20261210);
 const SYL = ['ka', 'ro', 'mi', 'te', 'zo', 'lu', 'an', 've', 'do', 'ri', 'sa', 'no', 'ba', 'fe', 'ku', 'li', 'jo', 'pa'];
 const TAIL = ['_fc', '.10', '_9', '', '.gol', '_7', '.ball', '99', '_kick', '23'];
@@ -10,7 +12,8 @@ const mkHandle = () => wr.pick(SYL) + wr.pick(SYL) + (wr() < 0.5 ? wr.pick(SYL) 
 
 export const codes = Object.keys(NATIONS);
 export const teams = codes.map((code, i) => {
-  const n = i < 10 ? 4 + wr.int(26) : i < 20 ? 1 + wr.int(6) : 0;
+  const n0 = i < 10 ? 4 + wr.int(26) : i < 20 ? 1 + wr.int(6) : 0;
+  const n = EMPTY ? 0 : n0;
   const squad = [];
   for (let k = 0; k < n; k++) {
     const p = makePlayer(wr, mkHandle(), code, wr.weighted(POS, (q) => ({ GK: 1, DEF: 3, MID: 3, FWD: 3 }[q])));

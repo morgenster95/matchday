@@ -15,6 +15,7 @@ import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from
 // params come from ?query or, inside an artifact frame, from #hash
 const QS = location.search || (location.hash.includes('=') ? '?' + location.hash.slice(1) : '');
 const ANON = new URLSearchParams(QS).has('anon');
+const YOU = new URLSearchParams(QS).has('you'); // promo videos: the scorer of the first goal is called YOU
 const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
 const CUTE = /cute20/.test(location.search + location.hash);          // code-drawn style F (CUTE 20) from proto/styles.html
 const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(QS).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
@@ -50,6 +51,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- match state ----------
 let S = null;
 
+// Away team changes kit when the shirts are too alike (Sweden v Brazil): swap shirt and shorts, or play in white.
+const cdist = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+function awayKit(home, away) {
+  if (cdist(home.shirt, away.shirt) > 90) return away;
+  const swap = { shirt: away.shorts, shorts: away.shirt, socks: away.shorts };
+  if (cdist(home.shirt, swap.shirt) > 90 && cdist(home.shorts, swap.shirt) > 60) return swap;
+  return { shirt: '#f2f2f2', shorts: cdist(home.shirt, "#1b1f3a") > 90 ? '#1b1f3a' : away.shirt, socks: '#f2f2f2' };
+}
 function startMatch(idx, highlights, liveStart = null) {
   const { h, a, m } = matches[idx];
   const rng = makeRng(900 + idx);
@@ -67,9 +76,10 @@ function startMatch(idx, highlights, liveStart = null) {
       });
     });
   }
+  if (YOU) { const g = m.events.find((e) => e.type === 'goal'); const ac = g && actors.find((x) => x.p.handle === g.player); if (ac) ac.label = 'YOU'; }
   S = {
     idx, h, a, m, rng, actors, highlights,
-    kits: [NATIONS[h].kit, NATIONS[a].kit],
+    kits: [NATIONS[h].kit, awayKit(NATIONS[h].kit, NATIONS[a].kit)],
     keeperKits: [{ shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' }, { shirt: '#e07a2a', shorts: '#222', socks: '#e07a2a' }],
     ball: { x: 52.5, y: 34, z: 0, mode: 'held', holder: null, fx: 0, fy: 0, tx: 0, ty: 0, t: 0, dur: 1, arc: 0 },
     half: 1, score: [0, 0], minute: 0, toast: null, big: null, netShake: [0, 0], excite: 0,
