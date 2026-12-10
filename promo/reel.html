@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>PIXKICKER promo</title>
+<link rel="stylesheet" href="../proto/cards.css">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0b0f0d; }
@@ -18,10 +19,10 @@
   #bottom { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font-size: 40px; color: #f2b53f; text-shadow: 0 4px 0 #000; }
   .cardwrap { position: absolute; left: 0; right: 0; top: 600px; display: flex; justify-content: center; }
   .cardwrap .pc { transform: scale(3.4); transform-origin: top center; }
-  .badges { position: absolute; left: 0; right: 0; top: 1330px; display: flex; justify-content: center; gap: 28px; }
-  .badges svg { width: 150px; height: 150px; }
-  .chips { position: absolute; left: 90px; right: 90px; top: 760px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; }
-  .chip { height: 70px; border: 4px solid #000; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25); }
+  .badges { position: absolute; left: 0; right: 0; top: 1270px; display: flex; justify-content: center; gap: 28px; }
+  .badges svg { width: 190px; height: 190px; }
+  .chips { position: absolute; left: 90px; right: 90px; top: 700px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; }
+  .chip { height: 56px; border: 4px solid #000; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25); }
   .big { position: absolute; left: 60px; right: 60px; text-align: center; color: #fff; text-shadow: 0 6px 0 #000; }
   .board { position: absolute; left: 90px; right: 90px; top: 600px; }
   .brow { display: grid; grid-template-columns: 70px 260px 1fr 230px; align-items: center; gap: 18px; height: 92px; margin-bottom: 14px; background: #11171b; border: 4px solid #000; padding: 0 18px; font-size: 40px; }
@@ -29,17 +30,17 @@
   .brow .bar { height: 26px; background: #0b0e10; } .brow .bar i { display: block; height: 100%; width: 0; background: #f2b53f; transition: none; }
   .brow .n { text-align: right; font-family: 'VT323', monospace; font-size: 50px; color: #95a39a; }
   .brow.hit { border-color: #f2b53f; } .brow.hit .n { color: #f2b53f; }
-  .bubble { position: absolute; left: 120px; top: 1440px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 60px; padding: 18px 34px; border: 5px solid #000; box-shadow: 8px 8px 0 #000; }
+  .bubble { position: absolute; left: 120px; top: 1300px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 60px; padding: 18px 34px; border: 5px solid #000; box-shadow: 8px 8px 0 #000; }
   .bubble small { display: block; font-size: 34px; color: #666; }
   #fig { position: absolute; image-rendering: pixelated; }
-  .logo { position: absolute; left: 0; right: 0; top: 1500px; text-align: center; font-size: 30px; color: #95a39a; letter-spacing: .2em; }
+  .logo { position: absolute; left: 0; right: 0; top: 1390px; text-align: center; font-size: 30px; color: #95a39a; letter-spacing: .2em; }
 </style></head>
 <body>
 <div id="top"></div>
 <div id="L-tv" class="layer"><div class="tv"><div class="glass" id="glass"></div><div class="tvfoot"><span>PIXKICKER TV</span><span class="led"></span></div></div></div>
 <div id="L-card" class="layer"><div class="cardwrap" id="cardwrap"></div><div class="badges" id="badges"></div></div>
 <div id="L-board" class="layer"><div class="board" id="board"></div><div class="bubble" id="bubble"></div><canvas id="fig"></canvas></div>
-<div id="L-end" class="layer"><div class="chips" id="chips"></div><div class="big" id="endbig" style="top:1080px;font-size:84px"></div><div class="big" id="endsub" style="top:1310px;font-size:40px;color:#f2b53f"></div><div class="logo">PIXKICKER - FREE - ONE MATCH A DAY</div></div>
+<div id="L-end" class="layer"><div class="chips" id="chips"></div><div class="big" id="endbig" style="top:1060px;font-size:84px"></div><div class="big" id="endsub" style="top:1290px;font-size:40px;color:#f2b53f"></div><div class="logo">PIXKICKER - FREE - ONE MATCH A DAY</div></div>
 <div id="bottom"></div>
 <script type="module">
 import { NATIONS } from '../sim/match.js';
@@ -87,7 +88,7 @@ function card(t) { const st = t < 12.6 ? 'cup' : 'one'; if (st === cardState) re
   $('#badges').innerHTML = ['cup', 'two', 'one', 'elite'].map((k, i) => badgeSvg(k, { locked: st === 'cup' ? i > 0 : i > 2 })).join(''); }
 
 // ---- board scene (video 2): every nation at 0 players, one comment puts Brazil on the board ----
-const NB = ['BRA', 'ENG', 'GER', 'ARG', 'FRA', 'MEX', 'JPN', 'CZE'];
+const NB = ['BRA', 'ENG', 'GER', 'ARG', 'FRA', 'MEX'];
 $('#board').innerHTML = NB.map((c) => `<div class="brow" data-c="${c}"><span class="k" style="background:${NATIONS[c].kit.shirt}"></span><span>${NATIONS[c].name.toUpperCase().slice(0, 9)}</span><span class="bar"><i></i></span><span class="n">0 PLAYERS</span></div>`).join('');
 function board(t) {
   const l = t - 7.2, typed = 'Brazil';
@@ -102,7 +103,7 @@ function board(t) {
     const c = fig.getContext('2d'); c.clearRect(0, 0, W, H);
     const pose = Math.floor((l - 4.0) * 4) % 2 ? 'cheer' : 'idle';
     for (const p of buildSprite(VARIANTS.G, { kit: NATIONS.BRA.kit, skin: '#8a5634', hair: '#111111', hairStyle: 'curly', number: true }, pose)) { c.fillStyle = p.c; c.fillRect(12 + p.x, H - 3 + p.y, 1, 1); }
-    const rise = Math.min(1, (l - 4.0) * 2.5); fig.style.left = '700px'; fig.style.top = (1650 - rise * 290) + 'px'; }
+    const rise = Math.min(1, (l - 4.0) * 2.5); fig.style.left = '680px'; fig.style.top = (1560 - rise * 300) + 'px'; }
 }
 
 // ---- end card ----
