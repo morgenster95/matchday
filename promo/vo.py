@@ -19,10 +19,16 @@ async def main():
             parts, info = [], []
             for i, (t, text) in enumerate(lines):
                 f = f'out/parts/{name}_{key}_{i}.mp3'
-                await edge_tts.Communicate(text, voice, rate=rate).save(f)
+                for tries in range(4):   # the service sometimes drops the connection: try again
+                    try:
+                        await edge_tts.Communicate(text, voice, rate=rate).save(f); break
+                    except Exception as e:
+                        print(f'  retry {name}/{key}/{i}: {e.__class__.__name__}'); await asyncio.sleep(3 + 3 * tries)
+                else: raise SystemExit(f'{name}/{key}/{i}: no audio')
+                # a sentence never starts before the previous one ended (+0.12 s breath); the real start goes to the json
+                if info: t = max(t, info[-1]['t'] + info[-1]['len'] + 0.12)
+                t = round(t, 2)
                 parts.append((t, f)); info.append({'t': t, 'len': round(dur(f), 2), 'text': text})
-            for a, b in zip(info, info[1:]):
-                if a['t'] + a['len'] > b['t']: print(f'! {name}/{key}: "{a["text"]}" runs into the next line by {a["t"] + a["len"] - b["t"]:.2f} s')
             ins = sum([['-i', f] for _, f in parts], [])
             flt = ''.join(f'[{i}:a]adelay={int(t * 1000)}|{int(t * 1000)}[d{i}];' for i, (t, _) in enumerate(parts))
             flt += ''.join(f'[d{i}]' for i in range(len(parts))) + f'amix=inputs={len(parts)}:normalize=0[o]'

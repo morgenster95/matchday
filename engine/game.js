@@ -1,0 +1,257 @@
+// PIXKICKER game core: players from Instagram comments, one matchday per UTC day, evening settlement.
+// The state lives in data/state.json (git), the bot loop (tools/loop.sh) calls step() every ~5 minutes.
+//
+// Day timeline (UTC): 00:00 new matchday (fixtures, kick-off order) · 13:00-20:30 a kick-off every 30 min,
+// each match is locked (squads frozen, result computed) ~10 min before kick-off · 21:00 evening edition
+// (table, coins, diaries, injuries). The web replays every locked match from the same frozen squads and seed,
+// so everyone sees the same match and the same result.
+import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
+import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
+import { kickoff, EVENING, hhmm } from '../proto/schedule.js';
+
+export const CODES = Object.keys(NATIONS);
+export const FIXTURES = roundRobin(CODES);           // 31 rounds = one season
+export const LOCK_MIN = 10;                          // lock a match this many minutes before kick-off
+export const TRAIN_COINS = 15;
+export const SWITCH_HOURS = 24;
+export const SITE = 'pixkicker.web.app';
+const POSN = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'striker' };
+const STATN = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping' };
+
+export function newState() {
+  return {
+    version: 1, day: 0, season: 1, players: {}, teams: Object.fromEntries(CODES.map((c) => [c, blankRow()])),
+    today: null, history: [], seasons: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [],
+  };
+}
+const blankRow = () => ({ P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
+
+const dateKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+const dayStartMs = (date) => Date.parse(`${date}T00:00:00Z`);
+const hash = (s) => [...s].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 2166136261);
+export const squadOf = (state, code) => Object.values(state.players).filter((p) => p.nation === code);
+
+// one diary entry per day: entries of the same day are joined
+export function addEntry(p, day, text) {
+  const last = p.diary.at(-1);
+  if (last && last[0] === day) last[1] += ` ${text}`; else p.diary.push([day, text]);
+}
+
+// ---------- the matchday ----------
+export function startDay(state, nowMs) {
+  const date = dateKey(nowMs);
+  state.day++;
+  const round = (state.day - 1) % FIXTURES.length;
+  if (round === 0 && state.day > 1) newSeason(state);
+  const real = (c) => squadOf(state, c).length;
+  // prime time: the matches with the most real players kick off last
+  const order = FIXTURES[round].map(([h, a], i) => ({ h, a, i })).sort((x, y) => real(x.h) + real(x.a) - (real(y.h) + real(y.a)) || x.i - y.i);
+  state.today = { date, day: state.day, season: state.season, round, slots: order.map(({ h, a }, s) => ({ h, a, seed: hash(`${date}:${s}:${h}${a}`), lock: null })), settled: false };
+  return state.today;
+}
+
+function newSeason(state) {
+  const table = sortedTable(state);
+  state.seasons.push({ season: state.season, champion: table[0].code, table: table.map((r) => [r.code, r.Pts]) });
+  state.news.push({ day: state.day, kind: 'season', text: `${nationName(table[0].code)} won season ${state.season}! A new season starts today.` });
+  state.season++;
+  for (const c of CODES) state.teams[c] = blankRow();
+}
+
+export const sortedTable = (state) => CODES.map((code) => ({ code, ...state.teams[code] }))
+  .sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF || x.code.localeCompare(y.code));
+
+// what playMatch needs, nothing else (the web gets exactly this)
+export const snap = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])] });
+
+export function worldLevel(state) {
+  const all = Object.values(state.players);
+  if (all.length) setWorldLevel(all.reduce((s, p) => s + Math.max(...Object.values(p.stats)), 0) / all.length);
+  else { WORLD.reserve = 46; WORLD.aiOnly = 41; }
+  return { reserve: WORLD.reserve, aiOnly: WORLD.aiOnly };
+}
+
+// the same function runs on the web: frozen squads + seed + level -> the same match
+export function replay(slot) {
+  const L = slot.lock;
+  WORLD.reserve = L.level.reserve; WORLD.aiOnly = L.level.aiOnly;
+  return playMatch({ code: slot.h, squad: L.squads[0].map((p) => ({ ...p, stats: { ...p.stats } })) },
+    { code: slot.a, squad: L.squads[1].map((p) => ({ ...p, stats: { ...p.stats } })) }, makeRng(slot.seed));
+}
+
+export function lockDue(state, nowMs) {
+  const T = state.today; if (!T) return [];
+  const out = [];
+  T.slots.forEach((s, i) => {
+    if (s.lock || nowMs < kickoff(dayStartMs(T.date), i) - LOCK_MIN * 60000) return;
+    s.lock = { at: new Date(nowMs).toISOString(), level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] };
+    const m = replay(s);
+    s.result = { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: m.events.map((e) => ({ ...e, chain: undefined, y: undefined })) };
+    out.push(s);
+  });
+  return out;
+}
+
+const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+
+function diaryLine(p, slot, ti, rng) {
+  const r = slot.result, opp = nationName(ti ? slot.h : slot.a);
+  const [mine, theirs] = ti ? [r.score[1], r.score[0]] : r.score;
+  const res = mine > theirs ? 'W' : mine === theirs ? 'D' : 'L';
+  const played = r.xi[ti].includes(p.handle);
+  const goals = r.events.filter((e) => e.type === 'goal' && e.player === p.handle);
+  const assists = r.events.filter((e) => e.type === 'goal' && e.assist === p.handle);
+  const inj = r.events.find((e) => e.type === 'injury' && e.player === p.handle);
+  let s;
+  if (p.injured && !played) s = rng.pick([
+    `Still with the physio. The ankle feels better. Watched the ${mine}-${theirs} against ${opp} from the stands.`,
+    `Ice, stretching, more ice. The team played ${opp} without me: ${mine}-${theirs}.`]);
+  else if (!played) s = rng.pick([
+    `On the bench against ${opp}. Coach says my legs need rest. We ${res === 'W' ? 'won' : res === 'D' ? 'drew' : 'lost'} ${mine}-${theirs}.`,
+    `Not in the starting eleven today. I cheered from the bench. ${mine}-${theirs} against ${opp}.`]);
+  else if (goals.length) {
+    const trick = goals[0].trick === 'bicycle' ? ' with a bicycle kick' : goals[0].trick === 'header' ? ' with a diving header' : goals[0].trick === 'chip' ? ' with a chip over the keeper' : '';
+    s = `${res === 'W' ? 'We beat' : res === 'D' ? 'We drew with' : 'We lost to'} ${opp} ${mine}-${theirs}. I scored in the ${ORD(goals[0].minute)} minute${trick}` +
+      (goals.length > 1 ? ` and again in the ${ORD(goals[1].minute)}!` : '.') + (res === 'W' ? ' The fans sang my name all the way to the bus.' : ' It was not enough.');
+  } else if (assists.length) s = `${opp}, ${mine}-${theirs}. My pass set up the goal in the ${ORD(assists[0].minute)} minute. Best feeling in the world.`;
+  else if (res === 'W') s = rng.pick([`We beat ${opp} ${mine}-${theirs}. Ninety minutes of running. I slept on the bus.`, `${mine}-${theirs} win against ${opp}. Coach shook every hand in the locker room.`]);
+  else if (res === 'D') s = rng.pick([`${mine}-${theirs} against ${opp}. A point is a point, but we wanted more.`, `A ${mine}-${theirs} draw with ${opp}. Tired legs, honest work.`]);
+  else s = rng.pick([`We lost ${mine}-${theirs} to ${opp}. Long ride home. Nobody talked.`, `${opp} were better today. ${mine}-${theirs}. Extra training tomorrow.`]);
+  if (r.motm === p.handle) s += ' Player of the match!';
+  if (inj) s += ` Then I went down in the ${ORD(inj.minute)} minute. Out for ${inj.days} day${inj.days > 1 ? 's' : ''}.`;
+  return { s, res: played ? res : '-', played };
+}
+
+export function settle(state) {
+  const T = state.today; if (!T || T.settled) return null;
+  const rng = makeRng(hash(`settle:${T.date}`));
+  const results = [];
+  for (const s of T.slots) {
+    if (!s.lock) { s.lock = { at: null, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: m.events }; }
+    const r = s.result, [g0, g1] = r.score;
+    for (const [code, f, a] of [[s.h, g0, g1], [s.a, g1, g0]]) {
+      const t = state.teams[code];
+      t.P++; t.GF += f; t.GA += a;
+      if (f > a) { t.W++; t.Pts += 3; t.form.push('W'); } else if (f === a) { t.D++; t.Pts++; t.form.push('D'); } else { t.L++; t.form.push('L'); }
+      t.form = t.form.slice(-10);
+    }
+    // coins: rewards() wants the squads and the XI as player objects
+    const sq = s.lock.squads.map((list) => list.map((x) => state.players[x.handle]).filter(Boolean));
+    const xiObj = r.xi.map((list) => list.map((h) => state.players[h] || { handle: h, ai: true }));
+    const pay = rewards({ score: r.score, events: r.events, motm: r.motm, xi: xiObj }, sq);
+    for (const ti of [0, 1]) for (const p of sq[ti]) {
+      const d = diaryLine(p, s, ti, rng);
+      if (d.played) p.apps++;
+      p.form = [...(p.form || []), d.res].slice(-10);
+      for (const e of r.events) if (e.type === 'goal') { if (e.player === p.handle) p.goals++; if (e.assist === p.handle) p.assists++; }
+      if (r.motm === p.handle) p.motm = (p.motm || 0) + 1;
+      const coins = pay.get(p.handle) || 0;
+      p.coins += coins;
+      let text = `${d.s} +${coins} coins.`;
+      // the coach spends coins on the main stat (until the web shop opens)
+      const k = MAIN[p.pos]; let spent = 0, n = 0;
+      while (p.coins >= upgradeCost(p.stats[k]) && p.stats[k] < 99) { spent += upgradeCost(p.stats[k]); p.coins -= upgradeCost(p.stats[k]); p.stats[k]++; n++; }
+      if (n) text += ` Coach spent ${spent} on ${STATN[k]} drills: ${p.stats[k]} now.`;
+      addEntry(p, T.day, text);
+      if (p.injured) p.injured--;
+      const inj = r.events.find((e) => e.type === 'injury' && e.player === p.handle);
+      if (inj) p.injured = inj.days;
+      p.fatigue = d.played ? Math.min(1, (p.fatigue || 0) + 0.35) : Math.max(0, (p.fatigue || 0) - 0.5);
+    }
+    results.push({ h: s.h, a: s.a, score: r.score, goals: r.events.filter((e) => e.type === 'goal').map((e) => [e.minute, e.team, e.player, e.assist || null, e.trick || null]), motm: r.motm });
+  }
+  // players who joined after their nation's match was locked
+  for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, 'Watched the match from the stands. My first match is tomorrow.');
+  state.history.push({ day: T.day, date: T.date, season: T.season, results });
+  T.settled = true;
+  return results;
+}
+
+// ---------- the loop step: call every few minutes ----------
+export function step(state, nowMs) {
+  const log = [];
+  const date = dateKey(nowMs);
+  if (state.today && !state.today.settled && (state.today.date < date || nowMs >= dayStartMs(state.today.date) + EVENING * 60000)) {
+    settle(state); log.push(`evening edition: day ${state.today.day} settled`);
+  }
+  if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
+  for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
+  return log;
+}
+
+// ---------- comments ----------
+function pickPos(state, nation, wanted, seed) {
+  if (wanted) return wanted;
+  const sq = squadOf(state, nation), n = sq.length + 1;
+  let best = null, bestNeed = -Infinity;
+  POS.forEach((pos, i) => {
+    const need = XI_SHAPE[pos] * n / 11 - sq.filter((p) => p.pos === pos).length + ((seed >> i) & 1) * 0.01;
+    if (need > bestNeed) { best = pos; bestNeed = need; }
+  });
+  return best;
+}
+
+export function nextMatch(state, code, nowMs) {
+  const T = state.today;
+  if (T && !T.settled) {
+    const i = T.slots.findIndex((s) => s.h === code || s.a === code);
+    if (i >= 0 && !T.slots[i].lock) { const s = T.slots[i]; return { when: `today at ${hhmm(kickoff(dayStartMs(T.date), i))} UTC`, opp: s.h === code ? s.a : s.h }; }
+  }
+  const r = FIXTURES[(state.day) % FIXTURES.length].find(([h, a]) => h === code || a === code);
+  return { when: 'tomorrow (kick-offs from 13:00 UTC)', opp: r ? (r[0] === code ? r[1] : r[0]) : null };
+}
+
+const vsOpp = (n) => (n.opp ? ` against ${nationName(n.opp)}` : '');
+
+// c = { id, text, username, userId, timestamp }; returns { type, reply?, player? } or null
+export function applyComment(state, c, nowMs = Date.now()) {
+  const handle = String(c.username || '').toLowerCase();
+  if (!handle || state.seenComments.includes(c.id)) return null;
+  state.seenComments.push(c.id);
+  const text = c.text || '';
+  const p = state.players[handle] || Object.values(state.players).find((x) => c.userId && x.igId === c.userId);
+  const { nations } = nationsIn(text);
+  if (!p) {
+    if (nations.length > 1) return { type: 'ask', reply: `@${handle}, we spotted ${nations.slice(0, 3).map(nationName).join(' and ')} in your comment. Which country do you play for? Comment just one and your footballer is ready.` };
+    if (nations.length !== 1) return null;
+    const nation = nations[0];
+    const seed = hash(handle);
+    const pos = pickPos(state, nation, positionIn(text), seed);
+    const np = makePlayer(makeRng(seed), handle, nation, pos);
+    np.tricks = []; np.assists = 0; np.form = []; np.diary = []; np.motm = 0; np.trainings = 0;
+    Object.assign(np, { igId: c.userId || null, joinedAt: new Date(nowMs).toISOString(), joinedDay: state.day, switchUsed: false, comment: c.id });
+    state.players[handle] = np;
+    const nm = nextMatch(state, nation, nowMs);
+    addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. First match ${nm.when}${vsOpp(nm)}.`);
+    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Comment TRAIN once a day for +${TRAIN_COINS} coins. Wrong country? Comment another one within ${SWITCH_HOURS} hours to switch.` };
+  }
+  if (!p.igId && c.userId) p.igId = c.userId;
+  if (hasWord(text, 'train') || hasWord(text, 'training')) {
+    const today = dateKey(nowMs);
+    if (p.lastTrain === today) return { type: 'trained', reply: `@${handle}, you already trained today. Rest up, the next session opens at 00:00 UTC.` };
+    p.lastTrain = today; p.trainings = (p.trainings || 0) + 1; p.coins += TRAIN_COINS;
+    addEntry(p, state.day, `Extra training on my own. +${TRAIN_COINS} coins.`);
+    return { type: 'train', player: p, reply: `💪 Training done, @${handle}! +${TRAIN_COINS} coins (${p.coins} now). Trainings: ${p.trainings}. See you tomorrow.` };
+  }
+  if (nations.length === 1 && nations[0] !== p.nation && !p.switchUsed && nowMs - Date.parse(p.joinedAt) < SWITCH_HOURS * 3600e3) {
+    const from = p.nation; p.nation = nations[0]; p.switchUsed = true;
+    const pos = positionIn(text); if (pos) p.pos = pos;
+    const nm = nextMatch(state, p.nation, nowMs);
+    addEntry(p, state.day, `Changed my mind: I play for ${nationName(p.nation)} now, not ${nationName(from)}.`);
+    return { type: 'switch', player: p, reply: `🔁 Done, @${handle}: you play for ${nationName(p.nation)} now. First match ${nm.when}${vsOpp(nm)}. That was your free switch.` };
+  }
+  return null;
+}
+
+// ---------- public data for the web (data/world.json) ----------
+export function publicWorld(state, nowMs = Date.now()) {
+  const T = state.today;
+  const pl = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0,
+    injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), rating: Math.round(overall(p)) });
+  return {
+    updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
+    teams: sortedTable(state), players: Object.values(state.players).map(pl),
+    today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads } : null })) } : null,
+    last: state.history.slice(-3), seasons: state.seasons, news: state.news.slice(-10),
+  };
+}
