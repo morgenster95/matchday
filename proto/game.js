@@ -873,7 +873,7 @@ function renderList() {
   matches.forEach((mm, i) => {
     const done = S && S.idx === i && S.done;
     const sc = hide && !done ? '? - ?' : `${mm.m.score[0]} - ${mm.m.score[1]}`;
-    const real = (c) => (team(c).squad.length ? `${team(c).squad.length}` : 'AI');
+    const real = (c) => `${team(c).squad.length}`;
     const b = document.createElement('button');
     b.className = S && S.idx === i ? 'on' : '';
     b.innerHTML = `<span class="kit" style="background:${NATIONS[mm.h].kit.shirt}"></span>${NATIONS[mm.h].name} <small>(${real(mm.h)})</small>

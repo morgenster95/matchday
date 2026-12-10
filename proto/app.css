@@ -124,3 +124,4 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 .arrow { color: var(--accent); font-size: 30px; margin-top: 22px; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
 @media (max-width: 860px) { .lg .badge { width: 62px; height: 62px; } }
+.row .who:empty { display: none; }

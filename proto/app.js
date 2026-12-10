@@ -18,13 +18,13 @@ const IG = 'https://www.instagram.com/pixkicker';
 const SOON = `<div class="welcome"><b>KICK-OFF SOON</b><p>Comment your country under any post on our Instagram. You get your own footballer and play for your nation every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
 const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
 const nm = (c) => NATIONS[c].name;
-const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<span class="ai">AI</span>');
+const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<small>0 players</small>');
 const formHtml = (f) => f.slice(-5).map((r) => `<span class="f ${r}">${r}</span>`).join('');
 const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defending', gk: 'Goalkeeping' };
 
 // logo + header
 {
-  $('#dayno').textContent = EMPTY ? 'PRESEASON · AI MATCHES' : `MATCHDAY ${DAY} · WINTER CUP`;
+  $('#dayno').textContent = EMPTY ? 'PRESEASON' : `MATCHDAY ${DAY} · WINTER CUP`;
   $('#counts').innerHTML = `<b>${allPlayers.length.toLocaleString('en')}</b> players`;
   $('#nations').innerHTML = `${teams.filter((t) => t.squad.length).length} of ${teams.length} nations claimed`;
 }
@@ -74,7 +74,7 @@ function matchRow(slot) {
   const real = realN(x);
   return `<div class="row ${st} ${slot === onScreen ? 'on' : ''}" data-s="${slot}">
     <span class="tm">${kit(x.h)} ${x.h}</span><span class="sc">${mid}</span><span class="tm r">${x.a} ${kit(x.a)}</span>
-    <span class="who">${real ? real + ' players' : 'AI v AI'}</span></div>`;
+    <span class="who">${real ? real + ' players' : ''}</span></div>`;
 }
 function matchesView() {
   const live = [], next = [], ft = [];
@@ -86,7 +86,7 @@ function matchesView() {
   h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
   h += `<h3>Up next</h3>${next.map(matchRow).join('') || '<p class="muted">All matches played. Evening edition at 21:00 UTC.</p>'}`;
   h += `<h3>Full time · ${ft.length} of 16</h3>${[...ft].reverse().map(matchRow).join('')}`;
-  h += `<p class="muted small">Matches with the most real players kick off last, in prime time. Nations nobody has claimed yet are played by AI.</p>
+  h += `<p class="muted small">Matches with the most real players kick off last, in prime time.</p>
     <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
   view.innerHTML = h;
   $('#wClaim') && ($('#wClaim').onclick = () => claim());
@@ -121,10 +121,10 @@ function tableView() {
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
   liveTable().forEach((t, i) => {
     h += `<tr class="${t.code === ME?.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>
-      <td>${t.squad.length || '<span class="ai">AI</span>'}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td>
+      <td>${t.squad.length}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td><td>${formHtml(t.form)}</td></tr>`;
   });
-  h += `</table><p class="dim">Pl = real players claimed. AI = nobody has claimed this nation yet.</p></div><h2>Top scorers</h2><div class="card"><table>`;
+  h += `</table><p class="dim">Pl = players who claimed this nation.</p></div><h2>Top scorers</h2><div class="card"><table>`;
   for (const p of scorers()) h += `<tr><td class="n">${kit(p.nation)} ${p.handle}</td><td class="n dim">${p.pos}</td><td>${p.goals} goals</td><td class="dim">${p.assists} ast</td></tr>`;
   view.innerHTML = h + '</table></div>';
 }

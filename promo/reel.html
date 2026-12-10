@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIXKICKER promo</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0b0f0d; }
+  body { position: relative; font-family: 'Silkscreen', monospace; color: #e6eadf;
+    background: radial-gradient(ellipse at 50% 30%, #23402a 0%, #121a15 50%, #080b09 100%); }
+  .layer { position: absolute; inset: 0; display: none; }
+  .on { display: block; }
+  #top { position: absolute; left: 60px; right: 60px; top: 250px; height: 280px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+  #top div { font-size: 64px; line-height: 1.1; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 0 #000; }
+  #top .gold { color: #f2b53f; }
+  .tv { position: absolute; left: 44px; top: 560px; width: 992px; background: linear-gradient(#2b2f33, #16191c); border: 4px solid #000; border-radius: 22px; padding: 16px 16px 0; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 3px 0 #474d53; box-sizing: border-box; }
+  .glass { background: #000; padding: 0; border-radius: 6px; overflow: hidden; width: 960px; height: 672px; }
+  iframe { border: 0; width: 960px; height: 672px; display: block; }
+  .tvfoot { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 18px; color: #9aa3ab; letter-spacing: .25em; }
+  .led { width: 14px; height: 14px; border-radius: 50%; background: #ff4a32; box-shadow: 0 0 14px #ff4a32; }
+  #bottom { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font-size: 40px; color: #f2b53f; text-shadow: 0 4px 0 #000; }
+  .cardwrap { position: absolute; left: 0; right: 0; top: 600px; display: flex; justify-content: center; }
+  .cardwrap .pc { transform: scale(3.4); transform-origin: top center; }
+  .badges { position: absolute; left: 0; right: 0; top: 1330px; display: flex; justify-content: center; gap: 28px; }
+  .badges svg { width: 150px; height: 150px; }
+  .chips { position: absolute; left: 90px; right: 90px; top: 760px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px; }
+  .chip { height: 70px; border: 4px solid #000; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25); }
+  .big { position: absolute; left: 60px; right: 60px; text-align: center; color: #fff; text-shadow: 0 6px 0 #000; }
+  .board { position: absolute; left: 90px; right: 90px; top: 600px; }
+  .brow { display: grid; grid-template-columns: 70px 260px 1fr 230px; align-items: center; gap: 18px; height: 92px; margin-bottom: 14px; background: #11171b; border: 4px solid #000; padding: 0 18px; font-size: 40px; }
+  .brow .k { height: 46px; border: 3px solid #000; }
+  .brow .bar { height: 26px; background: #0b0e10; } .brow .bar i { display: block; height: 100%; width: 0; background: #f2b53f; transition: none; }
+  .brow .n { text-align: right; font-family: 'VT323', monospace; font-size: 50px; color: #95a39a; }
+  .brow.hit { border-color: #f2b53f; } .brow.hit .n { color: #f2b53f; }
+  .bubble { position: absolute; left: 120px; top: 1440px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 60px; padding: 18px 34px; border: 5px solid #000; box-shadow: 8px 8px 0 #000; }
+  .bubble small { display: block; font-size: 34px; color: #666; }
+  #fig { position: absolute; image-rendering: pixelated; }
+  .logo { position: absolute; left: 0; right: 0; top: 1500px; text-align: center; font-size: 30px; color: #95a39a; letter-spacing: .2em; }
+</style></head>
+<body>
+<div id="top"></div>
+<div id="L-tv" class="layer"><div class="tv"><div class="glass" id="glass"></div><div class="tvfoot"><span>PIXKICKER TV</span><span class="led"></span></div></div></div>
+<div id="L-card" class="layer"><div class="cardwrap" id="cardwrap"></div><div class="badges" id="badges"></div></div>
+<div id="L-board" class="layer"><div class="board" id="board"></div><div class="bubble" id="bubble"></div><canvas id="fig"></canvas></div>
+<div id="L-end" class="layer"><div class="chips" id="chips"></div><div class="big" id="endbig" style="top:1080px;font-size:84px"></div><div class="big" id="endsub" style="top:1310px;font-size:40px;color:#f2b53f"></div><div class="logo">PIXKICKER - FREE - ONE MATCH A DAY</div></div>
+<div id="bottom"></div>
+<script type="module">
+import { NATIONS } from '../sim/match.js';
+import { cardHtml, paintCards, badgeSvg } from '../proto/cards.js';
+import { VARIANTS, buildSprite } from '../proto/styles.js';
+const V = new URLSearchParams(location.search).get('v') || '1';
+const $ = (s) => document.querySelector(s);
+await document.fonts.load('64px Silkscreen'); await document.fonts.load('40px VT323');
+
+// ---- scenes ----
+const SC = {
+  1: { dur: 20, tv: [
+      { from: 0, to: 7, m: 13, skip: 7.0, you: 1 },
+      { from: 7, to: 10.6, m: 13, skip: 19.6, you: 1 } ],
+    text: [[0, 3, ['THIS COULD', 'BE <span class="gold">YOU</span>']], [3, 7, ['YOUR OWN', 'PIXEL FOOTBALLER']], [7, 10.6, ['PLAYING FOR', 'YOUR NATION']],
+           [10.6, 15, ['TRAIN. BUY BOOTS.', '<span class="gold">CLIMB THE LEAGUES.</span>']], [15, 20, ['WHICH COUNTRY', 'DO YOU PLAY FOR?']]],
+    bottom: [[7, 10.6, 'LIVE. EVERY DAY.']],
+    layers: [['tv', 0, 10.6], ['card', 10.6, 15], ['end', 15, 20]],
+    end: ['COMMENT YOUR', 'COUNTRY', 'GET YOUR OWN FOOTBALLER'] },
+  2: { dur: 20, tv: [
+      { from: 0, to: 2.4, m: 1, skip: 5.0 }, { from: 2.4, to: 5.0, m: 7, skip: 28.9 }, { from: 5.0, to: 7.2, m: 8, skip: 6.4 } ],
+    text: [[0, 7.2, ['32 NATIONS', '<span class="gold">16 MATCHES A DAY</span>']], [7.2, 15, ['WHICH COUNTRY', 'HAS THE BEST FANS?']], [15, 20, ['PUT YOUR COUNTRY', '<span class="gold">ON TOP</span>']]],
+    bottom: [],
+    layers: [['tv', 0, 7.2], ['board', 7.2, 15], ['end', 15, 20]],
+    end: ['COMMENT', 'YOUR COUNTRY', 'EVERY COMMENT = 1 PLAYER'] },
+}[V];
+window.REEL = { dur: SC.dur, tv: SC.tv };
+
+// ---- TV: one iframe per clip, the recorder steps it ----
+window.__setMatch = (seg) => new Promise((ok) => {
+  const f = document.createElement('iframe');
+  f.src = `../proto/index.html?embed=1&anon=1&rec=1&hl=1&style=cute20&v=cute20&m=${seg.m}${seg.you ? '&you=1' : ''}`;
+  f.onload = () => { const w = f.contentWindow; const wait = () => (w.__tick ? (w.__advance(seg.skip), ok(w)) : setTimeout(wait, 50)); wait(); };
+  $('#glass').innerHTML = ''; $('#glass').appendChild(f);
+});
+
+// ---- card scene (video 1): the YOU card turns from bronze to gold ----
+const you = { handle: 'you', nation: 'FRA', pos: 'FWD', apps: 0, stats: { pace: 52, shoot: 58, pass: 50, def: 44, gk: 20 } };
+const gold = { ...you, stats: { pace: 76, shoot: 88, pass: 74, def: 52, gk: 20 } };
+const look = { kit: NATIONS.FRA.kit, skin: '#b87a50', hair: '#2a1d14', hairStyle: 'short', number: true, hat: 'headband', hatCol: '#f2f2f2', bootBody: '#ff6a1a', boot: '#1e1e1e' };
+let cardState = '';
+function card(t) { const st = t < 12.6 ? 'cup' : 'one'; if (st === cardState) return; cardState = st;
+  $('#cardwrap').innerHTML = cardHtml(st === 'cup' ? you : gold, { tier: st, club: st === 'cup' ? 'France' : 'Harbour Rovers' });
+  paintCards($('#cardwrap'), () => you, () => look);
+  $('#badges').innerHTML = ['cup', 'two', 'one', 'elite'].map((k, i) => badgeSvg(k, { locked: st === 'cup' ? i > 0 : i > 2 })).join(''); }
+
+// ---- board scene (video 2): every nation at 0 players, one comment puts Brazil on the board ----
+const NB = ['BRA', 'ENG', 'GER', 'ARG', 'FRA', 'MEX', 'JPN', 'CZE'];
+$('#board').innerHTML = NB.map((c) => `<div class="brow" data-c="${c}"><span class="k" style="background:${NATIONS[c].kit.shirt}"></span><span>${NATIONS[c].name.toUpperCase().slice(0, 9)}</span><span class="bar"><i></i></span><span class="n">0 PLAYERS</span></div>`).join('');
+function board(t) {
+  const l = t - 7.2, typed = 'Brazil';
+  const n = Math.max(0, Math.min(typed.length, Math.floor((l - 2.2) * 6)));
+  $('#bubble').style.display = l > 1.8 ? 'block' : 'none';
+  $('#bubble').innerHTML = `<small>new comment</small>${typed.slice(0, n)}${n < typed.length && Math.floor(l * 3) % 2 ? '_' : ''}`;
+  const hit = l > 4.0, row = $('[data-c="BRA"]');
+  row.classList.toggle('hit', hit); row.querySelector('.n').textContent = hit ? '1 PLAYER' : '0 PLAYERS';
+  row.querySelector('i').style.width = hit ? Math.min(100, (l - 4.0) * 400) * 0.12 + '%' : '0';
+  const fig = $('#fig'); fig.style.display = hit ? 'block' : 'none';
+  if (hit) { const W = 24, H = 34, S = 8; fig.width = W; fig.height = H; fig.style.width = W * S + 'px'; fig.style.height = H * S + 'px';
+    const c = fig.getContext('2d'); c.clearRect(0, 0, W, H);
+    const pose = Math.floor((l - 4.0) * 4) % 2 ? 'cheer' : 'idle';
+    for (const p of buildSprite(VARIANTS.G, { kit: NATIONS.BRA.kit, skin: '#8a5634', hair: '#111111', hairStyle: 'curly', number: true }, pose)) { c.fillStyle = p.c; c.fillRect(12 + p.x, H - 3 + p.y, 1, 1); }
+    const rise = Math.min(1, (l - 4.0) * 2.5); fig.style.left = '700px'; fig.style.top = (1650 - rise * 290) + 'px'; }
+}
+
+// ---- end card ----
+$('#chips').innerHTML = Object.values(NATIONS).map((n) => `<span class="chip" style="background:linear-gradient(${n.kit.shirt} 62%, ${n.kit.shorts} 62%)"></span>`).join('');
+$('#endbig').innerHTML = `${SC.end[0]}<br><span style="color:#f2b53f">${SC.end[1]}</span>`;
+$('#endsub').textContent = SC.end[2];
+
+// ---- per frame ----
+const pick = (arr, t) => arr.find(([a, b]) => t >= a && t < b);
+window.__frame = (t) => {
+  for (const [k, a, b] of SC.layers) $('#L-' + k).classList.toggle('on', t >= a && t < b);
+  const tx = pick(SC.text, t); $('#top').innerHTML = tx ? tx[2].map((l) => `<div>${l}</div>`).join('') : '';
+  const bt = pick(SC.bottom, t); $('#bottom').textContent = bt ? bt[2] : '';
+  if (t >= 10.6 && t < 15 && V === '1') card(t);
+  if (V === '2' && t >= 7.2 && t < 15) board(t);
+  // end chips pop in one by one
+  if (t >= 15) document.querySelectorAll('.chip').forEach((c, i) => { c.style.visibility = (t - 15) * 24 > i ? 'visible' : 'hidden'; });
+};
+window.__ready = true;
+</script></body></html>
