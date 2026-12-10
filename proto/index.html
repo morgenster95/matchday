@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIXKICKER prototype</title>
+<script>if (/[?#&]embed=1/.test(location.href)) document.documentElement.classList.add('embed'); // hide test controls before the first paint</script>
 <style>
   body { margin: 0; background: #0b0e13; color: #dfe6ee; font: 14px/1.4 system-ui, sans-serif; }
   .wrap { display: flex; gap: 16px; padding: 12px; flex-wrap: wrap; }
@@ -18,7 +19,7 @@
   .kit { display: inline-block; width: 8px; height: 10px; margin: 0 5px; vertical-align: -1px; }
   small { color: #8a96a6; }
   #log { list-style: none; padding: 0; margin: 8px 0 0; max-height: 200px; overflow: auto; font-size: 13px; color: #b9c4d0; }
-  .embed .wrap { padding: 0; } .embed aside { display: none; } .embed canvas { width: 100%; border: 0; }
+  .embed .wrap { padding: 0; } .embed aside { display: none !important; } .embed canvas { width: 100%; border: 0; } .embed body { background: #000; }
 </style>
 </head>
 <body>
