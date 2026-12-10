@@ -7,7 +7,7 @@
 // so everyone sees the same match and the same result.
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
-import { kickoff, EVENING, hhmm } from '../proto/schedule.js';
+import { kickoff, EVENING, FIRST_KO, hhmm } from '../proto/schedule.js';
 
 export const CODES = Object.keys(NATIONS);
 export const FIXTURES = roundRobin(CODES);           // 31 rounds = one season
@@ -174,7 +174,10 @@ export function step(state, nowMs) {
   if (state.today && !state.today.settled && (state.today.date < date || nowMs >= dayStartMs(state.today.date) + EVENING * 60000)) {
     settle(state); log.push(`evening edition: day ${state.today.day} settled`);
   }
-  if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
+  // the very first matchday starts only if it can be played in full (launch after the first kick-off = preseason until midnight)
+  const late = !state.today && nowMs - dayStartMs(date) > (FIRST_KO - LOCK_MIN) * 60000;
+  if (late) log.push('preseason: the first matchday starts at 00:00 UTC');
+  else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
   return log;
 }

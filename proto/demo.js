@@ -1,10 +1,14 @@
 // Demo world shared by the match viewer and the web mockup:
 // 32 real nations, some claimed by (fake) IG users, five matchdays already played, today = DAY.
-import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIONS, POS, MAIN } from '../sim/match.js';
+import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIONS, POS, MAIN, WORLD } from '../sim/match.js';
 
-export const DAY = 6;
-// launch mode (empty=1 in the URL or hash): nobody has claimed a player yet, every nation is played by AI
-export const EMPTY = typeof location !== 'undefined' && (/[?#&]empty=1/.test(location.href) || !!globalThis.PK_LAUNCH);
+// LIVE: the real game (pixkicker.web.app sets PK_LAUNCH, the embedded viewer gets world=1): data/world.json from the bot loop
+export const LIVE = typeof location !== 'undefined' && (/[?#&]world=1/.test(location.href) || !!globalThis.PK_LAUNCH);
+const W = LIVE ? await fetch(new URL('../data/world.json', import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+export const WORLD_DATA = W;
+export const DAY = LIVE ? (W?.day || 0) : 6;
+// launch mode (empty=1 in the URL or hash, or a live game nobody has joined yet): every nation is played by AI
+export const EMPTY = typeof location !== 'undefined' && (/[?#&]empty=1/.test(location.href) || (LIVE && !W?.players?.length));
 const wr = makeRng(20261210);
 const SYL = ['ka', 'ro', 'mi', 'te', 'zo', 'lu', 'an', 've', 'do', 'ri', 'sa', 'no', 'ba', 'fe', 'ku', 'li', 'jo', 'pa'];
 const TAIL = ['_fc', '.10', '_9', '', '.gol', '_7', '.ball', '99', '_kick', '23'];
@@ -65,7 +69,7 @@ function diaryDay(p, d, m, ti, rng) {
   p.form.push(played ? res : '-');
 }
 
-for (let d = 1; d <= DAY; d++) {
+for (let d = 1; d <= (LIVE ? 0 : DAY); d++) {
   const rng = makeRng(500 + d);
   const today = fixtures[d - 1].map(([h, a], i) => ({ h, a, m: playMatch(team(h), team(a), makeRng(d * 1000 + i)) }));
   results.push(today);
@@ -101,7 +105,28 @@ for (let d = 1; d <= DAY; d++) {
   }
 }
 
-export const matches = results[DAY - 1]; // today's 16 matches
+// ---------- live world ----------
+// today's slots are already in kick-off order; a slot is replayed only once the bot has locked it (frozen squads + seed)
+function liveWorld() {
+  const players = (W?.players || []).map((p) => ({ ...p, diary: p.diary.map(([day, text]) => ({ day, text })) }));
+  const T = (W?.teams || codes.map((code) => ({ code, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] })))
+    .map((t) => ({ ...t, form: [...(t.form || [])], squad: players.filter((p) => p.nation === t.code) }));
+  const replay = (s) => { WORLD.reserve = s.lock.level.reserve; WORLD.aiOnly = s.lock.level.aiOnly;
+    return playMatch({ code: s.h, squad: s.lock.squads[0] }, { code: s.a, squad: s.lock.squads[1] }, makeRng(s.seed)); };
+  let today = W?.today, preseason = false;
+  if (!today) { // before the first matchday: friendlies of nobody's players, shown as replays
+    preseason = true;
+    const d = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+    today = { date: d, slots: fixtures[0].map(([h, a], i) => ({ h, a, seed: 900 + i, lock: { level: { reserve: 46, aiOnly: 41 }, squads: [[], []] } })) };
+  }
+  const M = today.slots.map((s) => ({ h: s.h, a: s.a, m: s.lock ? replay(s) : null }));
+  return { players, T, M, start: Date.parse(`${today.date}T00:00:00Z`), preseason };
+}
+const LW = LIVE ? liveWorld() : null;
+export const PRESEASON = !!LW?.preseason;
+export const DAYSTART = LW ? LW.start : Date.UTC(2026, 11, 10);
+if (LW) { teams.length = 0; teams.push(...LW.T); }
+export const matches = LW ? LW.M : results[DAY - 1]; // today's 16 matches
 export const allPlayers = teams.flatMap((t) => t.squad);
 export const table = () => [...teams].sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF);
 export const scorers = () => [...allPlayers].sort((x, y) => y.goals - x.goals || y.assists - x.assists).slice(0, 10);

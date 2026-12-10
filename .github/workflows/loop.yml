@@ -1,0 +1,34 @@
+# Bot loop: every ~5 min comments -> players, matchday, IG queue, deploy. Runs ~5.5 h, then starts itself again.
+# Switch: data/loop.json (enabled, reply). Start: Actions -> loop -> Run workflow (the schedule only revives it).
+name: loop
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '23 */3 * * *' }]
+concurrency: { group: loop, cancel-in-progress: false }
+permissions: { contents: write, actions: write, issues: write }
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g firebase-tools@14
+      - name: Loop
+        run: |
+          git config user.name "pixkicker-bot"
+          git config user.email "pixkicker-bot@users.noreply.github.com"
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          bash tools/loop.sh
+      - name: Restart loop
+        if: always()
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main
+          [ "$(node -p "require('./data/loop.json').enabled")" = "true" ] && gh workflow run loop --repo "$GITHUB_REPOSITORY" || echo "loop off, not restarting"

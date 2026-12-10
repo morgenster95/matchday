@@ -11,4 +11,14 @@ cp -r proto/sprites dist/proto/ 2>/dev/null || true
 cp sim/match.js dist/sim/
 cp brand/pixkicker_avatar_A.jpg dist/brand/
 cp -r media dist/media   # images and videos for IG publishing (Firebase until assets.pixkicker.app works)
+# videos waiting in the IG queue are not in git: take them from the GitHub Release "media" (only in Actions, gh + GH_TOKEN)
+if [ -n "${GH_TOKEN:-}" ] && [ -f marketing/queue.json ]; then
+  for f in $(node -e "const q=require('./marketing/queue.json');console.log([...new Set(q.items.filter(i=>!i.published).flatMap(i=>i.files).filter(f=>/\.mp4$/i.test(f)))].join(' '))"); do
+    gh release download media -p "$f" -D dist/media --clobber || echo "! $f is not in the release media"
+  done
+fi
+# live game data (written by the bot loop); without it the web shows the preseason
+mkdir -p dist/data
+if [ -f data/world.json ]; then cp data/world.json dist/data/
+else node -e "import('./engine/game.js').then(g => process.stdout.write(JSON.stringify(g.publicWorld(g.newState()))))" > dist/data/world.json; fi
 echo "dist: $(du -sh dist | cut -f1)"
