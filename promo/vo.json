@@ -1,79 +1,144 @@
 {
-  "voices": {
-    "ryan": [
-      "en-GB-RyanNeural",
-      "+18%"
-    ]
-  },
-  "scripts": {
-    "a": [
-      [
-        0.2,
-        "This is your footballer."
-      ],
-      [
-        1.6,
-        "Yes. YOU."
-      ],
-      [
-        3.2,
-        "Look at this... bicycle kick!"
-      ],
-      [
-        6.0,
-        "GOAL! What a strike!"
-      ],
-      [
-        8.4,
-        "Every day your country plays a real match. Live."
-      ],
-      [
-        11.6,
-        "Train. Earn coins. Climb from the National Cup to the Elite League."
-      ],
-      [
-        15.4,
-        "Want in? Just comment your country."
-      ],
-      [
-        17.8,
-        "That's it. It's free. Your player is waiting."
-      ]
-    ],
-    "b": [
-      [
-        0.2,
-        "Thirty-two nations."
-      ],
-      [
-        1.6,
-        "Sixteen matches. Every single day."
-      ],
-      [
-        4.4,
-        "And right now..."
-      ],
-      [
-        5.6,
-        "every country has zero players."
-      ],
-      [
-        7.6,
-        "One comment changes that."
-      ],
-      [
-        9.6,
-        "Someone typed Brazil. Boom. Brazil's first footballer."
-      ],
-      [
-        13.0,
-        "Your turn. Comment your country and you play for it."
-      ],
-      [
-        16.4,
-        "So... which country has the best fans? Prove it below!"
-      ]
-    ]
-  },
-  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
+ "voices": {
+  "ryan": [
+   "en-GB-RyanNeural",
+   "+18%"
+  ],
+  "ryanx": [
+   "en-GB-RyanNeural",
+   "+30%",
+   "+6Hz"
+  ],
+  "guy": [
+   "en-US-GuyNeural",
+   "+24%",
+   "+4Hz"
+  ],
+  "eric": [
+   "en-US-EricNeural",
+   "+24%",
+   "+4Hz"
+  ],
+  "chris": [
+   "en-US-ChristopherNeural",
+   "+24%",
+   "+4Hz"
+  ],
+  "andrewx": [
+   "en-US-AndrewNeural",
+   "+26%",
+   "+5Hz"
+  ],
+  "aria": [
+   "en-US-AriaNeural",
+   "+24%",
+   "+4Hz"
+  ],
+  "ava": [
+   "en-US-AvaNeural",
+   "+24%",
+   "+4Hz"
+  ]
+ },
+ "scripts": {
+  "a": [
+   [
+    0.2,
+    "This is your footballer."
+   ],
+   [
+    1.6,
+    "Yes. YOU."
+   ],
+   [
+    3.2,
+    "Look at this... bicycle kick!"
+   ],
+   [
+    6.0,
+    "GOAL! What a strike!"
+   ],
+   [
+    8.4,
+    "Every day your country plays a real match. Live."
+   ],
+   [
+    11.6,
+    "Train. Earn coins. Climb from the National Cup to the Elite League."
+   ],
+   [
+    15.4,
+    "Want in? Just comment your country."
+   ],
+   [
+    17.8,
+    "That's it. It's free. Your player is waiting."
+   ]
+  ],
+  "b": [
+   [
+    0.2,
+    "Thirty-two nations."
+   ],
+   [
+    1.6,
+    "Sixteen matches. Every single day."
+   ],
+   [
+    4.4,
+    "And right now..."
+   ],
+   [
+    5.6,
+    "every country has zero players."
+   ],
+   [
+    7.6,
+    "One comment changes that."
+   ],
+   [
+    9.6,
+    "Someone typed Brazil. Boom. Brazil's first footballer."
+   ],
+   [
+    13.0,
+    "Your turn. Comment your country and you play for it."
+   ],
+   [
+    16.4,
+    "So... which country has the best fans? Prove it below!"
+   ]
+  ],
+  "c": [
+   [
+    1.7,
+    "Goal!"
+   ],
+   [
+    4.3,
+    "And another one!"
+   ],
+   [
+    6.9,
+    "Different match. Different goal!"
+   ],
+   [
+    9.5,
+    "Sixteen live matches. Every single day!"
+   ],
+   [
+    13.0,
+    "And YOU can play in them!"
+   ],
+   [
+    15.6,
+    "Comment your country. Get your own footballer!"
+   ],
+   [
+    19.4,
+    "It's free. Which country are you?"
+   ]
+  ]
+ },
+ "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
 }

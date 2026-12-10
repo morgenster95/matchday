@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       voices: { description: 'voice keys from promo/vo.json, comma separated (empty = all)', required: false, default: '' }
+      scripts: { description: 'script names (a,b,c), empty = all', required: false, default: '' }
   push:
     branches: [main]
     paths: [promo/vo.json, promo/vo.py]
@@ -11,7 +12,7 @@ permissions: { contents: write }
 jobs:
   vo:
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: '${{ github.token }}', VOICES: '${{ inputs.voices }}' }
+    env: { GH_TOKEN: '${{ github.token }}', VOICES: '${{ inputs.voices }}', SCRIPTS: '${{ inputs.scripts }}' }
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null))

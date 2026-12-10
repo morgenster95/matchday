@@ -13,15 +13,17 @@ def dur(f):
     return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).decode().strip())
 
 async def main():
-    for key, (voice, rate) in cfg['voices'].items():
+    for key, (voice, rate, *pitch) in cfg['voices'].items():
+        pitch = pitch[0] if pitch else '+0Hz'
         if only and key not in only: continue
         for name, lines in cfg['scripts'].items():
+            if os.environ.get('SCRIPTS') and name not in os.environ['SCRIPTS'].split(','): continue
             parts, info = [], []
             for i, (t, text) in enumerate(lines):
                 f = f'out/parts/{name}_{key}_{i}.mp3'
                 for tries in range(4):   # the service sometimes drops the connection: try again
                     try:
-                        await edge_tts.Communicate(text, voice, rate=rate).save(f); break
+                        await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(f); break
                     except Exception as e:
                         print(f'  retry {name}/{key}/{i}: {e.__class__.__name__}'); await asyncio.sleep(3 + 3 * tries)
                 else: raise SystemExit(f'{name}/{key}/{i}: no audio')

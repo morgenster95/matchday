@@ -41,44 +41,73 @@ def lowpass(x, k):  # moving average, cheap
 
 midi = lambda m: 440 * 2 ** ((m - 69) / 12)
 # slower and dramatic (stadium anthem): 90 BPM, A minor: Am F C G, two bars each. Long pads, a big half-time beat, a slow heroic lead.
-BPM = 90; B = 60 / BPM
-ROOT = [45, 41, 48, 43]                                   # bass roots (A F C G)
-TRI = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]]
-LEAD = [[(69, 2), (72, 1), (76, 1), (74, 2), (72, 2)], [(72, 2), (69, 1), (65, 1), (69, 4)],
-        [(76, 2), (79, 1), (76, 1), (74, 2), (72, 2)], [(74, 2), (71, 1), (67, 1), (71, 4)]]   # (note, beats) per 2-bar chord
-def pad(notes, d, vol=0.09):
-    n = int(d * SR); tt = np.arange(n) / SR; x = np.zeros(n)
-    for m in notes:
-        for det in (-0.004, 0.004):
-            f = midi(m) * (1 + det); x += (2 * ((tt * f) % 1.0) - 1) * 0.5 + np.sin(2 * np.pi * f * tt) * 0.5
-    x = lowpass(x, 14) * vol / len(notes)
-    return x * np.minimum(1, tt / 0.35) * np.minimum(1, (d - tt) / 0.5)
-def lead(m, d, vol=0.11):
-    n = int(d * SR); tt = np.arange(n) / SR
-    f = midi(m) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * tt) * np.minimum(1, tt / 0.4))   # slow vibrato after the attack
-    ph = (np.cumsum(f) / SR) % 1.0
-    return np.where(ph < 0.3, 1.0, -1.0) * vol * env(n, 0.02, min(0.25, d * 0.4))
-def clap():
-    a = noise(0.22, 0.5, 16) * 0.8; b = noise(0.04, 0.4, 150); a[:len(b)] += b; return a
-def tom(f0=90):
-    n = int(0.35 * SR); tt = np.arange(n) / SR; f = f0 * np.exp(-tt * 6) + 55
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 8) * 0.9
-bar = 0
-while bar * 4 * B < DUR - 0.3:
-    ci = (bar // 2) % 4; at0 = bar * 4 * B
-    if bar % 2 == 0:
-        add(pad(TRI[ci], 8 * B + 0.4), at0)
-        t_ = at0
-        for m, bt in LEAD[ci]:
-            if at0 > 3.0: add(lead(m + 0, bt * B * 0.95), t_)             # the melody comes in after the first 3 s
-            t_ += bt * B
-    for k in range(4):
-        at = at0 + k * B
-        if k in (0, 2): add(kick(), at, 0.7 if k == 0 else 0.5)          # half-time: kick on 1 and 3
-        if k == 2: add(clap(), at, 0.45)                                  # big clap on 3
-        add(noise(0.03, 0.08, 120), at + B / 2, 1.0)                      # soft hat
-        add(tri(midi(ROOT[ci] - 12), B * 0.95, 0.38), at)                 # long bass
-    bar += 1
+if V == '3':
+    # energetic sports anthem: 120 BPM, four on the floor, clap on 2 and 4, driving bass, a simple chant melody. No whistle, no riser at the start.
+    BPM = 120; B = 60 / BPM
+    ROOT = [45, 41, 48, 43]
+    CHANT = [[(76, 1), (76, 1), (79, 1), (76, 1), (74, 2), (72, 2)], [(77, 1), (77, 1), (81, 1), (77, 1), (76, 2), (74, 2)],
+             [(79, 1), (79, 1), (84, 1), (79, 1), (76, 2), (74, 2)], [(79, 1), (79, 1), (83, 1), (79, 1), (78, 2), (74, 2)]]
+    def clap():
+        a = noise(0.2, 0.55, 18) * 0.8; b = noise(0.04, 0.4, 150); a[:len(b)] += b; return a
+    def stab(notes, d, vol=0.06):
+        out = 0
+        for m in notes: out = out + square(midi(m), d, 0.4, vol)
+        return out
+    bar = 0
+    while bar * 4 * B < DUR - 0.3:
+        ci = (bar // 2) % 4; at0 = bar * 4 * B
+        for k in range(4):
+            at = at0 + k * B
+            add(kick(), at, 0.85)
+            if k in (1, 3): add(clap(), at, 0.5)
+            add(noise(0.05, 0.16, 60), at + B / 2, 1.0)                              # off-beat hat
+            for h in (0, 1):                                                         # driving 8th bass
+                add(tri(midi(ROOT[ci] - 12), B * 0.45, 0.42), at + h * B / 2)
+            if k in (0, 2): add(stab([ROOT[ci] + 12, ROOT[ci] + 15, ROOT[ci] + 19], B * 0.35, 0.05), at + B * 0.75)
+        if bar % 2 == 0:
+            t_ = at0
+            for m, bt in CHANT[ci]:
+                add(square(midi(m), bt * B * 0.85, 0.3, 0.075), t_); t_ += bt * B
+        bar += 1
+else:
+    BPM = 90; B = 60 / BPM
+    ROOT = [45, 41, 48, 43]                                   # bass roots (A F C G)
+    TRI = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]]
+    LEAD = [[(69, 2), (72, 1), (76, 1), (74, 2), (72, 2)], [(72, 2), (69, 1), (65, 1), (69, 4)],
+            [(76, 2), (79, 1), (76, 1), (74, 2), (72, 2)], [(74, 2), (71, 1), (67, 1), (71, 4)]]   # (note, beats) per 2-bar chord
+    def pad(notes, d, vol=0.09):
+        n = int(d * SR); tt = np.arange(n) / SR; x = np.zeros(n)
+        for m in notes:
+            for det in (-0.004, 0.004):
+                f = midi(m) * (1 + det); x += (2 * ((tt * f) % 1.0) - 1) * 0.5 + np.sin(2 * np.pi * f * tt) * 0.5
+        x = lowpass(x, 14) * vol / len(notes)
+        return x * np.minimum(1, tt / 0.35) * np.minimum(1, (d - tt) / 0.5)
+    def lead(m, d, vol=0.11):
+        n = int(d * SR); tt = np.arange(n) / SR
+        f = midi(m) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * tt) * np.minimum(1, tt / 0.4))   # slow vibrato after the attack
+        ph = (np.cumsum(f) / SR) % 1.0
+        return np.where(ph < 0.3, 1.0, -1.0) * vol * env(n, 0.02, min(0.25, d * 0.4))
+    def clap():
+        a = noise(0.22, 0.5, 16) * 0.8; b = noise(0.04, 0.4, 150); a[:len(b)] += b; return a
+    def tom(f0=90):
+        n = int(0.35 * SR); tt = np.arange(n) / SR; f = f0 * np.exp(-tt * 6) + 55
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 8) * 0.9
+    bar = 0
+    while bar * 4 * B < DUR - 0.3:
+        ci = (bar // 2) % 4; at0 = bar * 4 * B
+        if bar % 2 == 0:
+            add(pad(TRI[ci], 8 * B + 0.4), at0)
+            t_ = at0
+            for m, bt in LEAD[ci]:
+                if at0 > 3.0: add(lead(m + 0, bt * B * 0.95), t_)             # the melody comes in after the first 3 s
+                t_ += bt * B
+        for k in range(4):
+            at = at0 + k * B
+            if k in (0, 2): add(kick(), at, 0.7 if k == 0 else 0.5)          # half-time: kick on 1 and 3
+            if k == 2: add(clap(), at, 0.45)                                  # big clap on 3
+            add(noise(0.03, 0.08, 120), at + B / 2, 1.0)                      # soft hat
+            add(tri(midi(ROOT[ci] - 12), B * 0.95, 0.38), at)                 # long bass
+        bar += 1
 
 def crowd(at, d=2.6, vol=0.5):
     n = int(d * SR); x = lowpass(rng.uniform(-1, 1, n), 9)
@@ -104,7 +133,12 @@ def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 music = mix.copy(); mix[:] = 0   # sound effects go to their own track
 
-if V == '1':
+if V == '3':
+    for g in C['goals']: thump(g - 0.05); crowd(g, 2.4, 0.55)   # every goal: hit + crowd roar
+    chime(C['gold'])
+    for i in range(32): blip(C['end'] + i / 24, 72 + (i % 8) * 2)
+    whistle(DUR - 0.9, 0.6)
+elif V == '1':
     whistle(0.05, 0.35)
     riser(C['contact'] - 1.6, 1.6)                              # tension before the bicycle kick
     thump(C['contact']); crowd(C['contact'] + 0.25, 3.0, 0.5)   # bicycle kick, roar through the GOAL banner
