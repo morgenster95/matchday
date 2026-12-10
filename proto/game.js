@@ -4,6 +4,8 @@
 import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
+import { SCENES } from './tricks.js';
+import { poseAt, drawPose, joints } from './pose.js';
 
 // ---------- canvas & pitch geometry ----------
 const W = 320, H = 224;
@@ -11,7 +13,10 @@ const PX0 = 20, PY0 = 32, PW = 280, PH = 160;      // pitch rectangle in pixels
 const SX = PW / 105, SY = PH / 68;                  // metres -> pixels
 const px = (x) => PX0 + x * SX, py = (y) => PY0 + y * SY;
 const cv = document.getElementById('pitch');
-const ctx = cv.getContext('2d');
+const sctx = cv.getContext('2d');          // screen
+const buf = document.createElement('canvas'); buf.width = 320; buf.height = 224;
+const bctx = buf.getContext('2d');        // world is drawn here, then copied (with zoom) to the screen
+let ctx = bctx;
 cv.width = W; cv.height = H;
 
 // ---------- demo world (shared with the web mockup) ----------
@@ -52,7 +57,7 @@ function startMatch(idx, highlights, liveStart = null) {
     keeperKits: [{ shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' }, { shirt: '#e07a2a', shorts: '#222', socks: '#e07a2a' }],
     ball: { x: 52.5, y: 34, z: 0, mode: 'held', holder: null, fx: 0, fy: 0, tx: 0, ty: 0, t: 0, dur: 1, arc: 0 },
     half: 1, score: [0, 0], minute: 0, toast: null, big: null, netShake: [0, 0], excite: 0,
-    live: liveStart, el: 0, t: 0, pending: liveStart ? [...m.events] : null,
+    live: liveStart, el: 0, t: 0, slow: 1, cam: { z: 1, x: W / 2, y: H / 2 }, pending: liveStart ? [...m.events] : null,
     phases: liveStart ? [] : buildSchedule(m, highlights, rng), phase: null, step: null, steps: [], phaseT: 0, done: false, log: [],
   };
   S.ball.holder = actors.find((x) => x.ti === 0 && x.slot === 9);
@@ -95,10 +100,34 @@ function buildSchedule(m, highlights, rng) {
 }
 
 // ---------- steps (small scripted actions) ----------
-function launch(x, y, speed, arc = 0) {
+function launch(x, y, speed, arc = 0, z0 = 0) {
   const b = S.ball;
-  b.fx = b.x; b.fy = b.y; b.tx = x; b.ty = y; b.t = 0;
+  b.fx = b.x; b.fy = b.y; b.tx = x; b.ty = y; b.t = 0; b.z0 = z0;
   b.dur = Math.hypot(x - b.x, y - b.y) / speed + 0.12; b.arc = arc; b.mode = 'fly'; b.holder = null;
+}
+
+// ---------- tricks in the match: the same pose animations as proto/tricks.html, played on the pitch ----------
+const MT = {
+  bicycle: { name: 'BICYCLE KICK', t0: 0.0, contact: 0.85, end: 3.1, face: 'away', joint: 'footR', cross: 7 },
+  header: { name: 'DIVING HEADER', t0: 0.42, contact: 0.7, end: 2.9, face: 'goal', joint: 'head', cross: 3 },
+  chip: { name: 'CHIP SHOT', t0: 0.62, contact: 0.8, end: 1.1, face: 'goal', joint: 'footR', cross: 0 },
+  backflip: { name: 'BACKFLIP', t0: 0.72, end: 1.6, face: 'run' },
+};
+const sceneKeys = (id) => SCENES.find((s) => s.id === id).actors[0].keys;
+function startTrick(a, id, flip) {
+  const T = MT[id], keys = sceneKeys(id);
+  a.trick = { id, T, keys, t: T.t0, x0: poseAt(keys, T.t0).x, flip };
+  a.force = null; S.slow = 0.4; S.cam.z = 3; S.cam.x = px(a.x); S.cam.y = py(a.y) - 8;
+}
+function trickJoint(a, t, name) { // screen position of a joint
+  const tr = a.trick, p = poseAt(tr.keys, t);
+  const j = joints({ ...p, x: p.x - tr.x0 }, py(a.y))[name];
+  return { x: px(a.x) + (tr.flip ? -j.x : j.x), y: j.y };
+}
+function endTrick(a) {
+  const tr = a.trick, p = poseAt(tr.keys, tr.T.end);
+  a.x += ((p.x - tr.x0) / SX) * (tr.flip ? -1 : 1);
+  a.trick = null; a.anim = 'idle'; S.slow = 1; S.cam.z = 1;
 }
 const give = (a) => { S.ball.mode = 'held'; S.ball.holder = a; };
 const holderTeam = () => S.ball.holder?.ti ?? -1;
@@ -183,9 +212,53 @@ const Step = {
     },
     update() { if (S.ball.mode === 'fly') return false; give(this.k); this.k.force = null; return true; },
   }),
-  celebrate: (h) => ({
+  // the trick goal: cross (or dribble), slow motion close-up, the move, the ball in the net
+  trickShot: (ev, crosser) => ({
     start() {
-      const a = byHandle(h); this.a = a; this.t = 3.4;
+      const a = byHandle(ev.player), T = MT[ev.trick], d = dirOf(a.ti);
+      this.a = a; this.T = T; this.done = false; this.kicked = false;
+      const flip = T.face === 'away' ? d === 1 : d === -1;
+      if (T.cross) {
+        this.from = { x: px(S.ball.x), y: py(S.ball.y) - S.ball.z * 2.2 };
+        if (crosser) { crosser.anim = 'kick'; crosser.animT = 0.3; }
+        S.ball.mode = 'screen'; S.ball.holder = null;
+      }
+      startTrick(a, ev.trick, flip);
+      this.target = trickJoint(a, T.contact, T.joint);
+      this.keeper = S.actors.find((q) => q.ti !== a.ti && q.gk);
+      if (ev.trick === 'chip') this.keeper.force = { x: a.x + d * 4, y: a.y, sp: 11 };
+    },
+    update(dt) {
+      const a = this.a, tr = a.trick, T = this.T, d = dirOf(a.ti);
+      if (tr) tr.t = Math.min(T.end, tr.t + dt);
+      const t = tr ? tr.t : T.end;
+      if (!this.kicked && T.cross) {
+        const u = Math.min(1, (t - T.t0) / (T.contact - T.t0));
+        S.ball.scr = { x: this.from.x + (this.target.x - this.from.x) * u, y: this.from.y + (this.target.y - this.from.y) * u - T.cross * 10 * u * (1 - u) };
+      }
+      if (!this.kicked && t >= T.contact) {
+        this.kicked = true;
+        const j = trickJoint(a, T.contact, T.joint);
+        S.ball.x = (j.x - PX0) / SX; S.ball.y = a.y;
+        const gx = goalX(a.ti), ty = 34 + ev.y * 3;
+        if (ev.trick === 'chip') launch(gx + d * 1.6, ty, 22, 9, 0);
+        else launch(gx + d * 1.6, ty, 30, 0.5, (py(a.y) - j.y) / 2.2);
+        this.keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; this.keeper.anim = 'dive'; this.keeper.animT = 1.4;
+        if (ev.trick === 'chip') { this.keeper.anim = 'cheer'; this.keeper.animT = 0.6; }
+      }
+      if (this.kicked && !this.done && S.ball.mode !== 'fly') {
+        this.done = true; this.keeper.force = null;
+        S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3;
+        bigText([`${T.name}!`, `${a.label} ${ev.minute}'`, ev.assist ? `ASSIST ${byHandle(ev.assist)?.label || ''}` : ''], 3);
+        addLog(`${ev.minute}' GOAL ${NATIONS[ev.team ? S.a : S.h].name.toUpperCase()} - ${a.label} (${T.name.toLowerCase()})`);
+      }
+      if (this.done && (!a.trick || a.trick.t >= T.end)) { if (a.trick) endTrick(a); return true; }
+      return false;
+    },
+  }),
+  celebrate: (h, flipTrick) => ({
+    start() {
+      const a = byHandle(h); this.a = a; this.t = 3.4; this.flip = flipTrick; this.flipped = false;
       const d = dirOf(a.ti);
       const cy = a.y < 34 ? 3 : 65;
       a.force = { x: d === 1 ? 101 : 4, y: cy, sp: 9 };
@@ -194,7 +267,10 @@ const Step = {
     update(dt) {
       this.t -= dt;
       const a = this.a;
-      if (Math.hypot(a.x - a.force.x, a.y - a.force.y) < 1) { a.anim = 'cheer'; a.animT = 0.3; }
+      if (a.trick) { a.trick.t += dt; if (a.trick.t >= a.trick.T.end) { endTrick(a); a.force = { x: a.x, y: a.y, sp: 1 }; this.t = Math.max(this.t, 1.2); } return false; }
+      const near = Math.hypot(a.x - a.force.x, a.y - a.force.y);
+      if (this.flip && !this.flipped && near < 6) { this.flipped = true; startTrick(a, 'backflip', a.fx < 0); return false; }
+      if (near < 1) { a.anim = 'cheer'; a.animT = 0.3; }
       if (this.t <= 0) { for (const q of S.actors) q.force = null; return true; }
       return false;
     },
@@ -284,6 +360,26 @@ function phaseSteps(ph) {
     for (const a of chain) st.push({ start() { if (S.ball.holder === a) { this.ok = true; return; } this.s = Step.passTo(a); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } }, Step.dribble(0.5));
     st.push({ start() { if (S.ball.holder === shooter) { this.ok = true; return; } this.s = Step.passTo(shooter, 28); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
     const d = dirOf(e.team), gx = goalX(e.team);
+    if (e.type === 'goal' && e.trick && MT[e.trick]) {
+      // trick goal: a cross from the wing (bicycle kick, header) or a run at the keeper (chip)
+      const crosser = byHandle(e.assist) || chain.find((q) => q !== shooter);
+      if (MT[e.trick].cross && crosser && crosser !== shooter) {
+        st.length = 0;
+        st.push(Step.intercept(e.team));
+        for (const a of chain.filter((q) => q !== shooter && q !== crosser)) st.push({ start() { if (S.ball.holder === a) { this.ok = true; return; } this.s = Step.passTo(a); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
+        st.push({ start() { if (S.ball.holder === crosser) { this.ok = true; return; } this.s = Step.passTo(crosser); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
+        const wing = e.y < 0 ? 62 : 6;
+        st.push({ start() { crosser.force = { x: gx - d * 14, y: wing, sp: 11 }; shooter.force = { x: gx - d * 11, y: 34 + e.y * 4, sp: 11 }; this.t = 7; },
+          update(dt) { this.t -= dt; if (this.t <= 0 || (Math.hypot(crosser.x - crosser.force.x, crosser.y - crosser.force.y) < 1 && Math.hypot(shooter.x - shooter.force.x, shooter.y - shooter.force.y) < 1)) { crosser.force = null; shooter.force = null; return true; } return false; } });
+        st.push(Step.trickShot(e, crosser));
+      } else {
+        st.push(Step.dribble(1.4, gx - d * 15, 34 + e.y * 6));
+        st.push(Step.trickShot({ ...e, trick: MT[e.trick].cross ? 'chip' : e.trick }, null));
+      }
+      st.push(Step.celebrate(e.player, e.celebrate === 'backflip'));
+      st.push(Step.reset(e.team ? 0 : 1));
+      return st;
+    }
     st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
     st.push(Step.shot(e));
     if (e.type === 'goal') {
@@ -291,7 +387,7 @@ function phaseSteps(ph) {
         bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']);
         addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`);
       }));
-      st.push(Step.celebrate(e.player));
+      st.push(Step.celebrate(e.player, e.celebrate === 'backflip'));
       st.push(Step.reset(e.team ? 0 : 1));
     } else {
       st.push(Step.settle());
@@ -323,8 +419,10 @@ function phaseSteps(ph) {
 // ---------- simulation tick ----------
 function update(dt) {
   if (!S) return;
+  const real = dt;
+  dt *= S.slow || 1;                    // slow motion slows the world, not the live clock
   S.t += dt;
-  if (S.live) { S.el += dt; S.minute = Math.floor(clockMinute(S.el)); }
+  if (S.live) { S.el += real; S.minute = Math.floor(clockMinute(S.el)); }
   // director
   if (S.live && S.el < 0) { /* warm-up before kick-off */ }
   else if (!S.step) {
@@ -345,7 +443,7 @@ function update(dt) {
   const b = S.ball;
   if (b.mode === 'fly') {
     b.t += dt; const p = Math.min(1, b.t / b.dur);
-    b.x = b.fx + (b.tx - b.fx) * p; b.y = b.fy + (b.ty - b.fy) * p; b.z = b.arc * 4 * p * (1 - p);
+    b.x = b.fx + (b.tx - b.fx) * p; b.y = b.fy + (b.ty - b.fy) * p; b.z = (b.z0 || 0) * (1 - p) + b.arc * 4 * p * (1 - p);
     if (p >= 1) { b.mode = 'loose'; b.z = 0; }
   } else if (b.mode === 'held' && b.holder) {
     b.x = b.holder.x + b.holder.fx * 0.9; b.y = b.holder.y + 0.4; b.z = 0;
@@ -354,6 +452,7 @@ function update(dt) {
   // players
   const pressers = [0, 1].map((ti) => (holderTeam() === ti || S.resetting ? null : nearest(mates(ti).filter((q) => !q.gk && !q.force), b.x, b.y)));
   for (const a of S.actors) {
+    if (a.trick) continue;
     let tx, ty, sp = 7;
     const home = homeOf(a);
     if (a.force) {
@@ -453,6 +552,12 @@ function drawPitch() {
 function drawPlayer(a) {
   const x = Math.round(px(a.x)), y = Math.round(py(a.y));
   const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
+  if (a.trick) {
+    const tr = a.trick, p = poseAt(tr.keys, tr.t);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 3, y, 7, 1);
+    drawPose(ctx, { ...p, x: p.x - tr.x0 }, { kit, skin: a.skin, hair: a.hair }, y, x, tr.flip);
+    return;
+  }
   const P = (dx, dy, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x + dx * a.fx - (a.fx < 0 ? w - 1 : 0), y + dy, w, h); };
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1);
   if (a.anim === 'fall' || a.anim === 'dive') { // lying / diving body (horizontal)
@@ -479,7 +584,13 @@ function drawPlayer(a) {
 }
 
 function drawBall() {
-  const b = S.ball; const x = Math.round(px(b.x)), y = Math.round(py(b.y));
+  const b = S.ball;
+  if (b.mode === 'screen' && b.scr) {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b.scr.x) - 1, Math.round(b.scr.y) - 1, 2, 2);
+    ctx.fillStyle = '#222'; ctx.fillRect(Math.round(b.scr.x), Math.round(b.scr.y) - 1, 1, 1);
+    return;
+  }
+  const x = Math.round(px(b.x)), y = Math.round(py(b.y));
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - 1, y + 1, 3, 1);
   const z = Math.round(b.z * 2.2);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 2 - z, 3, 2); ctx.fillRect(x, y - 3 - z, 1, 1);
@@ -488,7 +599,7 @@ function drawBall() {
 
 function label(a, color = '#fff') {
   const s = a.label.slice(0, 14);
-  const x = Math.round(px(a.x) - textWidth(s) / 2), y = Math.round(py(a.y) - 21);
+  const x = Math.round(px(a.x) - textWidth(s) / 2), y = Math.round(py(a.y) - (a.trick ? 34 : 21));
   drawText(ctx, s, x, y, color, 1, '#10141a');
 }
 
@@ -529,15 +640,29 @@ function drawHud() {
 }
 
 function draw(t) {
-  ctx.imageSmoothingEnabled = false;
+  ctx = bctx; ctx.imageSmoothingEnabled = false;
   drawStands(t);
   drawPitch();
   const list = [...S.actors].sort((p, q) => p.y - q.y);
   for (const a of list) drawPlayer(a);
   drawBall();
   const h = S.ball.holder;
-  if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
+  const star = S.actors.find((q) => q.trick);
+  if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
+  // camera: whole pitch, or a 2x close-up that follows the trick
+  const z = S.cam.z, vw = W / z, vh = H / z;
+  if (star) { S.cam.x += (px(star.x) - S.cam.x) * 0.1; S.cam.y += (py(star.y) - 10 - S.cam.y) * 0.1; }
+  const cx = Math.round(clamp(S.cam.x - vw / 2, 0, W - vw)), cy = Math.round(clamp(S.cam.y - vh / 2, 0, H - vh));
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(buf, cx, cy, vw, vh, 0, 0, W, H);
+  ctx = sctx;
   drawHud();
+  if (z > 1) {
+    ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(W - 66, H - 18, 62, 12);
+    ctx.fillStyle = Math.floor(t * 3) % 2 ? '#ff5a4a' : '#7a2a22'; ctx.fillRect(W - 62, H - 14, 3, 3);
+    drawText(ctx, 'SLOW MOTION', W - 56, H - 15, '#fff');
+  }
+  ctx = bctx;
 }
 
 // ---------- UI ----------
@@ -588,8 +713,10 @@ if (liveStart) { S.el = Math.min(0, (Date.now() - liveStart) / 1000); const targ
 if (q.get('hl') === '1') document.getElementById('hl').checked = true;
 if (q.get('speed')) speed = +q.get('speed');
 renderList();
-requestAnimationFrame(frame);
+if (!q.get("rec")) requestAnimationFrame(frame); // rec=1: frames are stepped by the recorder
 
 // test hook for screenshots: advance the simulation without waiting
 window.__advance = (sec) => { for (let i = 0; i < sec * 60; i++) update(1 / 60); draw(performance.now() / 1000); };
 window.__state = () => S;
+window.__tick = (dt) => update(dt);
+window.__redraw = () => draw(S.t);

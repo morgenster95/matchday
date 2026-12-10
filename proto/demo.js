@@ -21,6 +21,14 @@ export const teams = codes.map((code, i) => {
   return { code, squad, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] };
 });
 export const team = (c) => teams.find((t) => t.code === c);
+{
+  const tr = makeRng(77);
+  for (const t of teams) for (const p of t.squad) {
+    p.tricks = [];
+    if (p.pos === 'FWD' || p.pos === 'MID') { if (tr() < 0.35) p.tricks.push(tr.pick(['bicycle', 'header', 'chip'])); }
+    if (tr() < 0.2) p.tricks.push('backflip');
+  }
+}
 export const fixtures = roundRobin(codes);
 export const results = []; // [day] -> [{h,a,m}]
 

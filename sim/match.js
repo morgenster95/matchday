@@ -70,6 +70,7 @@ export const NATIONS = {
 };
 
 export const POS = ['GK', 'DEF', 'MID', 'FWD'];
+export const SHOT_TRICKS = ['bicycle', 'header', 'chip'];
 export const XI_SHAPE = { GK: 1, DEF: 4, MID: 4, FWD: 2 }; // 4-4-2
 export const STATS = ['pace', 'shoot', 'pass', 'def', 'gk'];
 export const BASE = 50; // starting level, also the AI stand-in level
@@ -210,6 +211,15 @@ export function playMatch(home, away, rng, tune = TUNE) {
   for (const h of ai) pts.delete(h);
   for (const p of [...H.xi, ...A.xi]) if (!p.ai) add(p.handle, rng() * 1.5 + (score[H.xi.includes(p) ? 0 : 1] > score[H.xi.includes(p) ? 1 : 0] ? 1 : 0));
   const motm = [...pts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+
+  // Tricks are looks only (for now): a goal by a player who learned a shooting trick is sometimes scored with it.
+  const byH = new Map([...H.xi, ...A.xi].map((p) => [p.handle, p]));
+  for (const e of events) {
+    if (e.type !== 'goal') continue;
+    const p = byH.get(e.player), known = (p?.tricks || []).filter((t) => SHOT_TRICKS.includes(t));
+    if (known.length && rng() < 0.6) e.trick = rng.pick(known);
+    if (p?.tricks?.includes('backflip')) e.celebrate = 'backflip';
+  }
 
   return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], rating: [H.str.rating, A.str.rating] };
 }
