@@ -104,3 +104,11 @@ Postava se kreslí z kloubů (trup, stehna, lýtka, ruce, hlava) ve stejné pixe
 | Backflip (salto) | všichni | 150 | jen oslava gólu |
 Zatím hlavně vzhled (v simulaci se jen označí, kterým trikem gól padl); malý herní bonus lze přidat po ověření v `sim/balance.mjs`.
 Triky jsou i dobrá odměna pro Patreon (oslavy) a obsah do videí („Trick of the day“).
+
+## Přihláška komentářem (uživatel 10. 12.)
+- Hráč narukuje tak, že pod naším postem napíše **svou zemi** (název nebo vlajku), ne slovo CLAIM. Volitelně i pozici (`🇨🇿 striker`), jinak se vylosuje.
+- **Kdo ještě nemá hráče a zmíní v komentáři právě jeden národ ze hry, narukuje** (i v delší větě, „Brazil will win today“). Omylem narukovat nevadí, je to růst.
+- Kdo už hráče má: zmínky zemí se ignorují. Dva národy v jednom komentáři: bot se zeptá, kterou zemi chce, a nic nezaloží.
+- Bot odpoví do ~5 min: národ, pozice, čas prvního zápasu a „Wrong country? Comment another one within 24 hours to switch“ (jedna změna zdarma do 24 h, pak až za sezónu).
+- Rozpoznávání: celá slova a vlajky, aliasy (Czechia / Czech Republic / Česko, Netherlands / Holland, South Korea / Korea, USA / United States / America, Turkey / Türkiye), tolerance překlepů; **třípísmenné kódy NE** (can, den, nor, mar, sen, por = běžná slova). Neznámá země: odpověď se seznamem národů.
+- Hráč pak hraje sám; trénink komentářem `TRAIN`. Web (utrácení, šatna, deník) se páruje kódem v komentáři jako ve Frontě.
