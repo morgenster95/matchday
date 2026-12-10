@@ -18,6 +18,7 @@ for i, (t, text) in enumerate(lines):
             print(f'  retry {i}: HTTP {e.code} {e.read().decode()[:160]}'); time.sleep(4 + 4 * tries)
     else: raise SystemExit(f'sentence {i}: no audio')
     if info: t = max(t, info[-1]['t'] + info[-1]['len'] + 0.12)
+    subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-af', 'apad=pad_dur=0.5', f + '.pad.mp3']); os.replace(f + '.pad.mp3', f)   # a little silence after each sentence: nothing is cut off
     t = round(t, 2); parts.append((t, f)); info.append({'t': t, 'len': round(dur(f), 2), 'text': re.sub(r'\[[^\]]*\]\s*', '', text)})
 ins = sum([['-i', f] for _, f in parts], [])
 flt = ''.join(f'[{i}:a]adelay={int(t * 1000)}|{int(t * 1000)}[d{i}];' for i, (t, _) in enumerate(parts)) + ''.join(f'[d{i}]' for i in range(len(parts))) + f'amix=inputs={len(parts)}:normalize=0[o]'

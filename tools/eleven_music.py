@@ -1,0 +1,15 @@
+# ElevenLabs music (Eleven Music API) + sound effect test. Runs in Actions (secret ELEVENLABS_API_KEY, never printed). Output out/music_*.mp3, out/sfx_*.mp3.
+import os, sys, json, urllib.request, urllib.error
+KEY = os.environ['ELEVENLABS_API_KEY']
+def post(path, body):
+    req = urllib.request.Request('https://api.elevenlabs.io' + path, method='POST', data=json.dumps(body).encode(), headers={'xi-api-key': KEY, 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r: return r.status, r.read()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()[:500]
+os.makedirs('out', exist_ok=True)
+JOBS = [('music', '/v1/music?output_format=mp3_44100_128', 'music_sport',
+         {'prompt': 'Instrumental sports anthem for a football highlight reel: driving but not aggressive mid-tempo drums, stadium claps, warm bass, uplifting synth and guitar hook, triumphant and emotional, no vocals, loopable, 110 BPM', 'music_length_ms': 30000, 'force_instrumental': True}),
+        ('sfx', '/v1/sound-generation?output_format=mp3_44100_128', 'sfx_roar', {'text': 'huge football stadium crowd roar after a goal, cheering, then fading', 'duration_seconds': 5})]
+for kind, path, name, body in JOBS:
+    st, data = post(path, body); print(kind, st, '' if st == 200 else data)
+    if st == 200: open(f'out/{name}.mp3', 'wb').write(data)

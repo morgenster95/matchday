@@ -1,0 +1,12 @@
+# ElevenLabs music and sound-effect test/generation: Actions -> eleven_music (secret ELEVENLABS_API_KEY). Uploads out/music_*.mp3 and out/sfx_*.mp3 to the Release media.
+name: eleven_music
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/eleven_music.py
+      - run: ls out/*.mp3 && gh release upload media out/music_*.mp3 out/sfx_*.mp3 --clobber
