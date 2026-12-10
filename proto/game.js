@@ -7,13 +7,15 @@ import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
 import { poseAt, drawPose, joints } from './pose.js';
 import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
+import { VARIANTS, buildSprite, HATS as CUTE_HATS } from './styles.js';
 
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
 // ?sprite=p1|p2: test players generated in PixelLab (frames recoloured to each nation's kit)
 const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
-const SIZE = SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
-const G = SIZE >= 32 ? 32 / 14 : SIZE >= 24 ? 24 / 14 : 1;
+const CUTE = /cute20/.test(location.search + location.hash);          // code-drawn style F (CUTE 20) from proto/styles.html
+const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
+const G = SIZE > 14 ? SIZE / 14 : 1;
 const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
 const W = 320, H = 224;                              // screen
 const BW = Math.round(W * G), BH = Math.round(H * G); // world buffer
@@ -610,6 +612,18 @@ function strip(an, kit) {
     if (!p[i + 3]) { cls.push(null); continue; }
     const [h, sa, l] = hsl(p[i], p[i + 1], p[i + 2]), k = SRC[SPRITE](h, sa, l); cls.push(k ? [k, l] : null); if (k) ref[k].push(l);
   }
+  // drop tiny patches (eye whites, highlights): a kit area has at least 4 connected pixels of its class
+  const W2 = c.width, seen = new Uint8Array(cls.length);
+  for (let j = 0; j < cls.length; j++) if (cls[j] && !seen[j]) {
+    const k = cls[j][0], st = [j], comp = []; seen[j] = 1;
+    while (st.length) {
+      const q = st.pop(); comp.push(q); const qx = q % W2;
+      for (const n of [q - 1, q + 1, q - W2, q + W2]) if (n >= 0 && n < cls.length && !seen[n] && cls[n] && cls[n][0] === k && Math.abs((n % W2) - qx) <= 1 && (n % W2 >= 0)) { seen[n] = 1; st.push(n); }
+    }
+    if (comp.length < 4 || comp.some((q) => (q % W2) % 64 === 63 || (q % W2) % 64 === 0)) for (const q of comp) cls[q] = null;
+  }
+  for (const k in ref) ref[k] = [];
+  cls.forEach((q) => q && ref[q[0]].push(q[1]));
   const med = (v) => (v.sort((q, w) => q - w)[v.length >> 1] || 0.5);
   const R = { shirt: med(ref.shirt), shorts: med(ref.shorts), socks: med(ref.socks) };
   cls.forEach((q, j) => {
@@ -631,9 +645,53 @@ function drawSpriteActor(a, kit, x, y) {
   ctx.drawImage(s, fr * 64, 0, 64, 64, -32, y - 58, 64, 64);
   ctx.restore(); return true;
 }
+// ---------- code-drawn CUTE 20 style ----------
+const CUTE_CACHE = new Map();
+function cuteLook(a, kit) {
+  if (!a.cute) {
+    const hh = hash(a.p.handle);
+    a.cute = { hairStyle: ['short', 'curly', 'long', 'buzz', 'mohawk', 'short', 'bald'][(hh >>> 7) % 7] };
+    if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.cute.hat = CUTE_HATS[(hh >>> 15) % 5]; a.cute.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
+    if (!a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.cute.bootBody = B[0]; a.cute.boot = B[1]; }
+  }
+  return { ...a.cute, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], number: true };
+}
+function cuteCanvas(a, kit, pose) {
+  const key = a.p.handle + pose + kit.shirt + kit.shorts;
+  let c = CUTE_CACHE.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = 48; c.height = 48;
+    const x = c.getContext('2d');
+    for (const p of buildSprite(VARIANTS.G, cuteLook(a, kit), pose)) { x.fillStyle = p.c; x.fillRect(24 + p.x, 40 + p.y, 1, 1); }
+    CUTE_CACHE.set(key, c);
+  }
+  return c;
+}
+function drawCute(a, kit, x, y) {
+  let pose = 'idle', rot = 0, lift = 0, flip = a.fx < 0;
+  if (a.trick) {
+    const tr = a.trick, u = clamp(tr.t / tr.T.end, 0, 1); flip = tr.flip;
+    if (tr.id === 'bicycle') { pose = 'kick'; rot = -Math.PI * Math.min(1, u * 1.6); lift = Math.sin(Math.min(1, u * 1.4) * Math.PI) * 14 + (u > 0.6 ? 0 : 0); }
+    else if (tr.id === 'header') { pose = 'idle'; rot = u < 0.25 ? 0 : -Math.PI * 0.45; lift = u < 0.25 ? 0 : 5; }
+    else if (tr.id === 'backflip') { pose = 'cheer'; rot = -Math.PI * 2 * u; lift = Math.sin(u * Math.PI) * 16; }
+    else pose = 'kick';
+  } else if (a.anim === 'run') pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(a.walk) % 4];
+  else if (a.anim === 'kick') pose = 'kick';
+  else if (a.anim === 'cheer') pose = 'cheer';
+  else if (a.anim === 'fall') { rot = Math.PI / 2; }
+  else if (a.anim === 'dive') { pose = 'cheer'; rot = -Math.PI / 2; lift = a.animT > 0.9 ? 6 : 2; }
+  const c = cuteCanvas(a, kit, pose);
+  ctx.save(); ctx.translate(x, y - lift); if (flip) ctx.scale(-1, 1);
+  if (rot) { ctx.translate(0, -10); ctx.rotate(rot); ctx.translate(0, 10); }
+  ctx.drawImage(c, -24, -40); ctx.restore();
+}
 function drawPlayer(a) {
   const x = Math.round(px(a.x)), y = Math.round(py(a.y));
   const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
+  if (CUTE) {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 5, y, 11, 1); ctx.fillRect(x - 3, y + 1, 7, 1);
+    drawCute(a, kit, x, y); return;
+  }
   if (SPRITE) {
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - Math.round(3 * G), y, Math.round(7 * G), LT);
     if (drawSpriteActor(a, kit, x, y)) return;
@@ -733,7 +791,7 @@ function drawHud() {
     drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
     drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
   }
-  if (SPRITE || G > 1 || new URLSearchParams(location.search).has('size')) { const s = SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
+  if (CUTE || SPRITE || G > 1 || new URLSearchParams(location.search).has('size')) { const s = CUTE ? 'STYLE F - CUTE 20' : SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
