@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>PIXKICKER avatar</title>
+<style>body{margin:0;background:#222;display:flex;gap:20px;flex-wrap:wrap;padding:20px}canvas{width:540px;height:540px;image-rendering:pixelated;border-radius:50%}</style></head>
+<body><canvas id="A"></canvas><canvas id="B"></canvas><canvas id="C"></canvas>
+<script type="module">
+// Instagram profile picture: drawn on a 72x72 grid, shown x15 = 1080x1080 (IG crops a circle).
+import { VARIANTS, buildSprite } from '../proto/styles.js';
+const N = 72, K = 15;
+function setup(id) { const cv = document.getElementById(id); cv.width = N * K; cv.height = N * K; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(K, K); return c; }
+const px = (c, x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+const ring = (c, r0, r1, col) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.hypot(x + .5 - N / 2, y + .5 - N / 2); if (d >= r0 && d < r1) px(c, x, y, col); } };
+function pitch(c, a = '#3d8c39', b = '#357f33') { for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) px(c, x, y, Math.floor(x / 6) % 2 ? a : b); }
+function figure(c, look, pose, ox, oy, s) { // s = pixel scale of the figure inside the grid
+  for (const t of buildSprite(VARIANTS.G, look, pose)) { c.fillStyle = t.c; c.fillRect(ox + t.x * s, oy + t.y * s, s, s); }
+}
+function ball(c, cx, cy, s = 1) {
+  const B = ['..kkk..', '.kWBWk.', 'kWBBBWk', 'kBWWWBk', 'kWWBWWk', '.kWWWk.', '..kkk..'];
+  const col = { k: '#111111', W: '#f4f4f4', B: '#2a2a2a' };
+  B.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { c.fillStyle = col[ch]; c.fillRect(cx + (x - 3) * s, cy + (y - 3) * s, s, s); } }));
+}
+const kit = { shirt: '#f2b53f', shorts: '#1b232a', socks: '#f2b53f' };
+const look = { kit, skin: '#dba27a', hair: '#2a1d14', hairStyle: 'short', number: true, bootBody: '#ff6a1a', boot: '#1e1e1e' };
+
+// A: kick on the pitch, ball flying off the boot with speed lines, gold rim
+{ const c = setup('A'); pitch(c); ring(c, 32, 36, '#f2b53f'); ring(c, 31, 32, '#1a1208');
+  for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(42 - i * 2, 36 + i * 4, 7, 1); }
+  figure(c, look, 'kick', 28, 58, 2); ball(c, 54, 40, 2); }
+// B: celebration at night under floodlights, crown
+{ const c = setup('B'); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px(c, x, y, y < 40 ? (y < 20 ? '#0d1424' : '#152238') : (Math.floor(x / 8) % 2 ? '#2f6f2c' : '#2a6427'));
+  for (const [x, y] of [[12, 12], [60, 12]]) { c.fillStyle = 'rgba(255,246,200,.12)'; for (let k = 0; k < 26; k++) c.fillRect(x - k / 2, y + 2 + k, 1 + k, 1); c.fillStyle = '#fff6c8'; c.fillRect(x - 3, y, 7, 2); }
+  for (let i = 0; i < 40; i++) px(c, (i * 37) % N, 27 + (i * 13) % 12, ['#d63a3a', '#2a55c9', '#f2f2f2', '#f2b53f'][i % 4]);
+  ring(c, 32, 36, '#f2b53f'); ring(c, 31, 32, '#1a1208');
+  figure(c, { ...look, hat: 'crown' }, 'cheer', 36, 62, 2); }
+// C: player with the ball at his foot, gold badge
+{ const c = setup('C'); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px(c, x, y, (x + y) % 2 && y > 38 ? '#e0a232' : '#f2b53f');
+  ring(c, 30, 36, '#1b232a'); ring(c, 29, 30, '#fff3c4');
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(22, 60, 30, 2);
+  figure(c, { ...look, kit: { shirt: '#3d8c39', shorts: '#f2f2f2', socks: '#3d8c39' } }, 'idle', 33, 60, 2); ball(c, 49, 56, 2); }
+</script></body></html>
