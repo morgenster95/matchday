@@ -1,0 +1,66 @@
+# MATCHDAY: návrh hry (pracovní název)
+
+Fotbalová obdoba hry MUD AND IRON (repo `fronta`): lidé si na Instagramu pod postem claimnou fotbalistu
+a národ, fotbalista má deník, každý den se odehrají zápasy a za výsledky jsou mince na vylepšení statistik.
+
+## Rozhodnuto (uživatel 10. 12. 2026)
+- **Skutečné státy** (názvy a barvy dresů ano; nic od FIFA/UEFA: žádná loga, „World Cup“, „Nations League“, skuteční hráči ani oficiální dresy).
+- Hra anglicky, slovo **football**.
+- **Každý národ hraje jeden zápas denně.** Liga každý s každým, 32 národů = 31 dní na sezónu.
+- **Každý zápas jde sledovat** na webu: celý (90 min za ~6 min při 1×, zrychlení 2/4/8×) nebo jen sestřih gólů.
+- **Národy bez hráčů hrají od začátku s AI**, ale slabší: národ se skutečnými hráči má vyhrávat většinou (cíl ~75–80 %, ne vždy).
+
+## Základní smyčka
+1. **Claim** komentářem pod postem: národ + pozice (GK / DEF / MID / FWD). Fotbalista nese IG jméno hráče. Převzetí kódem jako ve Frontě.
+2. **Denní kolo** (13:00 UTC, smyčka jako `front-loop`): všechny zápasy se nasimulují (`sim/match.js`), výsledkem je seznam událostí.
+3. **Mince** (`PAY`): výhra 25, remíza 15, prohra 10 pro všechny hráče národa; gól +8, asistence +5, čisté konto (GK/DEF) +6, hráč zápasu +10.
+   Prohra dává záměrně dost, aby slabší národy nezaostávaly navždy.
+4. **Vylepšení** na kartě hráče (web): cena bodu `10 × 1,15^(úroveň − 50)`, každý další bod dražší (jako Shakes & Fidget).
+5. **Deník**: jeden zápis denně (trénink, zápas, lavička, zranění, fyzio, fanoušci, dopis z domova…), šablony jako `story.json` ve Frontě.
+
+## Jak to drží rovnováhu (ověřeno `node sim/balance.mjs`)
+- Na zápas nastoupí **jedenáctka 4-4-2**: nejlepší zdraví hráči podle formy a únavy, chybějící místa doplní **AI náhradníci**.
+  Únava zajistí rotaci, takže na hřiště se dostane i hráč z velkého národa.
+- Síla týmu je **průměr**, ne součet; velký národ má jen bonus fanoušků (max +3 %).
+- AI úroveň se **odvozuje od průměru světa** (`setWorldLevel`): náhradníci = průměr − 4, národ bez hráčů = průměr − 9.
+  Bez toho skuteční hráči za pár týdnů AI přerostou a národy jen s AI by nevyhrály nikdy.
+- Výsledky simulace (6 sezón, 32 národů, nerovnoměrně obsazené):
+  - národ jen s AI porazí národ se skutečnými hráči v ~18–21 % zápasů,
+  - ligu vyhraje vždy národ se skutečnými hráči, občas i malý (4–7 hráčů),
+  - rozdíl statistik 10 bodů: favorit vyhraje ~69 %, 15 bodů ~79 %,
+  - ~2,4–3 góly na zápas.
+
+## Co lidé sledují
+1. **Zápasy dne**: přehrávač (`proto/`), celý zápas nebo góly, výsledky skryté, dokud zápas nedohraje.
+   Jméno nad hráčem s míčem, ukazatel minut, GOAL! se jménem střelce a nahrávače, karty, zranění, poločas.
+2. **Živý zápasový den** (nápad): výsledky spočítané ve 13:00, ale zápasy „běží“ 13:00–13:30 a góly naskakují postupně.
+3. **Tabulka, rozpis, střelci, karta hráče s deníkem, stránka národa** (soupiska, sestava, hlasování o taktice).
+4. **Tréninkové centrum** (místo mapy zákopů): každý národ má hřiště, hráči na něm běhají, zranění u fyzia, patroni s páskou a psem.
+
+## Videa
+- **Matchday highlights** (Day reel): všechny góly dne z přehrávače, tabulka, hráč dne s deníkem, zranění, počet hráčů. Hlas edge-tts.
+- Goal of the Day, příběh hráče, finále sezóny, nový národ v lize.
+- Výroba stejně jako ve Frontě: headless Chrome natočí přehrávač (`window.__advance` posouvá čas po snímcích), ffmpeg, Release `media`.
+
+## Grafika
+Prototyp je **celý kreslený v kódu** (hřiště, branky se sítí, diváci podle barev národů, hráči 7×14 px se 4snímkovým během,
+kop, skluz/robinzonáda brankáře, pád, oslava, písmo 3×5). PixelLab zatím netřeba; případně později jedna základní sada
+pohybů hráče a přebarvení dresů v kódu.
+
+## Převzít z Fronty (nové repo, zkopírovat a upravit)
+Ingest komentářů a claim (`ingest/`, `claim.js`, Firestore), smyčka (`tools/loop.sh`, `front-loop.yml`), stav po částech (`tools/lib.mjs`),
+deníky (`engine/story.js`, `addEntry`), noviny (`chronicle.js`), příkazy (`data/commands.json`, `switchFaction` → přestup národa),
+Patreon (stužka → zlaté kopačky, hvězda → kapitánská páska, pes → maskot), výroba reelů (`record-reel.mjs`, `make-reel.sh`, `story_vo.py`).
+
+## Fáze
+1. ✅ Prototyp: simulace + vyvážení + přehrávač v kódu (tento commit).
+2. Základní hra: claim, soupiska, denní kolo, deníky, mince a vylepšení, tabulka a noviny, web.
+3. Sledování: živý zápasový den, Matchday highlights, tréninkové centrum.
+4. Růst: divize podle kontinentů, postupy a sestupy, pohár, hlasování o taktice, kapitán.
+5. Kluby a přestupy.
+
+## Otevřené otázky
+- Název hry.
+- Jak pojmenovat AI náhradníky (teď „CZE AI“): vymyšlená jména podle země?
+- Živý zápasový den (13:00–13:30), nebo výsledky hned?
+- Kolik národů na začátku (teď 32) a kdy přidat další.

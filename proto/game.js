@@ -1,0 +1,565 @@
+// MATCHDAY prototype: every match of the day is watchable.
+// The match is simulated first (sim/match.js -> list of events); this file turns
+// that list into a full 90-minute replay on a pixel pitch drawn entirely in code.
+import { makeRng, makePlayer, playMatch, roundRobin, NATIONS, POS } from '../sim/match.js';
+import { drawText, textWidth } from './font.js';
+
+// ---------- canvas & pitch geometry ----------
+const W = 320, H = 224;
+const PX0 = 20, PY0 = 32, PW = 280, PH = 160;      // pitch rectangle in pixels
+const SX = PW / 105, SY = PH / 68;                  // metres -> pixels
+const px = (x) => PX0 + x * SX, py = (y) => PY0 + y * SY;
+const cv = document.getElementById('pitch');
+const ctx = cv.getContext('2d');
+cv.width = W; cv.height = H;
+
+// ---------- demo world: 32 real nations, some claimed by (fake) IG users ----------
+const wr = makeRng(20261210);
+const SYL = ['ka', 'ro', 'mi', 'te', 'zo', 'lu', 'an', 've', 'do', 'ri', 'sa', 'no', 'ba', 'fe', 'ku', 'li', 'jo', 'pa'];
+const TAIL = ['_fc', '.10', '_9', '', '.gol', '_7', '.ball', '99', '_kick', '23'];
+const mkHandle = () => wr.pick(SYL) + wr.pick(SYL) + (wr() < 0.5 ? wr.pick(SYL) : '') + wr.pick(TAIL);
+const codes = Object.keys(NATIONS);
+const teams = codes.map((code, i) => {
+  const n = i < 10 ? 4 + wr.int(26) : i < 20 ? 1 + wr.int(6) : 0;
+  const squad = [];
+  for (let k = 0; k < n; k++) squad.push(makePlayer(wr, mkHandle(), code, wr.weighted(POS, (p) => ({ GK: 1, DEF: 3, MID: 3, FWD: 3 }[p]))));
+  return { code, squad };
+});
+const team = (c) => teams.find((t) => t.code === c);
+const matches = roundRobin(codes)[0].map(([h, a], i) => ({ h, a, m: playMatch(team(h), team(a), makeRng(7000 + i)) }));
+
+// ---------- formation (4-4-2), team attacking towards +x ----------
+const FORM = [
+  [4, 34], [20, 12], [18, 27], [18, 41], [20, 56], [38, 10], [36, 27], [36, 41], [38, 58], [50, 26], [50, 42],
+];
+const SKIN = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'];
+const HAIR = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22', '#d8c090'];
+const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- match state ----------
+let S = null;
+
+function startMatch(idx, highlights) {
+  const { h, a, m } = matches[idx];
+  const rng = makeRng(900 + idx);
+  const actors = [];
+  for (const ti of [0, 1]) {
+    m.xi[ti].forEach((p, slot) => {
+      const hh = hash(p.handle);
+      const label = p.ai ? `${ti ? a : h} AI` : p.handle;
+      const base = FORM[slot];
+      const x = ti === 0 ? base[0] : 105 - base[0];
+      actors.push({
+        p, ti, slot, label, x, y: base[1], fx: ti === 0 ? 1 : -1,
+        skin: SKIN[hh % SKIN.length], hair: HAIR[(hh >> 3) % HAIR.length],
+        anim: 'idle', animT: 0, walk: 0, force: null, gk: slot === 0,
+      });
+    });
+  }
+  S = {
+    idx, h, a, m, rng, actors, highlights,
+    kits: [NATIONS[h].kit, NATIONS[a].kit],
+    keeperKits: [{ shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' }, { shirt: '#e07a2a', shorts: '#222', socks: '#e07a2a' }],
+    ball: { x: 52.5, y: 34, z: 0, mode: 'held', holder: null, fx: 0, fy: 0, tx: 0, ty: 0, t: 0, dur: 1, arc: 0 },
+    half: 1, score: [0, 0], minute: 0, toast: null, big: null, netShake: [0, 0], excite: 0,
+    phases: buildSchedule(m, highlights, rng), phase: null, step: null, steps: [], phaseT: 0, done: false, log: [],
+  };
+  S.ball.holder = actors.find((x) => x.ti === 0 && x.slot === 9);
+  S.ball.holder.x = 52.5; S.ball.holder.y = 34;
+  logReset();
+}
+
+const dirOf = (ti) => (ti === 0 ? 1 : -1) * (S.half === 1 ? 1 : -1);
+const goalX = (ti) => (dirOf(ti) === 1 ? 105 : 0);          // goal this team attacks
+const homeOf = (a) => {
+  const [bx, by] = FORM[a.slot];
+  return { x: dirOf(a.ti) === 1 ? bx : 105 - bx, y: by };
+};
+const byHandle = (h) => S.actors.find((a) => a.p.handle === h);
+const mates = (ti) => S.actors.filter((a) => a.ti === ti);
+const nearest = (list, x, y) => list.length === 0 ? null : list.reduce((b, a) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b));
+
+// ---------- schedule: kickoff, fillers (build-up play), events, half time, full time ----------
+function buildSchedule(m, highlights, rng) {
+  const ev = m.events.filter((e) => (highlights ? e.type === 'goal' : true));
+  const out = [];
+  let last = 0, half = 1, poss = 0;
+  const fill = (from, to) => {
+    const n = highlights ? 1 : clamp(Math.round((to - from) / 6), 1, 3);
+    for (let i = 0; i < n; i++) {
+      out.push({ kind: 'filler', team: poss, short: highlights, m0: from + ((to - from) * i) / n, m1: from + ((to - from) * (i + 1)) / n });
+      poss = rng() < 0.5 ? 0 : 1;
+    }
+  };
+  for (const e of ev) {
+    if (e.minute > 45 && half === 1) { fill(last, 45); out.push({ kind: 'ht', m0: 45, m1: 45 }); half = 2; last = 45; }
+    if (e.minute > last + 1 || !highlights) fill(last, e.minute);
+    out.push({ kind: e.type, ev: e, m0: e.minute, m1: e.minute });
+    last = e.minute;
+  }
+  if (half === 1) { fill(last, 45); out.push({ kind: 'ht', m0: 45, m1: 45 }); last = 45; }
+  fill(last, 90);
+  out.push({ kind: 'ft', m0: 90, m1: 90 });
+  return out;
+}
+
+// ---------- steps (small scripted actions) ----------
+function launch(x, y, speed, arc = 0) {
+  const b = S.ball;
+  b.fx = b.x; b.fy = b.y; b.tx = x; b.ty = y; b.t = 0;
+  b.dur = Math.hypot(x - b.x, y - b.y) / speed + 0.12; b.arc = arc; b.mode = 'fly'; b.holder = null;
+}
+const give = (a) => { S.ball.mode = 'held'; S.ball.holder = a; };
+const holderTeam = () => S.ball.holder?.ti ?? -1;
+
+const Step = {
+  wait: (t) => ({ t, update(dt) { this.t -= dt; return this.t <= 0; } }),
+  passTo: (a, speed = 26) => ({
+    start() {
+      const lead = { x: clamp(a.x + dirOf(a.ti) * 2.5, 2, 103), y: clamp(a.y + (S.rng() - 0.5) * 3, 3, 65) };
+      const d = Math.hypot(lead.x - S.ball.x, lead.y - S.ball.y);
+      if (S.ball.holder) S.ball.holder.anim = 'kick', S.ball.holder.animT = 0.25;
+      launch(lead.x, lead.y, speed, d > 22 ? 4 : 0);
+      a.force = { x: lead.x, y: lead.y, sp: 12 };
+    },
+    update() { if (S.ball.mode === 'fly') return false; give(a); a.force = null; return true; },
+  }),
+  intercept: (ti) => ({
+    start() {
+      if (holderTeam() === ti) { this.skip = true; return; }
+      const a = nearest(mates(ti).filter((q) => !q.gk), S.ball.x, S.ball.y);
+      this.a = a; a.force = { x: S.ball.x, y: S.ball.y, sp: 13 };
+    },
+    update() {
+      if (this.skip) return true;
+      const a = this.a;
+      a.force = { x: S.ball.x, y: S.ball.y, sp: 13 };
+      if (Math.hypot(a.x - S.ball.x, a.y - S.ball.y) < 1.5) { give(a); a.force = null; return true; }
+      return false;
+    },
+  }),
+  dribble: (t, tx, ty) => ({
+    start() {
+      const a = S.ball.holder; if (!a) { this.t = 0; return; }
+      this.t = t; this.a = a;
+      a.force = { x: tx ?? clamp(a.x + dirOf(a.ti) * (5 + S.rng() * 6), 3, 102), y: ty ?? clamp(a.y + (S.rng() - 0.5) * 8, 4, 64), sp: 8 };
+    },
+    update(dt) {
+      this.t -= dt;
+      const a = this.a;
+      if (!a || this.t <= 0 || Math.hypot(a.x - a.force.x, a.y - a.force.y) < 0.6) { if (a) a.force = null; return true; }
+      return false;
+    },
+  }),
+  shot: (ev) => ({
+    start() {
+      const a = S.ball.holder; const ti = a ? a.ti : ev.team;
+      const gx = goalX(ti), d = dirOf(ti);
+      const keeper = S.actors.find((q) => q.ti !== ti && q.gk);
+      const ty = 34 + ev.y * 3;
+      if (a) { a.anim = 'kick'; a.animT = 0.3; }
+      this.kind = ev.type; this.ti = ti; this.keeper = keeper;
+      if (ev.type === 'goal') {
+        launch(gx + d * 1.6, ty, 34, 1.5);
+        keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; keeper.anim = 'dive'; keeper.animT = 1.4;
+      } else if (ev.type === 'save') {
+        launch(gx - d * 1.4, ty, 30, 1);
+        keeper.force = { x: gx - d * 1.4, y: ty, sp: 14 }; keeper.anim = 'dive'; keeper.animT = 1.4;
+      } else {
+        launch(gx + d * 3, 34 + Math.sign(ev.y || 1) * (5 + Math.abs(ev.y) * 4), 32, S.rng() < 0.5 ? 6 : 1);
+      }
+    },
+    update() {
+      if (S.ball.mode === 'fly') return false;
+      this.keeper.force = null;
+      if (this.kind === 'goal') {
+        S.score[this.ti]++; S.netShake[dirOf(this.ti) === 1 ? 1 : 0] = 1.2; S.excite = 3;
+      }
+      if (this.kind === 'save') {
+        // parried out
+        launch(clamp(S.ball.x - dirOf(this.ti) * 14, 2, 103), clamp(34 + (S.rng() - 0.5) * 36, 3, 65), 16, 2);
+      }
+      return true;
+    },
+  }),
+  settle: () => ({ update() { return S.ball.mode !== 'fly'; } }),
+  goalKick: (ti) => ({ // keeper of team ti restarts
+    start() {
+      const k = S.actors.find((q) => q.ti === ti && q.gk);
+      const gx = dirOf(ti) === 1 ? 0 : 105;
+      this.k = k; k.force = { x: gx + dirOf(ti) * 5, y: 34, sp: 6 };
+      launch(gx + dirOf(ti) * 5, 34, 12, 0);
+    },
+    update() { if (S.ball.mode === 'fly') return false; give(this.k); this.k.force = null; return true; },
+  }),
+  celebrate: (h) => ({
+    start() {
+      const a = byHandle(h); this.a = a; this.t = 3.4;
+      const d = dirOf(a.ti);
+      const cy = a.y < 34 ? 3 : 65;
+      a.force = { x: d === 1 ? 101 : 4, y: cy, sp: 9 };
+      for (const q of mates(a.ti)) if (q !== a && !q.gk && Math.hypot(q.x - a.x, q.y - a.y) < 30) q.force = { follow: a, sp: 8.5 };
+    },
+    update(dt) {
+      this.t -= dt;
+      const a = this.a;
+      if (Math.hypot(a.x - a.force.x, a.y - a.force.y) < 1) { a.anim = 'cheer'; a.animT = 0.3; }
+      if (this.t <= 0) { for (const q of S.actors) q.force = null; return true; }
+      return false;
+    },
+  }),
+  reset: (kickTeam) => ({ // everyone walks back, ball returns to the centre spot
+    start() {
+      this.t = 2.6; S.resetting = true;
+      launch(52.5, 34, 22, 6);
+      const f = mates(kickTeam).find((q) => q.slot === 9);
+      this.f = f; f.force = { x: 52.5 - dirOf(kickTeam) * 0.8, y: 34, sp: 11 };
+    },
+    update(dt) {
+      this.t -= dt;
+      if (this.t > 0 || S.ball.mode === 'fly') return false;
+      S.resetting = false; this.f.force = null; give(this.f); return true;
+    },
+  }),
+  foul: (h) => ({
+    start() {
+      const a = byHandle(h); this.a = a; this.t = 2.2;
+      const victims = S.actors.filter((q) => q.ti !== a.ti && !q.gk);
+      this.v = S.ball.holder && S.ball.holder.ti !== a.ti ? S.ball.holder : nearest(victims, a.x, a.y);
+      a.force = { follow: this.v, sp: 13 }; this.hit = false;
+    },
+    update(dt) {
+      this.t -= dt;
+      if (!this.hit && Math.hypot(this.a.x - this.v.x, this.a.y - this.v.y) < 1.6) {
+        this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
+        toast(`YELLOW CARD - ${this.a.label}`, '#f2d22e', 2.2);
+      }
+      if (this.t <= 0) { this.a.force = null; return true; }
+      return false;
+    },
+  }),
+  injury: (ev) => ({
+    start() {
+      const a = byHandle(ev.player); this.a = a; this.t = 2.4;
+      a.anim = 'fall'; a.animT = 2.4;
+      toast(`INJURY - ${a.label} (OUT ${ev.days} DAYS)`, '#ff8a6a', 2.6);
+    },
+    update(dt) { this.t -= dt; return this.t <= 0; },
+  }),
+  call: (fn) => ({ start() { fn(); }, update() { return true; } }),
+};
+
+function toast(text, color = '#fff', t = 2) { S.toast = { text, color, t }; }
+function bigText(lines, t = 2.6) { S.big = { lines, t }; }
+
+function phaseSteps(ph) {
+  const st = [];
+  if (ph.kind === 'filler') {
+    st.push(Step.intercept(ph.team));
+    const n = ph.short ? 1 : 2 + S.rng.int(2);
+    for (let i = 0; i < n; i++) {
+      st.push(Step.call(() => {}));
+      st.push({ start() {
+        const ti = holderTeam() < 0 ? ph.team : holderTeam();
+        const opts = mates(ti).filter((q) => !q.gk && q !== S.ball.holder);
+        const fwd = opts.filter((q) => dirOf(ti) * (q.x - S.ball.x) > -6);
+        const to = S.rng.pick(fwd.length ? fwd : opts);
+        this.s = Step.passTo(to, 22); this.s.start();
+      }, update(dt) { return this.s.update(dt); } });
+      st.push(Step.dribble(0.6 + S.rng() * 0.6));
+    }
+    return st;
+  }
+  if (ph.kind === 'goal' || ph.kind === 'save' || ph.kind === 'miss') {
+    const e = ph.ev;
+    const chain = e.chain.map(byHandle).filter(Boolean);
+    const shooter = byHandle(e.player);
+    st.push(Step.intercept(e.team));
+    for (const a of chain) st.push({ start() { if (S.ball.holder === a) { this.ok = true; return; } this.s = Step.passTo(a); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } }, Step.dribble(0.5));
+    st.push({ start() { if (S.ball.holder === shooter) { this.ok = true; return; } this.s = Step.passTo(shooter, 28); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
+    const d = dirOf(e.team), gx = goalX(e.team);
+    st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
+    st.push(Step.shot(e));
+    if (e.type === 'goal') {
+      st.push(Step.call(() => {
+        bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']);
+        addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`);
+      }));
+      st.push(Step.celebrate(e.player));
+      st.push(Step.reset(e.team ? 0 : 1));
+    } else {
+      st.push(Step.settle());
+      st.push(Step.call(() => {
+        toast(e.type === 'save' ? `SAVE - ${byHandle(e.keeper)?.label}` : `WIDE - ${byHandle(e.player).label}`, '#cfe8ff', 1.6);
+        addLog(`${e.minute}' ${e.type === 'save' ? 'save by ' + byHandle(e.keeper)?.label : 'chance for ' + byHandle(e.player).label}`);
+      }));
+      st.push(Step.wait(0.4));
+      if (e.type === 'miss') st.push(Step.goalKick(e.team ? 0 : 1));
+    }
+    return st;
+  }
+  if (ph.kind === 'yellow') { addLog(`${ph.ev.minute}' yellow card ${byHandle(ph.ev.player).label}`); return [Step.foul(ph.ev.player), Step.wait(0.3)]; }
+  if (ph.kind === 'injury') { addLog(`${ph.ev.minute}' injury ${byHandle(ph.ev.player).label}`); return [Step.injury(ph.ev)]; }
+  if (ph.kind === 'ht') {
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`]); addLog(`half time ${S.score[0]}-${S.score[1]}`); }),
+      Step.wait(1.2), Step.call(() => { S.half = 2; }), Step.reset(1)];
+  }
+  if (ph.kind === 'ft') {
+    return [Step.call(() => {
+      bigText(['FULL TIME', `${S.h} ${S.score[0]} - ${S.score[1]} ${S.a}`], 99);
+      addLog(`full time ${S.score[0]}-${S.score[1]}` + (S.m.motm ? `, player of the match ${byHandle(S.m.motm)?.label || S.m.motm}` : ''));
+      S.excite = 2; S.done = true; renderList();
+    }), Step.wait(99)];
+  }
+  return [];
+}
+
+// ---------- simulation tick ----------
+function update(dt) {
+  if (!S) return;
+  // director
+  if (!S.step) {
+    if (!S.steps.length) {
+      S.phase = S.phases.shift();
+      if (!S.phase) return;
+      S.steps = phaseSteps(S.phase); S.phaseT = 0; S.phaseLen = Math.max(1, S.steps.length * 1.1);
+    }
+    S.step = S.steps.shift();
+    S.step.start?.();
+  }
+  if (S.step && S.step.update(dt)) S.step = null;
+  S.phaseT += dt;
+  const ph = S.phase;
+  if (ph) S.minute = Math.max(S.minute, Math.floor(ph.m0 + (ph.m1 - ph.m0) * Math.min(1, S.phaseT / S.phaseLen)));
+
+  // ball
+  const b = S.ball;
+  if (b.mode === 'fly') {
+    b.t += dt; const p = Math.min(1, b.t / b.dur);
+    b.x = b.fx + (b.tx - b.fx) * p; b.y = b.fy + (b.ty - b.fy) * p; b.z = b.arc * 4 * p * (1 - p);
+    if (p >= 1) { b.mode = 'loose'; b.z = 0; }
+  } else if (b.mode === 'held' && b.holder) {
+    b.x = b.holder.x + b.holder.fx * 0.9; b.y = b.holder.y + 0.4; b.z = 0;
+  }
+
+  // players
+  const pressers = [0, 1].map((ti) => (holderTeam() === ti || S.resetting ? null : nearest(mates(ti).filter((q) => !q.gk && !q.force), b.x, b.y)));
+  for (const a of S.actors) {
+    let tx, ty, sp = 7;
+    const home = homeOf(a);
+    if (a.force) {
+      if (a.force.follow) { tx = a.force.follow.x - Math.sign(a.x - a.force.follow.x || 1) * 1.6; ty = a.force.follow.y + ((a.slot % 3) - 1) * 1.5; }
+      else { tx = a.force.x; ty = a.force.y; }
+      sp = a.force.sp || 8;
+    } else if (S.ball.holder === a) { tx = a.x; ty = a.y; }
+    else if (S.resetting) { tx = home.x; ty = home.y; sp = 9; }
+    else if (a.gk) {
+      const own = dirOf(a.ti) === 1 ? 0 : 105;
+      tx = own + dirOf(a.ti) * (2 + Math.abs(b.x - own) * 0.06); ty = clamp(34 + (b.y - 34) * 0.25, 30, 38);
+    } else if (pressers[a.ti] === a) {
+      tx = b.x - dirOf(a.ti) * 1.5; ty = b.y; sp = 8;
+    } else {
+      tx = home.x + (b.x - 52.5) * 0.55 + Math.sin((S.minute + a.slot) * 0.7) * 1.2;
+      ty = home.y + (b.y - 34) * 0.3;
+    }
+    tx = clamp(tx, -3, 108); ty = clamp(ty, 1, 67);
+    if (a.anim === 'fall' || (a.anim === 'dive' && a.animT > 0 && !a.force)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; continue; }
+    const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    const stepLen = Math.min(d, sp * dt);
+    if (d > 0.25) {
+      a.x += (dx / d) * stepLen; a.y += (dy / d) * stepLen;
+      if (Math.abs(dx) > 0.2) a.fx = Math.sign(dx);
+      a.walk += stepLen * 1.4;
+      if (a.anim === 'idle' || a.anim === 'run') a.anim = 'run';
+    } else if (a.anim === 'run') a.anim = 'idle';
+    if (a.anim === 'idle') a.fx = Math.sign(b.x - a.x) || a.fx;      // idle players watch the ball
+    if (['kick', 'cheer', 'dive'].includes(a.anim)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; }
+  }
+
+  if (S.toast) { S.toast.t -= dt; if (S.toast.t <= 0) S.toast = null; }
+  if (S.big) { S.big.t -= dt; if (S.big.t <= 0) S.big = null; }
+  S.netShake = S.netShake.map((v) => Math.max(0, v - dt));
+  S.excite = Math.max(0, S.excite - dt);
+}
+
+// ---------- drawing ----------
+const crowd = [];
+{
+  const r = makeRng(42);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < W; x += 2) for (let row = 0; row < 6; row++) crowd.push({ x, y: y ? H - 26 + row * 4 : 2 + row * 4, c: r.int(6), ph: r() * 6 });
+}
+
+function drawStands(t) {
+  ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, W, 26); ctx.fillRect(0, H - 26, W, 26);
+  const cols = [S.kits[0].shirt, S.kits[1].shirt, S.kits[0].shorts, '#6a6a78', '#d9b08c', '#3a3a48'];
+  for (const c of crowd) {
+    const jump = S.excite > 0 && Math.sin(t * 14 + c.ph) > 0.3 ? -1 : 0;
+    const wob = Math.sin(t * 2 + c.ph) > 0.92 ? -1 : 0;
+    ctx.fillStyle = cols[c.c]; ctx.fillRect(c.x, c.y + jump + wob, 2, 2);
+    ctx.fillStyle = '#d9b08c'; ctx.fillRect(c.x, c.y - 1 + jump + wob, 1, 1);
+  }
+  // advertising boards
+  ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, 24, W, 7); ctx.fillRect(0, H - 31, W, 7);
+  const msg = 'MATCHDAY LEAGUE   CLAIM YOUR PLAYER   MATCHDAY LEAGUE   CLAIM YOUR PLAYER   ';
+  drawText(ctx, msg, 8 - ((t * 10) % 120), 25, '#9fd0ff', 1);
+  drawText(ctx, 'PLAY FREE ON INSTAGRAM   ' .repeat(4), -((t * 8) % 100), H - 30, '#f2d22e', 1);
+}
+
+function drawPitch() {
+  // grass with mowing stripes and a light dither
+  ctx.fillStyle = '#2f7a2f'; ctx.fillRect(0, 30, W, H - 60);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = i % 2 ? '#357f33' : '#3d8c39';
+    ctx.fillRect(PX0 - 8 + i * 21.2, PY0 - 2, 21.2, PH + 4);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  for (let y = PY0 - 2; y < PY0 + PH + 2; y += 2) for (let x = PX0 - 8 + ((y >> 1) % 2); x < PX0 + PW + 8; x += 6) ctx.fillRect(x, y, 1, 1);
+  const L = '#e6efe0';
+  ctx.fillStyle = L;
+  const hl = (x0, x1, y) => ctx.fillRect(Math.round(px(x0)), Math.round(py(y)), Math.round(px(x1) - px(x0)) + 1, 1);
+  const vl = (x, y0, y1) => ctx.fillRect(Math.round(px(x)), Math.round(py(y0)), 1, Math.round(py(y1) - py(y0)) + 1);
+  hl(0, 105, 0); hl(0, 105, 68); vl(0, 0, 68); vl(105, 0, 68); vl(52.5, 0, 68);
+  for (const [x0, x1] of [[0, 16.5], [88.5, 105]]) { hl(x0, x1, 13.84); hl(x0, x1, 54.16); vl(x0 === 0 ? x1 : x0, 13.84, 54.16); }
+  for (const [x0, x1] of [[0, 5.5], [99.5, 105]]) { hl(x0, x1, 24.84); hl(x0, x1, 43.16); vl(x0 === 0 ? x1 : x0, 24.84, 43.16); }
+  for (let a = 0; a < 64; a++) {
+    const ang = (a / 64) * Math.PI * 2;
+    ctx.fillRect(Math.round(px(52.5 + Math.cos(ang) * 9.15)), Math.round(py(34 + Math.sin(ang) * 9.15)), 1, 1);
+  }
+  for (const x of [11, 94, 52.5]) ctx.fillRect(Math.round(px(x)), Math.round(py(34)), 1, 1);
+  // goals with nets
+  for (const side of [0, 1]) {
+    const gx = side ? px(105) : px(0) - 6;
+    const y0 = Math.round(py(30.34)), y1 = Math.round(py(37.66));
+    const shake = S.netShake[side] > 0 ? Math.round(Math.sin(S.netShake[side] * 40)) : 0;
+    ctx.fillStyle = 'rgba(230,240,230,0.55)';
+    for (let y = y0; y <= y1; y += 2) ctx.fillRect(Math.round(gx) + (side ? 0 : 0) + shake * (side ? 1 : -1), y, 6, 1);
+    for (let x = 0; x <= 6; x += 2) ctx.fillRect(Math.round(gx) + x + shake * (side ? 1 : -1), y0, 1, y1 - y0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(px(side ? 105 : 0)) - (side ? 0 : 0), y0 - 1, side ? 7 : -7, 1);
+    ctx.fillRect(Math.round(px(side ? 105 : 0)) - (side ? 0 : 0), y1 + 1, side ? 7 : -7, 1);
+    ctx.fillRect(Math.round(px(side ? 105 : 0)), y0 - 1, 1, y1 - y0 + 3);
+  }
+}
+
+function drawPlayer(a) {
+  const x = Math.round(px(a.x)), y = Math.round(py(a.y));
+  const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
+  const P = (dx, dy, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x + dx * a.fx - (a.fx < 0 ? w - 1 : 0), y + dy, w, h); };
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1);
+  if (a.anim === 'fall' || a.anim === 'dive') { // lying / diving body (horizontal)
+    const lift = a.anim === 'dive' && a.animT > 0.9 ? -3 : 0;
+    P(-5, -3 + lift, a.hair, 1, 2); P(-4, -3 + lift, a.skin, 2, 2); P(-2, -4 + lift, kit.shirt, 4, 3);
+    P(2, -4 + lift, kit.shorts, 2, 3); P(4, -3 + lift, kit.socks, 3, 1); P(4, -2 + lift, kit.socks, 3, 1);
+    if (a.anim === 'dive') P(-7, -4 + lift, a.skin, 2, 1);
+    return;
+  }
+  const f = a.anim === 'run' ? Math.floor(a.walk) % 4 : 0;
+  const bob = a.anim === 'run' && f % 2 ? -1 : 0;
+  const yy = (d) => d + bob;
+  // legs (4-frame run)
+  const legs = [[[-2, 0], [1, 0]], [[-3, 0], [2, -1]], [[-2, 0], [1, 0]], [[-1, -1], [0, 0]]][f];
+  for (const [lx, ly] of legs) { P(lx, -3 + ly, kit.socks, 1, 2); P(lx, -1 + ly, '#1a1a1a'); }
+  if (a.anim === 'kick') P(2, -2, kit.socks, 2, 1);
+  // shorts, shirt, arms, head
+  P(-2, yy(-5), kit.shorts, 4, 2);
+  P(-2, yy(-9), kit.shirt, 4, 4);
+  if (a.anim === 'cheer') { P(-3, yy(-12), a.skin, 1, 3); P(2, yy(-12), a.skin, 1, 3); }
+  else { P(-3, yy(-8), kit.shirt, 1, 1); P(2, yy(-8), kit.shirt, 1, 1); P(-3, yy(-7), a.skin); P(2, yy(-7), a.skin); }
+  P(-1, yy(-12), a.skin, 3, 3); P(-1, yy(-13), a.hair, 3, 1); P(-2, yy(-12), a.hair, 1, 1);
+  P(1, yy(-11), '#2a1a12');
+}
+
+function drawBall() {
+  const b = S.ball; const x = Math.round(px(b.x)), y = Math.round(py(b.y));
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - 1, y + 1, 3, 1);
+  const z = Math.round(b.z * 2.2);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 2 - z, 3, 2); ctx.fillRect(x, y - 3 - z, 1, 1);
+  ctx.fillStyle = '#222'; ctx.fillRect(x + ((Math.floor(b.x * 3) % 2) ? 0 : -1), y - 2 - z, 1, 1);
+}
+
+function label(a, color = '#fff') {
+  const s = a.label.slice(0, 14);
+  const x = Math.round(px(a.x) - textWidth(s) / 2), y = Math.round(py(a.y) - 21);
+  drawText(ctx, s, x, y, color, 1, '#10141a');
+}
+
+function drawHud() {
+  // scoreboard
+  ctx.fillStyle = '#10141a'; ctx.fillRect(4, 4, 104, 13);
+  ctx.fillStyle = S.kits[0].shirt; ctx.fillRect(6, 6, 3, 9);
+  ctx.fillStyle = S.kits[1].shirt; ctx.fillRect(65, 6, 3, 9);
+  drawText(ctx, `${S.h} ${S.score[0]}-${S.score[1]}`, 11, 8, '#fff');
+  drawText(ctx, S.a, 70, 8, '#fff');
+  drawText(ctx, `${String(Math.min(90, S.minute)).padStart(2, '0')}'`, 88, 8, '#f2d22e');
+  if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
+  if (S.toast) {
+    const w = textWidth(S.toast.text) + 8;
+    ctx.fillStyle = 'rgba(16,20,26,0.85)'; ctx.fillRect((W - w) / 2, H - 46, w, 11);
+    drawText(ctx, S.toast.text, (W - w) / 2 + 4, H - 43, S.toast.color);
+  }
+  if (S.big) {
+    const [t1, ...rest] = S.big.lines;
+    const r = rest.filter(Boolean);
+    ctx.fillStyle = 'rgba(16,20,26,0.45)'; ctx.fillRect(0, 33, W, 27 + r.length * 8);
+    drawText(ctx, t1, (W - textWidth(t1, 3)) / 2, 36, '#f2d22e', 3, '#3a2a00');
+    r.forEach((s, i) => drawText(ctx, s, (W - textWidth(s)) / 2, 54 + i * 8, '#fff', 1, '#10141a'));
+  }
+}
+
+function draw(t) {
+  ctx.imageSmoothingEnabled = false;
+  drawStands(t);
+  drawPitch();
+  const list = [...S.actors].sort((p, q) => p.y - q.y);
+  for (const a of list) drawPlayer(a);
+  drawBall();
+  const h = S.ball.holder;
+  if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
+  drawHud();
+}
+
+// ---------- UI ----------
+let speed = 1, hide = true, last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  acc += dt * speed;
+  while (acc > 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  if (S) draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+
+const logEl = document.getElementById('log');
+function logReset() { S.log = []; logEl.innerHTML = ''; }
+function addLog(s) { S.log.push(s); const li = document.createElement('li'); li.textContent = s; logEl.prepend(li); }
+
+function renderList() {
+  const el = document.getElementById('matches');
+  el.innerHTML = '';
+  matches.forEach((mm, i) => {
+    const done = S && S.idx === i && S.done;
+    const sc = hide && !done ? '? - ?' : `${mm.m.score[0]} - ${mm.m.score[1]}`;
+    const real = (c) => (team(c).squad.length ? `${team(c).squad.length}` : 'AI');
+    const b = document.createElement('button');
+    b.className = S && S.idx === i ? 'on' : '';
+    b.innerHTML = `<span class="kit" style="background:${NATIONS[mm.h].kit.shirt}"></span>${NATIONS[mm.h].name} <small>(${real(mm.h)})</small>
+      <b>${sc}</b> <small>(${real(mm.a)})</small> ${NATIONS[mm.a].name}<span class="kit" style="background:${NATIONS[mm.a].kit.shirt}"></span>`;
+    b.onclick = () => { startMatch(i, document.getElementById('hl').checked); renderList(); };
+    el.appendChild(b);
+  });
+}
+
+document.getElementById('speed').onchange = (e) => { speed = +e.target.value; };
+document.getElementById('spoil').onchange = (e) => { hide = !e.target.checked; renderList(); };
+document.getElementById('hl').onchange = (e) => { if (S) { startMatch(S.idx, e.target.checked); renderList(); } };
+
+const q = new URLSearchParams(location.search);
+startMatch(+(q.get('m') || 0), q.get('hl') === '1');
+if (q.get('hl') === '1') document.getElementById('hl').checked = true;
+if (q.get('speed')) speed = +q.get('speed');
+renderList();
+requestAnimationFrame(frame);
+
+// test hook for screenshots: advance the simulation without waiting
+window.__advance = (sec) => { for (let i = 0; i < sec * 60; i++) update(1 / 60); draw(performance.now() / 1000); };
+window.__state = () => S;

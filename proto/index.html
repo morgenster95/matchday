@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATCHDAY prototype</title>
+<style>
+  body { margin: 0; background: #0b0e13; color: #dfe6ee; font: 14px/1.4 system-ui, sans-serif; }
+  .wrap { display: flex; gap: 16px; padding: 12px; flex-wrap: wrap; }
+  canvas { width: 960px; max-width: 100%; image-rendering: pixelated; border: 2px solid #222a35; background: #000; }
+  aside { flex: 1; min-width: 300px; max-width: 460px; }
+  h1 { font-size: 16px; margin: 0 0 6px; letter-spacing: 1px; }
+  .ctl { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  #matches { display: grid; gap: 3px; max-height: 420px; overflow: auto; }
+  #matches button { text-align: left; background: #151b24; color: #dfe6ee; border: 1px solid #222a35; padding: 4px 6px; cursor: pointer; font-size: 13px; }
+  #matches button.on { border-color: #f2d22e; }
+  #matches b { color: #f2d22e; margin: 0 6px; }
+  .kit { display: inline-block; width: 8px; height: 10px; margin: 0 5px; vertical-align: -1px; }
+  small { color: #8a96a6; }
+  #log { list-style: none; padding: 0; margin: 8px 0 0; max-height: 200px; overflow: auto; font-size: 13px; color: #b9c4d0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="pitch"></canvas>
+  <aside>
+    <h1>MATCHDAY 1 - MATCHDAY LEAGUE</h1>
+    <div class="ctl">
+      <label>speed <select id="speed"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+      <label><input type="checkbox" id="hl"> goals only (highlights)</label>
+      <label><input type="checkbox" id="spoil"> show results</label>
+    </div>
+    <div id="matches"></div>
+    <small>(n) = real players claimed for that nation, AI = nobody yet</small>
+    <ul id="log"></ul>
+  </aside>
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
