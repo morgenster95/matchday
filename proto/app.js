@@ -5,6 +5,7 @@ import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
 import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
+import { cardHtml, paintCards, rating, TIERS } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
 
 const $ = (s) => document.querySelector(s);
@@ -64,7 +65,6 @@ function matchRow(slot) {
 function matchesView() {
   const live = [], next = [], ft = [];
   slots.forEach((i, slot) => ({ live, next, ft })[statusOf(slot)].push(slot));
-  if (onScreen === null) show(live[0] ?? next[0] ?? 0);
   let h = '';
   if (!localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from 13:00 UTC. Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
@@ -187,10 +187,11 @@ let pending = [];
 function meView() {
   const p = ME, main = MAIN[p.pos];
   const stats = p.pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
-  let h = `<div class="card pcard"><canvas id="av"></canvas><div>
-      <h3>${p.handle}</h3><div class="dim">${kit(p.nation)} ${nm(p.nation)} · ${p.pos}${p.injured ? ' · <span class="ai">INJURED ' + p.injured + ' d</span>' : ''}</div>
-      <div class="badges" style="margin:6px 0">${p.perk === 'armband' ? '<span>© Captain armband</span>' : ''}${p.perk === 'boots' ? '<span>Golden boots</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
-      <div class="coins">${p.coins} <small class="dim">coins</small></div></div></div>`;
+  let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
+      <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.perk === 'boots' ? '<span>Golden boots</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
+      ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
+      <div class="coins">${p.coins} <small class="dim">coins</small></div>
+      <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
   h += `<h2>Train · spend coins</h2><div class="card">`;
   for (const s of stats) {
     const cost = upgradeCost(p.stats[s]);
@@ -210,7 +211,7 @@ function meView() {
   h += `<h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day}</b>${e.text}</p>`;
   view.innerHTML = h + '</div>';
-  avatar($('#av'), p);
+  paintCards(view, () => p, lookOf);
   view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, it.id.startsWith('boot') ? 'kick' : 'idle', 1, 24, 34); });
   view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.id === b.dataset.buy), hat = it.id.startsWith('hat');
@@ -225,6 +226,48 @@ function meView() {
     if (p.coins < c) return;
     p.coins -= c; p.stats[s]++; pending.push(`${STATN[s]} +1`); meView();
   });
+}
+
+// ---------- leagues: everyone starts in the national cup, activity unlocks club leagues ----------
+const CLUBS = ['Harbour Rovers', 'Northgate FC', 'Red Mill United', 'Ironbridge Athletic', 'Kestrel Town', 'Saltmarsh City', 'Old Quarry FC', 'Lantern Albion',
+  'Copperfield Wanderers', 'Riverside Sporting', 'Pinecrest FC', 'Blackwater Town'];
+const PYR = [
+  { k: 'elite', clubs: 8, need: 'Top 2 of League One' },
+  { k: 'one', clubs: 16, need: 'Top 4 of League Two' },
+  { k: 'two', clubs: 32, need: 'Unlock: 7 trainings, rating 55, 5 matches' },
+  { k: 'cup', clubs: teams.length, need: 'Everyone starts here. Claim a player.' },
+];
+const TASKS = [
+  ['Comment TRAIN under the training post', '+15', 'daily'],
+  ['Open your player on the web', '+5', 'daily'],
+  ['Vote in the story poll', '+5', 'daily'],
+  ['A friend claims a player with your link', '+50', 'both of you'],
+];
+// example cards for the higher tiers: demo players with boosted stats (what you become)
+function sample(p, add) { const s = {}; for (const k in p.stats) s[k] = Math.min(99, p.stats[k] + (k === 'gk' && p.pos !== 'GK' ? 0 : add)); return { ...p, stats: s }; }
+function leaguesView() {
+  const p = ME;
+  const steps = [['Train 7 days', 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];
+  const done = steps.reduce((a, [, v, m]) => a + Math.min(1, v / m), 0) / steps.length;
+  let h = `<h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
+  for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
+  h += `<p class="muted">${Math.round(done * 100)}% done. Then a League Two club picks you up.</p></div></div>`;
+  h += `<h3>Earn coins today</h3><div class="tasks">`;
+  for (const [t, c, w] of TASKS) h += `<div class="task"><span>${t}<small>${w}</small></span><b>${c}</b></div>`;
+  h += `</div><button class="kbtn" id="invite" style="width:100%;margin-top:6px">Copy my invite link</button>`;
+  h += `<h3>The pyramid · Season 1 ends in 3 days</h3><div class="pyr">`;
+  for (const L of PYR) h += `<div class="lv ${TIERS[L.k].cls}"><b>${TIERS[L.k].name}</b><span>${L.clubs} ${L.k === 'cup' ? 'nations' : 'clubs'}</span><small>${L.need}</small></div>`;
+  h += `</div><p class="muted small">Promotion and relegation every season. Inactive players drop back to the National Cup.</p>`;
+  const stars = [...allPlayers].sort((a, b) => b.goals - a.goals);
+  const ex = [[stars[0], 'elite', 30, CLUBS[0]], [stars[1], 'one', 20, CLUBS[1]], [stars[2], 'two', 9, CLUBS[2]], [stars[3], 'cup', 0, '']];
+  const shown = ex.map(([q, t, add, club]) => [sample(q, add), t, club]);
+  h += `<h3>Cards by league</h3><div class="gallery">${shown.map(([q, t, club]) => cardHtml(q, { tier: t, club })).join('')}</div>`;
+  h += `<h3>League Two · top clubs</h3><div class="card"><table class="tbl">`;
+  CLUBS.slice(2, 8).forEach((c, i) => h += `<tr><td>${i + 1}</td><td>${c}</td><td class="muted">${11 + (i * 7) % 9} players</td><td><b>${18 - i * 2}</b></td></tr>`);
+  view.innerHTML = h + '</table></div>';
+  const map = new Map(shown.map(([q]) => [q.handle, q])); map.set(p.handle, p);
+  paintCards(view, (hd) => map.get(hd), lookOf);
+  $('#invite').onclick = (e) => { e.target.textContent = 'Copied: matchday.app/r/' + p.handle; };
 }
 
 function claim(code = '') {
@@ -247,11 +290,12 @@ function route() {
   const [tab, arg] = (location.hash.slice(1) || 'matches').split('/');
   curTab = tab;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), me: meView }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
   view.scrollTop = 0;
   document.body.classList.toggle('sheet', tab !== 'matches');
 }
 addEventListener('hashchange', route);
+{ const st = slots.map((i, slot) => statusOf(slot)); const l = st.indexOf('live'); show(l >= 0 ? l : Math.max(0, st.indexOf('next'))); }
 $('#find').onkeydown = (e) => {
   if (e.key !== 'Enter') return;
   const p = allPlayers.find((x) => x.handle.toLowerCase().includes(e.target.value.toLowerCase().replace('@', '')));
