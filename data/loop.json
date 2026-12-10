@@ -1,5 +1,5 @@
 {
-  "enabled": true,
-  "reply": true,
-  "note": "The bot loop runs only with enabled: true (workflow loop). reply: true = the bot answers comments on Instagram. Switch on only with the user's OK."
+  "enabled": false,
+  "reply": false,
+  "note": "Launch postponed (user 10. 12.): Google claim with code + shop first."
 }
