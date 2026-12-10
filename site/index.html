@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXKICKER · Pixel football on Instagram</title>
+<meta name="description" content="Claim a pixel footballer for your nation. One match a day, live. Train, earn coins, climb the leagues. Coming soon.">
+<meta property="og:title" content="PIXKICKER">
+<meta property="og:description" content="Pixel football played on Instagram. Coming soon.">
+<meta property="og:image" content="https://pixkicker.app/brand/pixkicker_avatar_A.jpg">
+<link rel="icon" href="/brand/pixkicker_avatar_A.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #e6eadf; --muted: #95a39a; --gold: #f2b53f; --red: #b8432f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 22px/1.25 'VT323', monospace; text-align: center;
+    background: radial-gradient(ellipse at 50% 0%, #2a3a2e 0%, #121a15 45%, #0b0f0d 100%); display: flex; flex-direction: column; align-items: center; padding: 28px 14px 40px; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo img { width: 64px; height: 64px; border-radius: 50%; image-rendering: pixelated; }
+  h1 { font: 400 44px 'Silkscreen', monospace; letter-spacing: .12em; margin: 0; color: var(--ink); }
+  .tag { color: var(--gold); font: 13px 'Silkscreen', monospace; letter-spacing: .08em; margin: 10px 0 22px; }
+  .tv { width: min(920px, 100%); background: linear-gradient(#2b2f33, #16191c); padding: 12px 12px 0; border-radius: 14px; border: 2px solid #000;
+    box-shadow: 0 18px 40px rgba(0,0,0,.6), inset 0 2px 0 #474d53; }
+  .glass { background: #000; padding: 4px; border-radius: 6px; }
+  iframe { display: block; width: 100%; aspect-ratio: 320 / 224; border: 0; image-rendering: pixelated; }
+  .foot { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 6px; font: 10px 'Silkscreen', monospace; color: #9aa3ab; letter-spacing: .2em; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #ff4a32; box-shadow: 0 0 8px #ff4a32; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(920px, 100%); margin: 26px 0; }
+  .step { background: #11171b; border: 2px solid #0a0d0f; padding: 14px 12px; }
+  .step b { display: block; font: 12px 'Silkscreen', monospace; color: var(--gold); margin-bottom: 6px; }
+  .btn { display: inline-block; background: var(--red); color: #fff3e0; text-decoration: none; font: 13px 'Silkscreen', monospace; letter-spacing: .08em;
+    padding: 14px 22px; border: 2px solid #000; box-shadow: inset 0 -3px 0 #6e2418, inset 0 2px 0 #d0614c; }
+  .soon { color: var(--muted); margin-top: 14px; }
+  @media (max-width: 640px) { h1 { font-size: 30px; } .steps { grid-template-columns: 1fr; } .logo img { width: 48px; height: 48px; } }
+</style>
+</head>
+<body>
+  <div class="logo"><img src="/brand/pixkicker_avatar_A.jpg" alt=""><h1>PIXKICKER</h1></div>
+  <div class="tag">PIXEL FOOTBALL PLAYED ON INSTAGRAM</div>
+  <div class="tv"><div class="glass"><iframe id="tv" title="Demo match"></iframe></div><div class="foot"><span>DEMO MATCH · AI V AI</span><span class="led"></span></div></div>
+  <div class="steps">
+    <div class="step"><b>1. PICK YOUR NATION</b>Comment your country under any of our posts. You get your own footballer.</div>
+    <div class="step"><b>2. PLAY EVERY DAY</b>Your nation plays one match a day, live. Goals, tricks, injuries, a diary.</div>
+    <div class="step"><b>3. CLIMB THE LEAGUES</b>Train, earn coins, buy boots and hats. Get promoted to the Elite League.</div>
+  </div>
+  <a class="btn" href="https://www.instagram.com/pixkicker">FOLLOW @PIXKICKER</a>
+  <p class="soon">Kick-off soon. Free to play.</p>
+<script>
+  // a different demo match every visit, played from the start in a loop
+  document.getElementById('tv').src = '/proto/index.html#embed=1&anon=1&style=cute20&m=' + Math.floor(Math.random() * 16);
+</script>
+</body>
+</html>

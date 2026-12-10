@@ -14,6 +14,7 @@ import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from
 // ?sprite=p1|p2: test players generated in PixelLab (frames recoloured to each nation's kit)
 // params come from ?query or, inside an artifact frame, from #hash
 const QS = location.search || (location.hash.includes('=') ? '?' + location.hash.slice(1) : '');
+const ANON = new URLSearchParams(QS).has('anon');
 const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
 const CUTE = /cute20/.test(location.search + location.hash);          // code-drawn style F (CUTE 20) from proto/styles.html
 const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(QS).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
@@ -56,7 +57,7 @@ function startMatch(idx, highlights, liveStart = null) {
   for (const ti of [0, 1]) {
     m.xi[ti].forEach((p, slot) => {
       const hh = hash(p.handle);
-      const label = p.ai ? `${ti ? a : h} AI` : p.handle;
+      const label = p.ai || ANON ? `${ti ? a : h} ${slot + 1}` : p.handle;   // anon=1: public demo, no made-up handles
       const base = FORM[slot];
       const x = ti === 0 ? base[0] : 105 - base[0];
       actors.push({

@@ -1,0 +1,7 @@
+rules_version = '2';
+// Locked until the game launches: only the loop (service account) reads and writes.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /{document=**} { allow read, write: if false; }
+  }
+}
