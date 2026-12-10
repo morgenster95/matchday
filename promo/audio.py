@@ -72,14 +72,14 @@ def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 if V == '1':
     whistle(0.05, 0.35)
-    thump(3.9); crowd(4.0, 3.2, 0.55)          # bicycle kick contact, roar through GOAL text
+    thump(5.3); crowd(5.6, 3.2, 0.55)          # bicycle kick contact (frame ~159), roar through BICYCLE KICK text (6.1)
     crowd(7.2, 2.6, 0.35)                       # backflip
     chime(12.6)                                 # card turns gold
     for i in range(32): blip(15 + i / 24, 72 + (i % 8) * 2)
     whistle(19.2, 0.6)
 else:
     whistle(0.05, 0.35)
-    for g in (1.7, 4.2, 6.6): thump(g - 0.3); crowd(g, 1.6, 0.5)
+    for g in (2.0, 4.5, 6.8): thump(g - 0.25); crowd(g, 1.6, 0.5)
     for i in range(6): blip(9.4 + i / 6, 90)   # typing "Brazil"
     chime(11.2, (67, 72, 76, 79))               # Brazil gets its first player
     for i in range(32): blip(15 + i / 24, 72 + (i % 8) * 2)
