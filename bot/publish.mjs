@@ -8,16 +8,19 @@ import { TOKEN, USER, ig, igPost } from './ig.js';
 import { ROOT, loadState, saveState } from './state.mjs';
 
 const QUEUE = path.join(ROOT, 'marketing', 'queue.json');
-const MEDIA = process.env.MEDIA_URL || 'https://pixkicker.app/media';
+// the new domain first; until its certificate is ready (or when it breaks) the Firebase address serves the same files
+const BASES = process.env.MEDIA_URL ? [process.env.MEDIA_URL] : ['https://pixkicker.app/media', 'https://pixkicker.web.app/media'];
+let MEDIA = BASES[0];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const save = (q) => fs.writeFileSync(QUEUE, `${JSON.stringify(q, null, 2)}\n`);
 
 async function live(item) {
-  for (const f of item.files) {
-    const r = await fetch(`${MEDIA}/${f}`, { method: 'HEAD' }).catch(() => null);
-    if (!r?.ok) return false;
+  for (const base of BASES) {
+    let ok = true;
+    for (const f of item.files) { const r = await fetch(`${base}/${f}`, { method: 'HEAD' }).catch(() => null); if (!r?.ok) { ok = false; break; } }
+    if (ok) { MEDIA = base; return true; }
   }
-  return true;
+  return false;
 }
 async function waitReady(id) {
   for (let i = 0; i < 60; i++) {
