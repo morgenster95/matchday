@@ -1,0 +1,13 @@
+# pixkicker.app: Firebase Hosting custom domain + DNS records needed + Google sign-in domain (tools/domain.mjs).
+name: domain
+on: workflow_dispatch
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for d in pixkicker.app www.pixkicker.app; do for t in NS A AAAA TXT CNAME; do echo "$d $t: $(dig +short $d $t | tr '\n' ' ')"; done; done
+      - run: npm i --no-save firebase-admin@13 && node tools/domain.mjs
+        env: { FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
