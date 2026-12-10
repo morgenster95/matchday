@@ -7,7 +7,7 @@ import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
 import { poseAt, drawPose, joints } from './pose.js';
 import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
-import { VARIANTS, buildSprite, HATS as CUTE_HATS } from './styles.js';
+import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from './styles.js';
 
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
@@ -21,7 +21,7 @@ const W = 320, H = 224;                              // screen
 const BW = Math.round(W * G), BH = Math.round(H * G); // world buffer
 const LT = Math.round(G);                            // line thickness
 const ZP = 2.2 * G;                                  // ball height: metres -> pixels
-const ZT = G > 1 ? Math.max(1.25, 3 / G) : 3;        // trick close-up zoom
+const ZT = G > 1 ? Math.max(2, Math.round(3 / G)) : 3;   // whole-number zoom keeps pixels even        // trick close-up zoom
 const PX0 = 20 * G, PY0 = 32 * G, PW = 280 * G, PH = 160 * G;      // pitch rectangle in pixels
 const SX = PW / 105, SY = PH / 68;                  // metres -> pixels
 const px = (x) => PX0 + x * SX, py = (y) => PY0 + y * SY;
@@ -134,6 +134,7 @@ function startTrick(a, id, flip) {
 }
 function trickJoint(a, t, name) { // screen position of a joint
   const tr = a.trick, p = poseAt(tr.keys, t);
+  if (CUTE) { const j = cuteJoints(p, VARIANTS.G)[name === 'head' ? 'head' : name]; const dx = (p.x - tr.x0) * G + j.x; return { x: px(a.x) + (tr.flip ? -dx : dx), y: py(a.y) + j.y }; }
   const j = joints({ ...p, x: p.x - tr.x0 }, 0)[name];
   return { x: px(a.x) + (tr.flip ? -j.x : j.x) * G, y: py(a.y) + j.y * G };
 }
@@ -668,21 +669,18 @@ function cuteCanvas(a, kit, pose) {
   return c;
 }
 function drawCute(a, kit, x, y) {
-  let pose = 'idle', rot = 0, lift = 0, flip = a.fx < 0;
-  if (a.trick) {
-    const tr = a.trick, u = clamp(tr.t / tr.T.end, 0, 1); flip = tr.flip;
-    if (tr.id === 'bicycle') { pose = 'kick'; rot = -Math.PI * Math.min(1, u * 1.6); lift = Math.sin(Math.min(1, u * 1.4) * Math.PI) * 14 + (u > 0.6 ? 0 : 0); }
-    else if (tr.id === 'header') { pose = 'idle'; rot = u < 0.25 ? 0 : -Math.PI * 0.45; lift = u < 0.25 ? 0 : 5; }
-    else if (tr.id === 'backflip') { pose = 'cheer'; rot = -Math.PI * 2 * u; lift = Math.sin(u * Math.PI) * 16; }
-    else pose = 'kick';
-  } else if (a.anim === 'run') pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(a.walk) % 4];
+  let posed = null, ox = 0, flip = a.fx < 0, pose = 'idle';
+  if (a.trick) { const tr = a.trick, p = poseAt(tr.keys, tr.t); posed = p; ox = Math.round((p.x - tr.x0) * G); flip = tr.flip; }
+  else if (a.anim === 'fall' || a.anim === 'dive') posed = poseOf(a, S.t);
+  else if (a.anim === 'run') pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(a.walk) % 4];
   else if (a.anim === 'kick') pose = 'kick';
   else if (a.anim === 'cheer') pose = 'cheer';
-  else if (a.anim === 'fall') { rot = Math.PI / 2; }
-  else if (a.anim === 'dive') { pose = 'cheer'; rot = -Math.PI / 2; lift = a.animT > 0.9 ? 6 : 2; }
+  if (posed) {
+    for (const t of buildPosed(VARIANTS.G, cuteLook(a, kit), posed)) { ctx.fillStyle = t.c; ctx.fillRect(x + (flip ? -(t.x + ox) : t.x + ox), y + t.y, 1, 1); }
+    return;
+  }
   const c = cuteCanvas(a, kit, pose);
-  ctx.save(); ctx.translate(x, y - lift); if (flip) ctx.scale(-1, 1);
-  if (rot) { ctx.translate(0, -10); ctx.rotate(rot); ctx.translate(0, 10); }
+  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(c, -24, -40); ctx.restore();
 }
 function drawPlayer(a) {

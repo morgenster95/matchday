@@ -183,3 +183,69 @@ function hat(look, x, y, w, h, set, rect) {
 export function drawSprite(ctx, pixels, ox, gy, flip = false) {
   for (const p of pixels) { ctx.fillStyle = p.c; ctx.fillRect(ox + (flip ? -p.x : p.x), gy + p.y, 1, 1); }
 }
+
+// ---------- posed figure in the same style (tricks, falls): limbs follow the pose skeleton, head is the style's head ----------
+const D2R = Math.PI / 180;
+const vec = (deg, len) => ({ x: Math.sin(deg * D2R) * len, y: Math.cos(deg * D2R) * len });
+const add2 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+// joints in pixels relative to the ground point, same angles as pose.js; lengths fitted to the variant
+export function cuteJoints(p, V) {
+  const L = { thigh: Math.ceil((V.leg + V.sh) / 2) + 1, shin: Math.floor((V.leg + V.sh) / 2) + 1.5, torso: V.th + 1, up: Math.ceil(V.arm / 2) + 0.5, low: Math.floor(V.arm / 2) + 1 }; // tricks: longer limbs so the kick reads
+  const legPx = L.thigh + L.shin;
+  const hip = { x: 0, y: -(p.h / 6) * legPx - 1 };
+  const up = { x: -Math.sin(p.r * D2R), y: -Math.cos(p.r * D2R) };
+  const sh = { x: hip.x + up.x * L.torso, y: hip.y + up.y * L.torso };
+  const neck = { x: sh.x + up.x * (V.neck + 0.5), y: sh.y + up.y * (V.neck + 0.5) };
+  const head = { x: neck.x + up.x * V.hh / 2, y: neck.y + up.y * V.hh / 2 };
+  const kneeL = add2(hip, vec(p.r + p.lt, L.thigh)), footL = add2(kneeL, vec(p.r + p.lt - p.ls, L.shin));
+  const kneeR = add2(hip, vec(p.r + p.rt, L.thigh)), footR = add2(kneeR, vec(p.r + p.rt - p.rs, L.shin));
+  const elbowL = add2(sh, vec(p.r + p.la, L.up)), handL = add2(elbowL, vec(p.r + p.la + p.le, L.low));
+  const elbowR = add2(sh, vec(p.r + p.ra, L.up)), handR = add2(elbowR, vec(p.r + p.ra + p.re, L.low));
+  return { hip, up, sh, neck, head, kneeL, footL, kneeR, footR, elbowL, handL, elbowR, handR };
+}
+export function buildPosed(V, look, p) {
+  const J = cuteJoints(p, V), px = new Map();
+  const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); px.set(`${x},${y}`, { x, y, c }); };
+  const line = (a, b, w, c) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1;
+    for (let i = 0; i <= n; i++) {
+      const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n;
+      for (let j = 0; j < w; j++) for (let k = 0; k < w; k++) set(x - w / 2 + 0.5 + j, y - w / 2 + 0.5 + k, c);
+    }
+  };
+  const mid = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+  const kit = look.kit, skin = look.skin, S = V.shade;
+  const fw = { x: -J.up.y, y: J.up.x };
+  const arm = (el, ha, back) => {
+    const f = back && S ? 0.78 : 1;
+    line(J.sh, mid(J.sh, el, 0.7), V.aw, sh(kit.shirt, f)); line(mid(J.sh, el, 0.7), el, V.aw, sh(skin, f)); line(el, ha, V.aw, sh(skin, f));
+  };
+  const leg = (kn, ft, back) => {
+    const f = back && S ? 0.8 : 1, bb = look.bootBody || '#1e1e1e';
+    line(J.hip, mid(J.hip, kn, 0.5), V.lw, sh(kit.shorts, f)); line(mid(J.hip, kn, 0.5), kn, V.lw, sh(skin, f));
+    line(kn, mid(kn, ft, 0.75), V.lw, sh(kit.socks, f));
+    const dir = { x: ft.x - kn.x, y: ft.y - kn.y }, l = Math.hypot(dir.x, dir.y) || 1, toeDir = { x: -dir.y / l, y: dir.x / l }; // boot points forward
+    const toe = { x: ft.x + toeDir.x * 1.5, y: ft.y + toeDir.y * 1.5 };
+    line(mid(kn, ft, 0.75), ft, V.lw, sh(bb, f)); line(ft, toe, V.lw, sh(bb, f));
+    set(toe.x, toe.y, look.boot || '#f2d22e');
+  };
+  arm(J.elbowL, J.handL, true);
+  leg(J.kneeL, J.footL, true);
+  // torso: shorts at the hip, shirt up to the shoulders
+  line(J.hip, mid(J.hip, J.sh, 0.3), V.tw - 1, kit.shorts);
+  line(mid(J.hip, J.sh, 0.3), J.sh, V.tw - 1, kit.shirt);
+  // head: the style's own head pixels, turned in 90 degree steps with the body
+  const q = Math.round(p.r / 90) * 90 * D2R, cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
+  const still = buildSprite(V, look, 'idle').filter((t) => !t.o);
+  const yT = -V.leg - V.sh - V.th;                   // top of the shirt in the standing sprite
+  for (const t of still) if (t.y < yT) {
+    const dx = t.x, dy = t.y - yT;
+    set(J.neck.x + dx * cs + dy * sn, J.neck.y - dx * sn + dy * cs, t.c);
+  }
+  leg(J.kneeR, J.footR, false);
+  arm(J.elbowR, J.handR, false);
+  if (V.outline) for (const t of [...px.values()]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const k = `${t.x + dx},${t.y + dy}`; if (!px.has(k)) px.set(k, { x: t.x + dx, y: t.y + dy, c: OUT, o: true });
+  }
+  return [...px.values()];
+}
