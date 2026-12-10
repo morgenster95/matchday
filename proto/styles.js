@@ -1,0 +1,185 @@
+// Style variants for the footballers: crisp pixel figures built from rectangles (like the 14 px match sprite),
+// one generator with different proportions, outline and shading. Items (hats, boots) are drawn from the head box,
+// so any item fits any style. Facing right, 3/4 front view, ground at y = 0.
+
+export const VARIANTS = {
+  A: { name: 'A  ORIGINAL 14', hw: 3, hh: 3, tw: 4, th: 4, sh: 2, leg: 3, lw: 1, gap: 2, aw: 1, arm: 2, neck: 0, outline: false, shade: false, eye: 'dot' },
+  B: { name: 'B  OUTLINE 16', hw: 4, hh: 4, tw: 5, th: 5, sh: 2, leg: 4, lw: 2, gap: 1, aw: 1, arm: 4, neck: 0, outline: true, shade: true, eye: 'dot' },
+  C: { name: 'C  CUTE 16', hw: 6, hh: 5, tw: 5, th: 4, sh: 2, leg: 3, lw: 2, gap: 1, aw: 1, arm: 3, neck: 0, outline: true, shade: true, eye: 'two' },
+  D: { name: 'D  CHUNKY 20', hw: 5, hh: 5, tw: 6, th: 6, sh: 3, leg: 5, lw: 2, gap: 2, aw: 2, arm: 5, neck: 1, outline: true, shade: true, eye: 'white' },
+  F: { name: 'E  FLAT 20 NO OUTLINE', hw: 5, hh: 5, tw: 6, th: 6, sh: 3, leg: 5, lw: 2, gap: 2, aw: 2, arm: 5, neck: 1, outline: false, shade: true, eye: 'white' },
+  G: { name: 'F  CUTE 20', hw: 8, hh: 7, tw: 6, th: 5, sh: 2, leg: 4, lw: 2, gap: 2, aw: 2, arm: 4, neck: 0, outline: true, shade: true, eye: 'two' },
+  E: { name: 'G  ATHLETIC 24', hw: 5, hh: 6, tw: 7, th: 7, sh: 3, leg: 7, lw: 2, gap: 2, aw: 2, arm: 6, neck: 1, outline: true, shade: true, eye: 'white' },
+};
+
+const OUT = '#14100c';
+const sh = (hex, f) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f))));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+
+// pose: 'idle' | 'run1' | 'run3' | 'kick' | 'cheer'
+export function buildSprite(V, look, pose = 'idle') {
+  const px = new Map();
+  const set = (x, y, c) => px.set(`${x},${y}`, { x, y, c });
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c); };
+  const S = !!V.shade;
+  const kit = look.kit, skin = look.skin, hair = look.hair;
+  const run = pose === 'run1' ? 1 : pose === 'run3' ? -1 : 0;
+  const bob = run ? -1 : pose === 'cheer' ? -1 : 0;
+  const st = Math.max(1, Math.round(V.leg / 3));
+
+  // legs
+  const totalW = 2 * V.lw + V.gap, lx0 = -Math.floor(totalW / 2);
+  const bootH = V.leg >= 5 ? 2 : 1, sockH = Math.max(1, Math.round((V.leg - bootH) * 0.75));
+  const legAt = (x, lift, back) => {
+    for (let r = 0; r < V.leg - lift; r++) {
+      const y = -1 - r - lift;
+      const c = r < bootH ? (look.bootBody || '#1e1e1e') : r < bootH + sockH ? kit.socks : skin;
+      rect(x, y, V.lw, 1, back && S ? sh(c, 0.8) : c);
+    }
+    set(x + V.lw, -1 - lift, look.bootBody || '#1e1e1e');                  // toe points forward
+    set(x + V.lw - (V.lw > 1 ? 1 : 0), -1 - lift, look.boot || '#f2d22e'); // boot accent
+  };
+  const yHip = -V.leg + bob;
+  if (pose === 'kick') {
+    legAt(lx0, 0, true);
+    const rx = lx0 + V.lw + V.gap;
+    for (let i = 0; i < V.leg; i++) {           // kicking leg swings forward
+      const x = rx + Math.round(i * 0.9), y = yHip + Math.round(i * 0.35);
+      const c = i >= V.leg - bootH ? (look.bootBody || '#1e1e1e') : i >= V.leg - bootH - sockH ? kit.socks : skin;
+      rect(x, y, V.lw, V.lw, c);
+    }
+    set(rx + Math.round((V.leg - 1) * 0.9) + V.lw, yHip + Math.round((V.leg - 1) * 0.35), look.boot || '#f2d22e');
+  } else {
+    legAt(lx0 - run * st, run > 0 ? 1 : 0, true);
+    legAt(lx0 + V.lw + V.gap + run * st, run < 0 ? 1 : 0, false);
+  }
+
+  // shorts + shirt
+  const x0 = -Math.floor(V.tw / 2);
+  const yS = yHip - V.sh, yT = yS - V.th;
+  rect(x0, yS, V.tw, V.sh, kit.shorts);
+  if (S) rect(x0 + V.tw - 1, yS, 1, V.sh, sh(kit.shorts, 0.78));
+  rect(x0, yT, V.tw, V.th, kit.shirt);
+  if (S) { rect(x0 + V.tw - 1, yT, 1, V.th, sh(kit.shirt, 0.75)); rect(x0, yT, 1, V.th, sh(kit.shirt, 1.18)); }
+  if (look.number && V.th >= 5) set(x0 + Math.floor(V.tw / 2), yT + 2, sh(kit.shirt, 1.6));
+
+  // arms (left = back arm, darker)
+  const sleeve = Math.max(1, Math.round(V.arm * 0.4));
+  const armAt = (x, dy, back) => {
+    for (let r = 0; r < V.arm; r++) {
+      const c = r < sleeve ? kit.shirt : skin;
+      rect(x, yT + r + dy, V.aw, 1, back && S ? sh(c, 0.78) : c);
+    }
+  };
+  if (pose === 'cheer') {
+    for (const [x, back] of [[x0 - V.aw, true], [x0 + V.tw, false]]) for (let r = 0; r < V.arm; r++) {
+      const c = r >= V.arm - sleeve ? kit.shirt : skin;
+      rect(x, yT - V.arm + r + 1, V.aw, 1, back && S ? sh(c, 0.78) : c);
+    }
+  } else {
+    armAt(x0 - V.aw, run ? run : 0, true);
+    armAt(x0 + V.tw, run ? -run : 0, false);
+  }
+
+  // neck + head
+  const hx0 = -Math.floor(V.hw / 2);
+  const hy0 = yT - V.neck - V.hh;
+  if (V.neck) rect(hx0 + 1, yT - V.neck, Math.max(1, V.hw - 3), V.neck, sh(skin, 0.82));
+  rect(hx0, hy0, V.hw, V.hh, skin);
+  if (S && V.hh >= 5) rect(hx0, hy0 + V.hh - 1, V.hw, 1, sh(skin, 0.86));       // chin shadow
+  if (V.hw >= 5) {                                                               // rounded corners
+    for (const [cx, cy] of [[hx0, hy0], [hx0 + V.hw - 1, hy0], [hx0, hy0 + V.hh - 1], [hx0 + V.hw - 1, hy0 + V.hh - 1]]) px.delete(`${cx},${cy}`);
+  }
+
+  // hair
+  const style = look.hairStyle || 'short', hairH = V.hh >= 5 ? 2 : 1, hl = sh(hair, 1.35);
+  const top = (rows, x, w) => { for (let r = 0; r < rows; r++) rect(x, hy0 - 1 - r, w, 1, r === rows - 1 && w > 3 ? hair : hair); };
+  if (style !== 'bald') {
+    if (style === 'mohawk') { rect(hx0 + Math.floor(V.hw / 2) - 1, hy0 - hairH - 1, V.hw >= 6 ? 2 : 1, hairH + 1, hair); rect(hx0, hy0, V.hw - 1, 1, sh(hair, 0.8)); }
+    else if (style === 'buzz') { rect(hx0, hy0 - 1, V.hw, 1, hair); }
+    else {
+      const extra = style === 'curly' ? 1 : 0;
+      top(hairH + extra, hx0 + (V.hw >= 5 ? 1 : 0), V.hw - (V.hw >= 5 ? 2 : 0));
+      if (hairH + extra > 1 && V.hw >= 5) rect(hx0, hy0 - 1, V.hw, 1, hair);
+      if (V.hh >= 4) rect(hx0, hy0, V.hw - 2, 1, hair);                       // fringe
+      const backH = style === 'long' ? V.hh + 1 + V.neck : Math.max(1, Math.floor(V.hh / 2));
+      rect(hx0 - 1, hy0, 1, backH, hair);
+      if (style === 'long' && V.hw >= 5) rect(hx0, hy0, 1, V.hh - 1, hair);
+      if (style === 'curly') for (let i = 0; i < V.hw; i += 2) set(hx0 + i, hy0 - hairH - extra - 1, hair);
+      set(hx0 + 1, hy0 - hairH - extra + (hairH + extra > 1 ? 0 : 0), hl);   // shine
+    }
+  }
+
+  // face
+  const ey = hy0 + Math.max(1, Math.floor(V.hh * 0.45));
+  if (V.eye === 'dot') set(hx0 + V.hw - (V.hw <= 4 ? 1 : 2), ey, '#2a1a12');
+  if (V.eye === 'white') { set(hx0 + V.hw - 3, ey, '#ffffff'); set(hx0 + V.hw - 2, ey, '#2a1a12'); }
+  if (V.eye === 'two') {
+    for (const ex of [hx0 + V.hw - 2, hx0 + V.hw - 4 - (V.hw >= 8 ? 1 : 0)]) {
+      set(ex, ey, '#2a1a12'); set(ex, ey + 1, '#2a1a12');
+      if (V.hw >= 8) set(ex, ey - 0, '#ffffff');
+    }
+    if (V.hh >= 6) set(hx0 + V.hw - 3, ey + 3, '#8a3a2a');                     // mouth
+    set(hx0 + V.hw - 1, ey + 2, '#e88a7a');                                     // blush
+  }
+  if (V.eye !== 'two' && V.hh >= 6) set(hx0 + V.hw - 2, hy0 + V.hh - 2, sh(skin, 0.75));
+  if (V.hw >= 5 && style !== 'long') set(hx0 + 1, ey + 1, sh(skin, 0.8));       // ear
+
+  // head items
+  if (look.hat) hat(look, hx0, hy0, V.hw, V.hh, set, rect);
+
+  // outline
+  if (V.outline) {
+    const filled = [...px.values()];
+    for (const p of filled) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${p.x + dx},${p.y + dy}`;
+      if (!px.has(k)) px.set(k, { x: p.x + dx, y: p.y + dy, c: OUT, o: true });
+    }
+  }
+  return [...px.values()];
+}
+
+export const HATS = ['cap', 'headband', 'beanie', 'crown', 'viking', 'tophat', 'bandana', 'halo'];
+function hat(look, x, y, w, h, set, rect) {
+  const c = look.hatCol || '#d63a3a', d = sh(c, 0.7), l = sh(c, 1.3), big = w >= 5;
+  switch (look.hat) {
+    case 'cap':
+      rect(x, y - (big ? 2 : 1), w, big ? 2 : 1, c); rect(x, y, w - 1, 1, c);
+      if (big) rect(x + 1, y - 3, w - 2, 1, c);
+      rect(x + w - 1, y, big ? 3 : 2, 1, d);                                    // brim
+      if (big) set(x + Math.floor(w / 2), y - 2, l);
+      break;
+    case 'headband': rect(x - 1, y + (big ? 1 : 0), w + 1, 1, c); set(x - 2, y + (big ? 2 : 1), c); break;
+    case 'beanie':
+      rect(x - 1, y, w + 1, 1, l); rect(x, y - (big ? 3 : 2), w, big ? 3 : 2, c);
+      for (let i = 0; i < w; i += 2) set(x + i, y - 1, d);
+      set(x + Math.floor(w / 2), y - (big ? 4 : 3), '#ffffff'); if (big) set(x + Math.floor(w / 2) - 1, y - 4, '#ffffff');
+      break;
+    case 'crown':
+      rect(x, y - 1, w, 1, '#c8962a'); rect(x, y - 2, w, 1, '#f2d22e');
+      for (let i = 0; i < w; i += 2) set(x + i, y - 3, '#f2d22e');
+      set(x + Math.floor(w / 2), y - 2, '#d63a3a');
+      break;
+    case 'viking':
+      rect(x, y - (big ? 2 : 1), w, big ? 2 : 1, '#9a9aa6'); rect(x - 1, y, w + 2, 1, '#6a6a76');
+      if (big) rect(x + 1, y - 3, w - 2, 1, '#c8c8d0');
+      for (const [hx, s] of [[x - 2, -1], [x + w + 1, 1]]) { set(hx, y - 1, '#f2ead8'); set(hx, y - 2, '#f2ead8'); set(hx - s, y - 3, '#f2ead8'); }
+      break;
+    case 'tophat':
+      rect(x - 1, y - 1, w + 2, 1, '#1e1e24'); rect(x + (big ? 1 : 0), y - (big ? 5 : 4), w - (big ? 2 : 0), big ? 4 : 3, '#2a2a32');
+      rect(x + (big ? 1 : 0), y - 2, w - (big ? 2 : 0), 1, c);
+      break;
+    case 'bandana':
+      rect(x, y - 1, w, 1, c); rect(x, y, w - 1, 1, c); for (let i = 0; i < w; i += 3) set(x + i, y - 1, '#ffffff');
+      set(x - 1, y, d); set(x - 2, y + 1, d);
+      break;
+    case 'halo': rect(x + 1, y - 4, w - 2, 1, '#f2d22e'); set(x, y - 3, '#fff3a0'); set(x + w - 1, y - 3, '#fff3a0'); break;
+  }
+}
+
+export function drawSprite(ctx, pixels, ox, gy, flip = false) {
+  for (const p of pixels) { ctx.fillStyle = p.c; ctx.fillRect(ox + (flip ? -p.x : p.x), gy + p.y, 1, 1); }
+}

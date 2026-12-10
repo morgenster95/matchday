@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATCHDAY player styles</title>
+<style>
+  body { margin: 0; background: #0b0e13; display: flex; justify-content: center; }
+  canvas { width: 1080px; max-width: 100vw; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { VARIANTS, buildSprite, drawSprite } from './styles.js';
+import { drawText, textWidth } from './font.js';
+import { NATIONS } from '../sim/match.js';
+
+const W = 216, ORDER = ['A', 'B', 'C', 'D', 'F', 'G', 'E'];
+const K = (c) => NATIONS[c].kit;
+const looks = [
+  { kit: K('ESP'), skin: '#dba27a', hair: '#2a1d14', hairStyle: 'short', number: true },
+  { kit: K('BRA'), skin: '#8a5634', hair: '#111111', hairStyle: 'curly' },
+  { kit: K('ENG'), skin: '#f1c7a0', hair: '#c89a4a', hairStyle: 'long' },
+];
+const star = { kit: K('CZE'), skin: '#f1c7a0', hair: '#4a3020', hairStyle: 'short', bootBody: '#ff6a1a', boot: '#1e1e1e' };
+const items = [
+  { ...looks[1], hat: 'cap', hatCol: '#d63a3a', bootBody: '#f2f2f2', boot: '#d63a3a' },
+  { ...looks[0], hat: 'crown', bootBody: '#f2d22e', boot: '#c8962a' },
+  { ...looks[2], hat: 'viking', bootBody: '#2a9df4', boot: '#f2f2f2' },
+  { ...star, kit: K('ARG'), hat: 'beanie', hatCol: '#2a55c9', bootBody: '#c8ff2a', boot: '#1e1e1e' },
+  { ...looks[1], kit: K('NED'), hat: 'headband', hatCol: '#f2f2f2', bootBody: '#e83a9a', boot: '#f2f2f2' },
+];
+const cells = [
+  ...looks.map((l) => [l, 'idle']), [star, 'run1'], [star, 'run3'], [star, 'kick'], ...items.map((l) => [l, 'idle']),
+];
+const heads = ['', '', '', 'RUN', '', 'KICK', 'CAP', 'CROWN', 'VIKING', 'BEANIE', 'BAND'];
+
+// measure rows
+const rows = ORDER.map((id) => {
+  const V = VARIANTS[id], sp = cells.map(([l, p]) => buildSprite(V, l, p));
+  const top = Math.min(...sp.flat().map((p) => p.y));
+  return { id, V, sp, h: -top + 4 };
+});
+const H = 30 + rows.reduce((a, r) => a + r.h + 11, 0) + 22;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+ctx.fillStyle = '#10141a'; ctx.fillRect(0, 0, W, H);
+const t = 'PLAYER STYLES';
+drawText(ctx, t, (W - textWidth(t, 2)) / 2, 4, '#f2d22e', 2, '#3a2a00');
+const sub = 'DRAWN IN CODE - REAL GAME SIZE - IDLE RUN KICK ITEMS';
+drawText(ctx, sub, (W - textWidth(sub)) / 2, 17, '#9fd0ff', 1);
+
+let y = 30;
+for (const r of rows) {
+  drawText(ctx, r.V.name, 4, y + 1, '#f2d22e', 1, '#10141a');
+  const gy0 = y + 9;
+  for (let x = 0; x < W; x += 14) { ctx.fillStyle = (x / 14) % 2 ? '#3d8c39' : '#357f33'; ctx.fillRect(x, gy0, 14, r.h); }
+  const gy = gy0 + r.h - 3;
+  r.sp.forEach((s, i) => {
+    const cx = Math.round(10 + i * 19.6);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(cx - 3, gy, 7, 1);
+    drawSprite(ctx, s, cx, gy);
+  });
+  y = gy0 + r.h + 2;
+}
+const f = 'PICK A STYLE - THEN I BUILD IT INTO THE MATCH';
+drawText(ctx, f, (W - textWidth(f)) / 2, H - 14, '#dfe6ee', 1);
+window.__ready = true;
+</script>
+</body>
+</html>
