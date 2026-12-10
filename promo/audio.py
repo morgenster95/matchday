@@ -1,11 +1,14 @@
 """Music and sound for the PIXKICKER promo reels, all synthesized in code (no samples, no rights issues).
-Usage: python3 promo/audio.py <v> <out.wav>   (v = 1 or 2; cue times match promo/reel.html)"""
-import sys, wave
+Usage: python3 promo/audio.py <v> <reel.json> <vo.mp3> <out.wav>
+  reel.json = window.REEL of promo/reel.html (dur + cue times, written by the recorder), vo.mp3 = the voiceover.
+  The music ducks under the voice."""
+import sys, wave, json, subprocess
 import numpy as np
 SR = 44100
 rng = np.random.default_rng(3)
-V, OUT = sys.argv[1], sys.argv[2]
-DUR = 20.0
+V, REEL, VOF, OUT = sys.argv[1:5]
+R = json.load(open(REEL)); C = R['cue']
+DUR = R['dur']
 N = int(DUR * SR)
 t_all = np.arange(N) / SR
 mix = np.zeros(N)
@@ -70,20 +73,32 @@ def chime(at, notes=(72, 76, 79, 84)):
 
 def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
+music = mix.copy(); mix[:] = 0   # sound effects go to their own track
+
 if V == '1':
     whistle(0.05, 0.35)
-    thump(5.3); crowd(5.6, 3.2, 0.55)          # bicycle kick contact (frame ~159), roar through BICYCLE KICK text (6.1)
-    crowd(7.2, 2.6, 0.35)                       # backflip
-    chime(12.6)                                 # card turns gold
-    for i in range(32): blip(15 + i / 24, 72 + (i % 8) * 2)
-    whistle(19.2, 0.6)
+    thump(C['contact']); crowd(C['contact'] + 0.25, 3.0, 0.5)   # bicycle kick, roar through the GOAL banner
+    crowd(C['backflip'], 2.6, 0.3)                              # backflip
+    chime(C['gold'])                                            # card turns gold
+    for i in range(32): blip(C['end'] + i / 24, 72 + (i % 8) * 2)
+    whistle(DUR - 0.9, 0.6)
 else:
     whistle(0.05, 0.35)
-    for g in (2.0, 4.5, 6.8): thump(g - 0.25); crowd(g, 1.6, 0.5)
-    for i in range(6): blip(9.4 + i / 6, 90)   # typing "Brazil"
-    chime(11.2, (67, 72, 76, 79))               # Brazil gets its first player
-    for i in range(32): blip(15 + i / 24, 72 + (i % 8) * 2)
-    whistle(19.2, 0.6)
+    for g in C['goals']: thump(g - 0.3); crowd(g - 0.1, 1.5, 0.45)
+    for i in range(6): blip(C['type'] + i / 9, 90)              # typing "Brazil"
+    chime(C['hit'], (67, 72, 76, 79))                           # Brazil gets its first player
+    for i in range(32): blip(C['end'] + i / 24, 72 + (i % 8) * 2)
+    whistle(DUR - 0.9, 0.6)
+sfx = mix.copy()
+
+# voiceover: decode, place at 0, duck the music under it (smoothed level, 60 ms attack, 300 ms release)
+raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', VOF, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'])
+vo = np.frombuffer(raw, dtype=np.int16).astype(float) / 32768
+vo = np.pad(vo, (0, max(0, N - len(vo))))[:N]
+lvl = np.convolve(np.abs(vo), np.ones(int(0.05 * SR)) / int(0.05 * SR), mode='same') > 0.02
+hold = np.convolve(lvl.astype(float), np.ones(int(0.3 * SR)), mode='same') > 0
+duck = lowpass(np.where(hold, 0.32, 1.0), int(0.06 * SR))
+mix = music * 0.55 * duck + sfx * 0.7 * np.where(hold, 0.6, 1.0) + vo * 1.6
 
 fade = np.ones(N); fade[-int(0.6 * SR):] = np.linspace(1, 0, int(0.6 * SR)); mix *= fade
 mix = mix / np.max(np.abs(mix)) * 0.89
