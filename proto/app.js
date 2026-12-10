@@ -1,7 +1,7 @@
 // Web mockup in the MUD AND IRON layout: game screen on the left, panel on the right, bar at the bottom.
 // Same data idea as Fronta (static site + data JSON + Firebase only for claim and player orders).
 // Here everything comes from the demo world (proto/demo.js), nothing is saved.
-import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
+import { NATIONS, upgradeCost, MAIN, PAY } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
@@ -384,9 +384,11 @@ function leaguesView() {
   let h = `<h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
   for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
   h += `<p class="muted">${Math.round(done * 100)}% done. Then a League Two club picks you up.</p></div></div>`;
-  h += `<h3>Earn coins today</h3><div class="tasks">`;
-  for (const [t, c, w] of TASKS) h += `<div class="task"><span>${t}<small>${w}</small></span><b>${c}</b></div>`;
-  h += `</div><button class="kbtn" id="invite" style="width:100%;margin-top:6px">Copy my invite link</button>`;
+  // live game: only coins that really exist (paid every evening after the matches); the demo keeps its sample tasks
+  const REAL = [['Play your nation\'s match', `+${PAY.loss}-${PAY.win}`, `every day: loss ${PAY.loss}, draw ${PAY.draw}, win ${PAY.win}`], ['Score a goal', `+${PAY.goal}`, 'each'], ['Assist a goal', `+${PAY.assist}`, 'each'], ['Clean sheet (goalkeeper, defender)', `+${PAY.clean}`, 'no goals against'], ['Man of the match', `+${PAY.motm}`, 'best player']];
+  h += `<h3>Earn coins</h3><div class="tasks">`;
+  for (const [t, c, w] of (LIVE ? REAL : TASKS)) h += `<div class="task"><span>${t}<small>${w}</small></span><b>${c}</b></div>`;
+  h += `</div><button class="kbtn" id="invite" style="width:100%;margin-top:6px">${LIVE ? 'Share PIXKICKER with a friend' : 'Copy my invite link'}</button>`;
   h += `<h3>The leagues · ${LIVE ? `Season ${WORLD_DATA?.season || 1} ends in ${31 - (WORLD_DATA?.round ?? -1) - 1} days` : 'Season 1 ends in 3 days'}</h3><div class="badges-row">`;
   [...PYR].reverse().forEach((L, i) => {
     const here = L.k === 'cup', locked = i > 1;
@@ -403,7 +405,12 @@ function leaguesView() {
   view.innerHTML = h + (EMPTY || LIVE ? '' : '</table></div>');
   const map = new Map(shown.map(([q]) => [q.handle, q])); map.set(p.handle, p);
   paintCards(view, (hd) => map.get(hd), lookOf);
-  $('#invite').onclick = (e) => { e.target.textContent = 'Copied: pixkicker.app/r/' + p.handle; };
+  $('#invite').onclick = async (e) => {
+    if (!LIVE) { e.target.textContent = 'Copied: pixkicker.app/r/' + p.handle; return; }
+    const url = 'https://pixkicker.app', text = 'Play football for your country on Instagram: comment your country under @pixkicker and get your own pixel footballer.';
+    try { if (navigator.share) { await navigator.share({ title: 'PIXKICKER', text, url }); return; } } catch (err) { if (err?.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); e.target.textContent = 'Copied! Paste it to a friend'; } catch { e.target.textContent = url; }
+  };
 }
 
 function claim(code = '') {
