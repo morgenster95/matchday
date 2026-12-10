@@ -23,3 +23,7 @@ mkdir -p dist/data
 if [ -f data/world.json ]; then cp data/world.json dist/data/
 else node -e "import('./engine/game.js').then(g => process.stdout.write(JSON.stringify(g.publicWorld(g.newState()))))" > dist/data/world.json; fi
 echo "dist: $(du -sh dist | cut -f1)"
+# pixkicker.web.app / firebaseapp.com -> pixkicker.app (Firebase Hosting cannot redirect its own default domain). Only when pixkicker.app already answers
+# with a valid certificate (the fetch fails otherwise), so nobody lands on a certificate error while the domain is still being set up.
+REDIR='<script>if(/^pixkicker\\.(web\\.app|firebaseapp\\.com)$/.test(location.hostname)){fetch("https://pixkicker.app/brand/pixkicker_avatar_A.jpg",{mode:"no-cors",cache:"no-store"}).then(function(){location.replace("https://pixkicker.app"+location.pathname+location.search+location.hash)}).catch(function(){})}</script>'
+for f in dist/index.html dist/soon.html; do [ -f "$f" ] && sed -i "0,/<head>/s##<head>${REDIR//&/\\&}#" "$f"; done
