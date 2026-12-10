@@ -6,7 +6,7 @@ import { NATIONS } from '../sim/match.js';
 
 const T0 = Date.parse('2026-12-11T09:00:00Z');
 let n = 0;
-const com = (user, text, at = T0) => ({ id: `c${++n}`, username: user, userId: `u_${user}`, text, timestamp: new Date(at).toISOString() });
+const com = (user, text, at = T0, mediaId = 'post') => ({ id: `c${++n}`, username: user, userId: `u_${user}`, text, mediaId, timestamp: new Date(at).toISOString() });
 
 test('comments: enlist, ask, train, switch', () => {
   const st = newState();
@@ -16,8 +16,10 @@ test('comments: enlist, ask, train, switch', () => {
   assert.equal(applyComment(st, com('bob', 'Brazil vs Argentina tonight')).type, 'ask');
   assert.equal(st.players.bob, undefined);
   assert.equal(applyComment(st, com('cid', 'hello')), null);
-  assert.equal(applyComment(st, com('anna', 'TRAIN')).type, 'train');
-  assert.equal(applyComment(st, com('anna', 'train')).type, 'trained');
+  assert.equal(applyComment(st, com('anna', 'TRAIN')), null, 'TRAIN outside a training post is ignored');
+  st.trainPosts.push('trainpost');
+  assert.equal(applyComment(st, com('anna', 'TRAIN', T0, 'trainpost')).type, 'train');
+  assert.equal(applyComment(st, com('anna', 'train', T0, 'trainpost')).type, 'trained');
   assert.equal(applyComment(st, com('anna', 'actually Czechia striker')).type, 'switch');
   assert.equal(st.players.anna.nation, 'CZE');
   assert.equal(st.players.anna.pos, 'FWD');

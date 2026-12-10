@@ -21,7 +21,7 @@ const STATN = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defendi
 export function newState() {
   return {
     version: 1, day: 0, season: 1, players: {}, teams: Object.fromEntries(CODES.map((c) => [c, blankRow()])),
-    today: null, history: [], seasons: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [],
+    today: null, history: [], seasons: [], trainPosts: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [],
   };
 }
 const blankRow = () => ({ P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
@@ -226,10 +226,11 @@ export function applyComment(state, c, nowMs = Date.now()) {
     state.players[handle] = np;
     const nm = nextMatch(state, nation, nowMs);
     addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. First match ${nm.when}${vsOpp(nm)}.`);
-    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Comment TRAIN once a day for +${TRAIN_COINS} coins. Wrong country? Comment another one within ${SWITCH_HOURS} hours to switch.` };
+    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Comment TRAIN under our training posts for +${TRAIN_COINS} coins a day. Wrong country? Comment another one within ${SWITCH_HOURS} hours to switch.` };
   }
   if (!p.igId && c.userId) p.igId = c.userId;
-  if (hasWord(text, 'train') || hasWord(text, 'training')) {
+  // TRAIN counts only under our training posts (queue items with train: true, user 10. 12.); elsewhere it is ignored
+  if ((hasWord(text, 'train') || hasWord(text, 'training')) && (state.trainPosts || []).includes(c.mediaId)) {
     const today = dateKey(nowMs);
     if (p.lastTrain === today) return { type: 'trained', reply: `@${handle}, you already trained today. Rest up, the next session opens at 00:00 UTC.` };
     p.lastTrain = today; p.trainings = (p.trainings || 0) + 1; p.coins += TRAIN_COINS;

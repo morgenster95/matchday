@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TOKEN, USER, ig, igPost } from './ig.js';
-import { ROOT } from './state.mjs';
+import { ROOT, loadState, saveState } from './state.mjs';
 
 const QUEUE = path.join(ROOT, 'marketing', 'queue.json');
 const MEDIA = process.env.MEDIA_URL || 'https://pixkicker.web.app/media';
@@ -69,6 +69,7 @@ async function main() {
     delete item.fails; delete item.lastError;
     if (process.env.PUBLISHED_LOG) fs.appendFileSync(process.env.PUBLISHED_LOG, `${item.id}\n`);
     save(q); console.log(`✓ ${item.id}: ${item.published.permalink}`);
+    if (item.train) { const st = loadState(); (st.trainPosts ||= []).push(item.published.id); saveState(st); console.log(`💪 ${item.id}: TRAIN counts under this post`); }
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
