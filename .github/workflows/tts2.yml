@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: sudo apt-get update -q && sudo apt-get install -y espeak-ng > /dev/null; pip install --extra-index-url https://download.pytorch.org/whl/cpu torch && pip install kokoro soundfile numpy
+      - run: sudo apt-get update -q && sudo apt-get install -y espeak-ng ffmpeg > /dev/null; pip install --extra-index-url https://download.pytorch.org/whl/cpu torch && pip install kokoro soundfile numpy
       - run: python tools/kokoro_test.py am_michael am_adam am_puck am_fenrir bm_george bm_lewis bm_fable af_heart
       - run: gh release upload media out/k_*.mp3 --clobber
