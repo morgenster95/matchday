@@ -40,21 +40,45 @@ def lowpass(x, k):  # moving average, cheap
     return np.convolve(x, np.ones(k) / k, mode='same')
 
 midi = lambda m: 440 * 2 ** ((m - 69) / 12)
-BPM = 132; B = 60 / BPM
-# chords: C G Am F (two bars each = 8 beats)
-CH = [[48, 55, 60, 64, 67], [43, 50, 55, 59, 62], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60]]
-quiet = {'1': [], '2': []}[V]
-beat = 0
-while beat * B < DUR - 0.3:
-    at = beat * B; ch = CH[(beat // 8) % 4]
-    add(kick(), at, 0.8 if beat % 2 == 0 else 0.5)
-    if beat % 2 == 1: add(noise(0.12, 0.35, 28), at, 0.8)          # snare
-    add(noise(0.03, 0.12, 120), at + B / 2, 1.0)                     # off-beat hat
-    add(tri(midi(ch[0] - 12), B * 0.9, 0.35), at)                    # bass
-    add(tri(midi(ch[0] - 12 + (7 if beat % 2 else 0)), B * 0.45, 0.2), at + B / 2)
-    for k in range(4):                                               # 16th arpeggio lead
-        add(square(midi(ch[1 + (k + beat) % 4] + 12), B / 4 * 0.9, 0.25, 0.07), at + k * B / 4)
-    beat += 1
+# slower and dramatic (stadium anthem): 90 BPM, A minor: Am F C G, two bars each. Long pads, a big half-time beat, a slow heroic lead.
+BPM = 90; B = 60 / BPM
+ROOT = [45, 41, 48, 43]                                   # bass roots (A F C G)
+TRI = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]]
+LEAD = [[(69, 2), (72, 1), (76, 1), (74, 2), (72, 2)], [(72, 2), (69, 1), (65, 1), (69, 4)],
+        [(76, 2), (79, 1), (76, 1), (74, 2), (72, 2)], [(74, 2), (71, 1), (67, 1), (71, 4)]]   # (note, beats) per 2-bar chord
+def pad(notes, d, vol=0.09):
+    n = int(d * SR); tt = np.arange(n) / SR; x = np.zeros(n)
+    for m in notes:
+        for det in (-0.004, 0.004):
+            f = midi(m) * (1 + det); x += (2 * ((tt * f) % 1.0) - 1) * 0.5 + np.sin(2 * np.pi * f * tt) * 0.5
+    x = lowpass(x, 14) * vol / len(notes)
+    return x * np.minimum(1, tt / 0.35) * np.minimum(1, (d - tt) / 0.5)
+def lead(m, d, vol=0.11):
+    n = int(d * SR); tt = np.arange(n) / SR
+    f = midi(m) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * tt) * np.minimum(1, tt / 0.4))   # slow vibrato after the attack
+    ph = (np.cumsum(f) / SR) % 1.0
+    return np.where(ph < 0.3, 1.0, -1.0) * vol * env(n, 0.02, min(0.25, d * 0.4))
+def clap():
+    a = noise(0.22, 0.5, 16) * 0.8; b = noise(0.04, 0.4, 150); a[:len(b)] += b; return a
+def tom(f0=90):
+    n = int(0.35 * SR); tt = np.arange(n) / SR; f = f0 * np.exp(-tt * 6) + 55
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 8) * 0.9
+bar = 0
+while bar * 4 * B < DUR - 0.3:
+    ci = (bar // 2) % 4; at0 = bar * 4 * B
+    if bar % 2 == 0:
+        add(pad(TRI[ci], 8 * B + 0.4), at0)
+        t_ = at0
+        for m, bt in LEAD[ci]:
+            if at0 > 3.0: add(lead(m + 0, bt * B * 0.95), t_)             # the melody comes in after the first 3 s
+            t_ += bt * B
+    for k in range(4):
+        at = at0 + k * B
+        if k in (0, 2): add(kick(), at, 0.7 if k == 0 else 0.5)          # half-time: kick on 1 and 3
+        if k == 2: add(clap(), at, 0.45)                                  # big clap on 3
+        add(noise(0.03, 0.08, 120), at + B / 2, 1.0)                      # soft hat
+        add(tri(midi(ROOT[ci] - 12), B * 0.95, 0.38), at)                 # long bass
+    bar += 1
 
 def crowd(at, d=2.6, vol=0.5):
     n = int(d * SR); x = lowpass(rng.uniform(-1, 1, n), 9)
@@ -71,12 +95,18 @@ def thump(at):
 def chime(at, notes=(72, 76, 79, 84)):
     for i, m in enumerate(notes): add(square(midi(m), 0.12, 0.125, 0.12), at + i * 0.07)
 
+def riser(at, d):
+    n = int(d * SR); tt = np.arange(n) / SR; x = rng.uniform(-1, 1, n)
+    x = lowpass(x, 6) * (tt / d) ** 2 * 0.35
+    add(x, at)
+    for i in range(4): add(tom(80 + i * 8) * 0.6, at + d - 0.6 + i * 0.15, 0.8)   # drum roll into the hit
 def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 music = mix.copy(); mix[:] = 0   # sound effects go to their own track
 
 if V == '1':
     whistle(0.05, 0.35)
+    riser(C['contact'] - 1.6, 1.6)                              # tension before the bicycle kick
     thump(C['contact']); crowd(C['contact'] + 0.25, 3.0, 0.5)   # bicycle kick, roar through the GOAL banner
     crowd(C['backflip'], 2.6, 0.3)                              # backflip
     chime(C['gold'])                                            # card turns gold

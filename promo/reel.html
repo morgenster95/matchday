@@ -13,7 +13,8 @@
   #shade { position: absolute; inset: 0; background: rgba(4, 10, 6, 0); pointer-events: none; }
   .v2 #full { filter: blur(5px) saturate(.8); transform: scale(1.04); }
   #top { position: absolute; left: 50px; right: 50px; top: 230px; height: 280px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
-  #top div { background: rgba(8,12,10,.5); padding: 2px 22px; font-size: 66px; line-height: 1.1; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 0 #000, 0 0 24px rgba(0,0,0,.8); }
+  /* pixel title plates: dark plate, black outline, hard pixel shadow, gold underline (same look as the game UI) */
+  #top div { background: #0d1410; padding: 10px 26px 8px; margin-top: 12px; font-size: 62px; line-height: 1.1; letter-spacing: .06em; color: #f4f1e4; border: 6px solid #000; border-bottom: 10px solid #f2b53f; box-shadow: 10px 10px 0 rgba(0,0,0,.65); text-shadow: 0 5px 0 #000; image-rendering: pixelated; }
   #top .gold, .gold { color: #f2b53f; }
   .v1 #top { top: 250px; }
   .tv { position: absolute; left: 44px; top: 560px; width: 992px; background: linear-gradient(#2b2f33, #16191c); border: 4px solid #000; border-radius: 22px; padding: 16px 16px 0; box-shadow: 0 30px 80px rgba(0,0,0,.85), inset 0 3px 0 #474d53; box-sizing: border-box; }
@@ -22,7 +23,7 @@
   .tvfoot { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 18px; color: #9aa3ab; letter-spacing: .25em; }
   .led { width: 14px; height: 14px; border-radius: 50%; background: #ff4a32; box-shadow: 0 0 14px #ff4a32; }
   /* voice captions: big, bold, two lines max, current word lit */
-  #cap { position: absolute; left: 70px; right: 70px; top: 1440px; text-align: center; font-family: 'Anton', sans-serif; font-size: 92px; line-height: 1.08; text-transform: uppercase; color: #fff;
+  #cap { display: none; position: absolute; left: 70px; right: 70px; top: 1440px; text-align: center; font-family: 'Anton', sans-serif; font-size: 92px; line-height: 1.08; text-transform: uppercase; color: #fff;
     -webkit-text-stroke: 10px #000; paint-order: stroke fill; letter-spacing: .01em; }
   #cap b { color: #ffd23a; font-weight: normal; }
   .cardwrap { position: absolute; left: 0; right: 0; top: 560px; display: flex; justify-content: center; }
@@ -76,8 +77,8 @@ if (V === '1') {
   const tc = end(2) - 0.15, c1 = L[4].t, c2 = L[5].t, c3 = L[6].t; // contact on "...bicycle kick!"
   SC = { full: [{ from: 0, to: c1, m: 13, skip: CONTACT - tc, you: 1, hl: 1 }, { from: c1, to: c2, m: 13, skip: 19.6, you: 1, hl: 1 }, { from: c2, to: DUR, m: 5, skip: 2, hl: 0, nohud: 1 }],
     tv: [], shade: [[0, c2, 0], [c2, DUR, 0.62]],
-    text: [[0, L[2].t, ['THIS COULD', 'BE <span class="gold">YOU</span>']], [c1, c2, ['YOUR COUNTRY', '<span class="gold">LIVE. EVERY DAY.</span>']],
-           [c2, c3, ['TRAIN. EARN COINS.', '<span class="gold">CLIMB THE LEAGUES.</span>']], [c3, DUR, ['WHICH COUNTRY', 'DO YOU PLAY FOR?']]],
+    text: [[0, L[2].t, ['THIS COULD BE', '<span class="gold">YOU</span>']], [c1, c2, ['YOUR COUNTRY', '<span class="gold">LIVE, EVERY DAY</span>']],
+           [c2, c3, ['<span class="gold">TRAIN. EARN. CLIMB.</span>']], [c3, DUR, ['WHICH COUNTRY', 'DO YOU PLAY FOR?']]],
     layers: [['card', c2, c3], ['end', c3, DUR]], end: ['COMMENT YOUR', 'COUNTRY', 'GET YOUR OWN FOOTBALLER'] };
   CUE = { contact: tc, goal: tc + 0.8, backflip: c1, gold: L[5].t + L[5].len * 0.72, end: c3 };
 } else {
