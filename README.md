@@ -1,4 +1,4 @@
-# MATCHDAY (working title)
+# PIXKICKER
 
 Claim a footballer under an Instagram post, pick your nation, and play in a daily league of nations.
 Every match of the day is simulated and can be watched in a pixel replay drawn in code.

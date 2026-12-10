@@ -1,4 +1,4 @@
-# MATCHDAY: návrh hry (pracovní název)
+# PIXKICKER: návrh hry
 
 Fotbalová obdoba hry MUD AND IRON (repo `fronta`): lidé si na Instagramu pod postem claimnou fotbalistu
 a národ, fotbalista má deník, každý den se odehrají zápasy a za výsledky jsou mince na vylepšení statistik.
@@ -70,7 +70,7 @@ Obrazovky (mobil, lidé přicházejí z IG): **Matches** (nahoře přehrávač z
 **Table** (tabulka s počtem hráčů národa a formou, střelci), **Nations** (seznam národů → stránka národa: forma, hlasování o taktice, soupiska, „Play for …“),
 **My player** (pixelový avatar v dresu, mince, statistiky s tlačítky +1 a cenou, deník), **Claim** (národ + pozice → Google → kód do komentáře).
 
-| Část | Fronta | MATCHDAY |
+| Část | Fronta | PIXKICKER |
 |---|---|---|
 | Stav hry | `data/state.json` + `state-records/` v gitu | stejně (hráči, národy, tabulka, deníky, mince) |
 | Web | statický (Vite) na Firebase Hosting, data jako JSON | stejně; zápasy se přehrávají v prohlížeči ze seznamu událostí, takže data jsou malá |

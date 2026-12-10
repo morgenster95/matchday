@@ -20,7 +20,7 @@ const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defendin
 // logo + header
 {
   const c = $('#logo').getContext('2d');
-  drawText(c, 'MATCHDAY', 2, 3, '#f2d22e', 2, '#3a2a00');
+  drawText(c, 'PIXKICKER', 2, 3, '#f2d22e', 2, '#3a2a00');
   $('#dayno').innerHTML = `DAY ${DAY} · <span class="live">● LIVE</span>`;
   $('#counts').textContent = `${allPlayers.length} players · ${teams.filter((t) => t.squad.length).length}/${teams.length} nations`;
 }
@@ -66,7 +66,7 @@ function matchesView() {
       <div class="sc">${mid}${btn ? '<br>' + btn : ''}</div><div class="t r"><div>${nm(x.a)}<br>${cnt(x.a)}</div>${kit(x.a)}</div></div>`;
   });
   h += `<div class="card"><b>Evening edition · ${hhmm(dayStart + EVENING * 60000)} UTC</b>
-    <p class="dim" style="margin:4px 0 0">When the last match ends: final table, coins for every player, diary entries, the Matchday Gazette and the highlights video of all goals.</p></div>`;
+    <p class="dim" style="margin:4px 0 0">When the last match ends: final table, coins for every player, diary entries, the Pixkicker Gazette and the highlights video of all goals.</p></div>`;
   view.innerHTML = h;
   const cap = () => {
     const el = document.getElementById('capR'); if (!el || showSlot < 0) return;

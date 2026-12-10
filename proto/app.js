@@ -281,7 +281,7 @@ function leaguesView() {
   view.innerHTML = h + '</table></div>';
   const map = new Map(shown.map(([q]) => [q.handle, q])); map.set(p.handle, p);
   paintCards(view, (hd) => map.get(hd), lookOf);
-  $('#invite').onclick = (e) => { e.target.textContent = 'Copied: matchday.app/r/' + p.handle; };
+  $('#invite').onclick = (e) => { e.target.textContent = 'Copied: pixkicker.app/r/' + p.handle; };
 }
 
 function claim(code = '') {

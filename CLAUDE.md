@@ -1,7 +1,9 @@
-# MATCHDAY: pokyny pro Claude
+# PIXKICKER: pokyny pro Claude
 
 Fotbalová hra přes Instagram, sestra hry MUD AND IRON (repo `morgenster95/fronta`, odtud se přebírá infrastruktura). Návrh a rozhodnutí: `docs/DESIGN.md`.
 
+- **Jméno hry: PIXKICKER** (uživatel 10. 12.; repo zůstává `matchday`). V pixelovém písmu velkými písmeny PIXKICKER.
+- **Kartičky hráčů a ligy (10. 12.):** vlastní tvar karty (rovný obdélník, dva seříznuté rohy na úhlopříčce, hodnocení v kulatém medailonu, `proto/cards.js`), NE štít jako FIFA/FUT; žádné jejich zkratky ani názvy („Ultimate Team“). Ligy = odznaky vedle sebe (National Cup → League Two → League One → Elite).
 - **Odpovídej česky.** Texty ve hře a na IG anglicky (publikum USA/UK), slovo **football**.
 - **Skutečné státy ano, nic od FIFA/UEFA:** žádná loga, názvy soutěží („World Cup“, „Nations League“, „Champions League“), skuteční hráči ani oficiální dresy. Dresy jen obecné barvy.
 - **V pixelovém písmu nikdy „&“** (vypadá jako $), piš AND.

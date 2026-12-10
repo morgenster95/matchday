@@ -1,4 +1,4 @@
-// MATCHDAY prototype: every match of the day is watchable.
+// PIXKICKER prototype: every match of the day is watchable.
 // The match is simulated first (sim/match.js -> list of events); this file turns
 // that list into a full 90-minute replay on a pixel pitch drawn entirely in code.
 import { makeRng, NATIONS } from '../sim/match.js';
@@ -525,7 +525,7 @@ function drawStands(t) {
   }
   // advertising boards
   ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, PY0 - 8, BW, 7); ctx.fillRect(0, PY0 + PH + 1, BW, 7);
-  const msg = 'MATCHDAY LEAGUE   CLAIM YOUR PLAYER   MATCHDAY LEAGUE   CLAIM YOUR PLAYER   ';
+  const msg = 'PIXKICKER LEAGUE   CLAIM YOUR PLAYER   PIXKICKER LEAGUE   CLAIM YOUR PLAYER   ';
   drawText(ctx, msg.repeat(Math.ceil(G)), 8 - ((t * 10) % 120), PY0 - 7, '#9fd0ff', 1);
   drawText(ctx, 'PLAY FREE ON INSTAGRAM   ' .repeat(4 * Math.ceil(G)), -((t * 8) % 100), PY0 + PH + 2, '#f2d22e', 1);
 }

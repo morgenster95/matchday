@@ -1,4 +1,4 @@
-// MATCHDAY: match simulation (prototype).
+// PIXKICKER: match simulation (prototype).
 // One shared module for the daily tick, the web replay and the balance tests.
 // Every match is a list of events (shots, goals, saves, cards, injuries);
 // diaries, newspaper, table and videos are all built from that list.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MATCHDAY brand style</title>
+<title>PIXKICKER brand style</title>
 <style>
   body { margin: 0; background: #0b0e13; display: flex; justify-content: center; }
   canvas { width: 1080px; max-width: 100vw; image-rendering: pixelated; }
@@ -42,7 +42,7 @@ const title = (t, y, c = '#f2d22e') => drawText(ctx, t, 6, y, c, 1, '#10141a');
 const center = (t, cx, y, c = '#dfe6ee') => drawText(ctx, t, Math.round(cx - textWidth(t) / 2), y, c, 1, '#10141a');
 
 ctx.fillStyle = '#10141a'; ctx.fillRect(0, 0, W, H);
-const head = 'MATCHDAY - BRAND STYLE';
+const head = 'PIXKICKER - BRAND STYLE';
 drawText(ctx, head, (W - textWidth(head, 2)) / 2, 5, '#f2d22e', 2, '#3a2a00');
 center('BIG HEAD - BIG EYES - YOUR OWN LOOK', W / 2, 19, '#9fd0ff');
 

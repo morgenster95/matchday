@@ -1,1 +1,1 @@
-{"name":"matchday","private":true,"type":"module","scripts":{"balance":"node sim/balance.mjs","proto":"python3 -m http.server 5190"}}
+{"name":"pixkicker","private":true,"type":"module","scripts":{"balance":"node sim/balance.mjs","proto":"python3 -m http.server 5190"}}

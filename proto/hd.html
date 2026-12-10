@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MATCHDAY detail test</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PIXKICKER detail test</title>
 <style>body{margin:0;background:#0b0e13;color:#dfe6ee;font:14px system-ui} canvas{image-rendering:pixelated;display:block;margin:10px auto}</style></head>
 <body>
 <canvas id="cmp" width="400" height="236" style="width:1200px"></canvas>
@@ -59,7 +59,7 @@ function frame(t) {
   ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, 240, 30);
   for (let x = 0; x < 240; x += 3) for (let y = 2; y < 26; y += 4) { ctx.fillStyle = ['#d63a3a', '#f2f2f2', '#2a55c9', '#5a5a66'][(x * 7 + y * 3) % 4]; ctx.fillRect(x, y + ((sc.goalAt && t > sc.goalAt && (x + y) % 2) ? -1 : 0), 2, 3); }
   ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, 26, 240, 8);
-  drawText(ctx, 'MATCHDAY LEAGUE   CLAIM YOUR PLAYER', 6, 28, '#9fd0ff');
+  drawText(ctx, 'PIXKICKER LEAGUE   CLAIM YOUR PLAYER', 6, 28, '#9fd0ff');
   grass(ctx, 240, 135, 34, 30);
   const GY = 48 * K - 0;  // scene ground (48) scaled
   if (sc.goal === 'left' || sc.goal === 'right') {
