@@ -3,9 +3,11 @@
 import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
 import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
+import { VARIANTS, buildSprite, HATS } from './styles.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
 
 const $ = (s) => document.querySelector(s);
+const VIEWER = new URL('./index.html', import.meta.url).href;   // match viewer next to this file
 const view = $('#view');
 const q = new URLSearchParams(location.search);
 const ME = allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
@@ -42,10 +44,12 @@ function matchesView() {
   const liveSlot = slots.findIndex((i, slot) => statusOf(slot) === 'live');
   const nextSlot = slots.findIndex((i, slot) => statusOf(slot) === 'next');
   const showSlot = liveSlot >= 0 ? liveSlot : nextSlot;
-  let h = '';
+  let h = `<div class="card hero"><canvas id="heroCv"></canvas><div><b>Claim a footballer. Play for your nation.</b>
+    <p class="dim" style="margin:4px 0 8px">One match a day for every nation, live from 13:00 UTC. Win coins, train your player, buy boots and hats.</p>
+    <button class="btn" id="heroClaim">Claim a player · free</button></div></div>`;
   if (showSlot >= 0) {
     const i = slots[showSlot], x = matches[i];
-    h += `<div class="card featured"><iframe id="player" src="./index.html?embed=1&m=${i}&live=${ko(showSlot) - offset}&ko=${hhmm(ko(showSlot))}"></iframe>
+    h += `<div class="card featured"><iframe id="player" src="${VIEWER}#embed=1&m=${i}&live=${ko(showSlot) - offset}&ko=${hhmm(ko(showSlot))}&style=cute20"></iframe>
       <div class="cap"><span>${liveSlot >= 0 ? '<span class="live">● LIVE</span>' : 'NEXT'} ${nm(x.h)} v ${nm(x.a)}</span><span id="capR"></span></div></div>`;
   }
   const ft = finishedToday().length;
@@ -70,11 +74,12 @@ function matchesView() {
     if (e < 0) { const l = Math.ceil(-e); el.textContent = `kick-off in ${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`; }
     else el.textContent = isHalfTime(e) ? 'half time' : `${Math.floor(clockMinute(e))}'`;
   };
+  heroArt($('#heroCv')); $('#heroClaim').onclick = () => claim();
   cap(); clearInterval(window.__capT); window.__capT = setInterval(cap, 1000);
   $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
   view.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => {
     const slot = +b.dataset.w, i = slots[slot];
-    $('#player') && ($('#player').src = statusOf(slot) === 'live' ? `./index.html?embed=1&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}` : `./index.html?embed=1&m=${i}`);
+    $('#player') && ($('#player').src = statusOf(slot) === 'live' ? `${VIEWER}#embed=1&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20` : `${VIEWER}#embed=1&m=${i}&style=cute20`);
     scrollTo({ top: 0, behavior: 'smooth' });
   });
 }
@@ -124,28 +129,56 @@ function nationsView(code) {
   h += `<h2>Squad · ${t.squad.length} players</h2><div class="card"><table><tr><th class="n">Player</th><th>Pos</th><th>Apps</th><th>Goals</th><th>Form</th></tr>`;
   const order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
   for (const p of [...t.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps)) {
-    h += `<tr class="${p === ME ? 'mine' : ''}"><td class="n">${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
+    h += `<tr class="${p === ME ? 'mine' : ''}"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
       <td>${p.pos}</td><td>${p.apps}</td><td>${p.goals}</td><td>${formHtml(p.form)}</td></tr>`;
   }
   if (!t.squad.length) h += `<tr><td class="n dim" colspan="5">Nobody yet. Be the first footballer of ${nm(code)}!</td></tr>`;
   view.innerHTML = h + `</table></div><button class="btn" id="join" style="width:100%">Play for ${nm(code)}</button>`;
   $('#join').onclick = () => claim(code);
+  view.querySelectorAll('[data-av]').forEach((cv) => { const p = t.squad.find((x) => x.handle === cv.dataset.av); paint(cv, lookOf(p), 'idle', 1, 20, 30); });
 }
 
-function avatar(cv, p) {
-  const c = cv.getContext('2d'); cv.width = 12; cv.height = 16;
-  const k = p.pos === 'GK' ? { shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' } : NATIONS[p.nation].kit;
-  const skins = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634'], hairs = ['#2a1d14', '#c89a4a', '#111', '#7a4a22'];
-  const hsh = [...p.handle].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
-  const P = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-  const sk = skins[hsh % 4], hr = hairs[(hsh >> 4) % 4];
-  P(4, 1, hr, 4, 1); P(4, 2, sk, 4, 3); P(3, 2, hr, 1, 2); P(5, 3, '#2a1a12'); P(7, 3, '#2a1a12');
-  P(3, 5, k.shirt, 6, 5); P(2, 6, k.shirt, 1, 2); P(9, 6, k.shirt, 1, 2); P(2, 8, sk); P(9, 8, sk);
-  if (p.perk === 'armband') P(2, 6, '#f2d22e', 1, 1);
-  P(3, 10, k.shorts, 6, 2); P(4, 12, k.socks, 1, 3); P(7, 12, k.socks, 1, 3); P(4, 15, '#1a1a1a'); P(7, 15, '#1a1a1a');
-  P(9, 14, '#fff', 2, 2); P(10, 14, '#222');
+// ---------- Cute 20 figures (the same code-drawn style as the match) ----------
+const SKINS = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'], HAIRC = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22', '#d8c090'];
+const hsh = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const GK = { shirt: '#3fbf5a', shorts: '#222222', socks: '#3fbf5a' };
+function lookOf(p) {
+  const h = hsh(p.handle);
+  if (!p.style) p.style = {};
+  return { kit: p.pos === 'GK' ? GK : NATIONS[p.nation].kit, skin: SKINS[h % 5], hair: HAIRC[(h >>> 3) % 6], number: true,
+    hairStyle: ['short', 'curly', 'long', 'buzz', 'mohawk', 'short', 'bald'][(h >>> 7) % 7], ...p.style };
 }
-
+function paint(cv, look, pose = 'idle', scale = 1, w = 24, h = 34) {
+  cv.width = w; cv.height = h; const c = cv.getContext('2d');
+  for (const t of buildSprite(VARIANTS.G, look, pose)) { c.fillStyle = t.c; c.fillRect(Math.floor(w / 2) + t.x, h - 3 + t.y, 1, 1); }
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(Math.floor(w / 2) - 5, h - 2, 11, 1);
+}
+function avatar(cv, p) { paint(cv, lookOf(p)); }
+function heroArt(cv) {
+  const W = 150, H = 40; cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  for (let x = 0; x < W; x += 10) { c.fillStyle = (x / 10) % 2 ? '#3d8c39' : '#357f33'; c.fillRect(x, 0, 10, H); }
+  const list = [['BRA', 'curly', 'crown', 'idle'], ['CZE', 'short', 'headband', 'run1'], ['ENG', 'long', null, 'kick'], ['JPN', 'mohawk', 'cap', 'cheer'], ['ARG', 'buzz', 'beanie', 'idle'], ['NED', 'short', 'viking', 'run3']];
+  list.forEach(([n, hs, hat, pose], i) => {
+    const kit = (NATIONS[n] || NATIONS.ESP).kit;
+    for (const t of buildSprite(VARIANTS.G, { kit, skin: SKINS[i % 5], hair: HAIRC[(i * 2) % 6], hairStyle: hs, hat, hatCol: ['#d63a3a', '#f2f2f2', '#2a55c9'][i % 3], number: true }, pose)) {
+      c.fillStyle = t.c; c.fillRect(13 + i * 25 + t.x, H - 4 + t.y, 1, 1);
+    }
+  });
+}
+// locker: cosmetic items bought with coins (no effect on the match)
+const SHOP = [
+  { id: 'hat:cap', name: 'Cap', price: 60, look: { hat: 'cap', hatCol: '#d63a3a' } },
+  { id: 'hat:headband', name: 'Headband', price: 40, look: { hat: 'headband', hatCol: '#f2f2f2' } },
+  { id: 'hat:beanie', name: 'Beanie', price: 80, look: { hat: 'beanie', hatCol: '#2a55c9' } },
+  { id: 'hat:bandana', name: 'Bandana', price: 90, look: { hat: 'bandana', hatCol: '#3fbf5a' } },
+  { id: 'hat:viking', name: 'Viking helmet', price: 250, look: { hat: 'viking' } },
+  { id: 'hat:crown', name: 'Crown', price: 400, look: { hat: 'crown' } },
+  { id: 'boot:blaze', name: 'Blaze boots', price: 70, look: { bootBody: '#ff6a1a', boot: '#1e1e1e' } },
+  { id: 'boot:ice', name: 'Ice boots', price: 70, look: { bootBody: '#2a9df4', boot: '#f2f2f2' } },
+  { id: 'boot:neon', name: 'Neon boots', price: 120, look: { bootBody: '#c8ff2a', boot: '#1e1e1e' } },
+  { id: 'boot:pink', name: 'Pink boots', price: 120, look: { bootBody: '#e83a9a', boot: '#f2f2f2' } },
+  { id: 'boot:gold', name: 'Golden boots', price: 300, look: { bootBody: '#f2d22e', boot: '#c8962a' } },
+];
 let pending = [];
 function meView() {
   const p = ME, main = MAIN[p.pos];
@@ -161,10 +194,28 @@ function meView() {
       <b>${p.stats[s]}</b><button class="btn" data-up="${s}" ${p.coins < cost ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
   }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last.</p>${pending.length ? `<div class="pending">Orders sent: ${pending.join(', ')}. Your coach will confirm within 10 minutes.</div>` : ''}</div>`;
+  const owned = p.owned || (p.owned = new Set(['hat:headband']));
+  h += `<h2>Locker · looks only, no game bonus</h2><div class="card"><div class="shop">`;
+  for (const it of SHOP) {
+    const worn = it.id.startsWith('hat') ? p.style?.hat === it.look.hat : p.style?.bootBody === it.look.bootBody;
+    const has = owned.has(it.id);
+    h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
+      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${!has && p.coins < it.price ? 'disabled' : ''}>${worn ? 'Take off' : has ? 'Wear' : it.price + ' coins'}</button></div>`;
+  }
+  h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the live matches, the highlights and on your card.</p></div>`;
   h += `<h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day}</b>${e.text}</p>`;
   view.innerHTML = h + '</div>';
   avatar($('#av'), p);
+  view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, it.id.startsWith('boot') ? 'kick' : 'idle', 1, 24, 34); });
+  view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
+    const it = SHOP.find((x) => x.id === b.dataset.buy), hat = it.id.startsWith('hat');
+    const worn = hat ? p.style.hat === it.look.hat : p.style.bootBody === it.look.bootBody;
+    if (!p.owned.has(it.id)) { if (p.coins < it.price) return; p.coins -= it.price; p.owned.add(it.id); pending.push(it.name); }
+    if (worn) { if (hat) { delete p.style.hat; delete p.style.hatCol; } else { delete p.style.bootBody; delete p.style.boot; } }
+    else p.style = { ...p.style, ...it.look };
+    meView();
+  });
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => {
     const s = b.dataset.up; const c = upgradeCost(p.stats[s]);
     if (p.coins < c) return;

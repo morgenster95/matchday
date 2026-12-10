@@ -12,9 +12,11 @@ import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
 // ?sprite=p1|p2: test players generated in PixelLab (frames recoloured to each nation's kit)
+// params come from ?query or, inside an artifact frame, from #hash
+const QS = location.search || (location.hash.includes('=') ? '?' + location.hash.slice(1) : '');
 const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
 const CUTE = /cute20/.test(location.search + location.hash);          // code-drawn style F (CUTE 20) from proto/styles.html
-const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(location.search).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
+const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(QS).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
 const G = SIZE > 14 ? SIZE / 14 : 1;
 const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
 const W = 320, H = 224;                              // screen
@@ -784,12 +786,12 @@ function drawHud() {
   }
   if (S.live && S.el < 0) {
     const left = Math.ceil(-S.el), mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
-    const t1 = `KICK-OFF ${new URLSearchParams(location.search).get('ko') || hhmm(S.live)} UTC`, t2 = `IN ${mm}:${ss}`;
+    const t1 = `KICK-OFF ${new URLSearchParams(QS).get('ko') || hhmm(S.live)} UTC`, t2 = `IN ${mm}:${ss}`;
     ctx.fillStyle = 'rgba(16,20,26,0.6)'; ctx.fillRect(0, 33, W, 34);
     drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
     drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
   }
-  if (CUTE || SPRITE || G > 1 || new URLSearchParams(location.search).has('size')) { const s = CUTE ? 'STYLE F - CUTE 20' : SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
+  if (!new URLSearchParams(QS).has('embed') && (CUTE || SPRITE || G > 1 || new URLSearchParams(QS).has('size'))) { const s = CUTE ? 'STYLE F - CUTE 20' : SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
@@ -874,8 +876,8 @@ document.getElementById('speed').onchange = (e) => { speed = +e.target.value; };
 document.getElementById('spoil').onchange = (e) => { hide = !e.target.checked; renderList(); };
 document.getElementById('hl').onchange = (e) => { if (S) { startMatch(S.idx, e.target.checked); renderList(); } };
 
-const q = new URLSearchParams(location.search);
-if (q.get('embed')) document.body.classList.add('embed');
+const q = new URLSearchParams(QS);
+if (q.get('embed')) { document.body.classList.add('embed'); addEventListener('hashchange', () => location.reload()); }
 // ?live=<kick-off ms> or ?liveAt=<seconds since kick-off> joins the match where it is right now
 const liveStart = q.get('live') ? +q.get('live') : q.get('liveAt') ? Date.now() - +q.get('liveAt') * 1000 : null;
 startMatch(+(q.get('m') || 0), q.get('hl') === '1', liveStart);

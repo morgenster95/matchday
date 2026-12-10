@@ -33,7 +33,7 @@ tr.mine td { background: #1d2618; }
 .nation { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .nation b { flex: 1; }
 .pcard { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
-.pcard canvas { width: 96px; height: 128px; image-rendering: pixelated; background: linear-gradient(#3d8c39, #2f7a2f); border-radius: 4px; }
+.pcard canvas { width: 96px; height: 136px; image-rendering: pixelated; background: linear-gradient(#3d8c39, #2f7a2f); border-radius: 4px; }
 .pcard h3 { margin: 0; font-size: 18px; }
 .badges span { font-size: 11px; background: #2a3340; padding: 2px 6px; border-radius: 3px; margin-right: 4px; }
 .coins { font-size: 20px; color: var(--gold); font-weight: 700; }
@@ -58,3 +58,14 @@ nav a.on { color: var(--gold); }
 .code { font: 700 20px ui-monospace, monospace; background: #0e131a; border: 1px dashed var(--gold); padding: 8px; text-align: center; color: var(--gold); border-radius: 4px; }
 select, input { background: #0e131a; color: var(--txt); border: 1px solid var(--line); padding: 7px; border-radius: 4px; font-size: 14px; }
 .match.live { border-color: #5a2a26; } .match.next { opacity: .75; } .match .sc { line-height: 1.25; }
+
+.hero { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+.hero canvas { width: 150px; height: 40px; image-rendering: pixelated; border-radius: 4px; transform: scale(1); }
+@media (max-width: 520px) { .hero { grid-template-columns: 1fr; } .hero canvas { width: 100%; height: auto; aspect-ratio: 150/40; } }
+.mini { width: 20px; height: 30px; image-rendering: pixelated; vertical-align: middle; margin-right: 6px; }
+.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.item { background: #0e131a; border: 1px solid var(--line); border-radius: 6px; padding: 6px; text-align: center; font-size: 12px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.item.on { border-color: var(--gold); }
+.item canvas { width: 48px; height: 68px; image-rendering: pixelated; background: linear-gradient(#3d8c39, #2f7a2f); border-radius: 4px; }
+.item .btn { font-size: 11px; padding: 4px 6px; width: 100%; }
+.item .btn[disabled] { background: #2a3340; color: #6a7380; }
