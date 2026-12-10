@@ -2,7 +2,7 @@
 // 32 real nations, some claimed by (fake) IG users, five matchdays already played, today = DAY.
 import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIONS, POS, MAIN, WORLD } from '../sim/match.js';
 
-// LIVE: the real game (pixkicker.web.app sets PK_LAUNCH, the embedded viewer gets world=1): data/world.json from the bot loop
+// LIVE: the real game (pixkicker.app sets PK_LAUNCH, the embedded viewer gets world=1): data/world.json from the bot loop
 export const LIVE = typeof location !== 'undefined' && (/[?#&]world=1/.test(location.href) || !!globalThis.PK_LAUNCH);
 const W = LIVE ? await fetch(new URL('../data/world.json', import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
 export const WORLD_DATA = W;

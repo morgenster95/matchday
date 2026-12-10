@@ -39,7 +39,7 @@ round() {
       echo "deployed $(git rev-parse --short HEAD)"; DEPLOYED=$(git rev-parse HEAD); resolve deploy-failed
     else
       grep -iE "error|quota|denied" "${RUNNER_TEMP:-/tmp}/deploy.log" | head -5
-      alert deploy-failed "PIXKICKER web is not deploying" "The loop cannot deploy pixkicker.web.app, players see old data. See the loop run log."
+      alert deploy-failed "PIXKICKER web is not deploying" "The loop cannot deploy pixkicker.app, players see old data. See the loop run log."
       return 1
     fi
   fi

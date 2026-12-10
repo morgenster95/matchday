@@ -8,7 +8,7 @@ import { TOKEN, USER, ig, igPost } from './ig.js';
 import { ROOT, loadState, saveState } from './state.mjs';
 
 const QUEUE = path.join(ROOT, 'marketing', 'queue.json');
-const MEDIA = process.env.MEDIA_URL || 'https://pixkicker.web.app/media';
+const MEDIA = process.env.MEDIA_URL || 'https://pixkicker.app/media';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const save = (q) => fs.writeFileSync(QUEUE, `${JSON.stringify(q, null, 2)}\n`);
 

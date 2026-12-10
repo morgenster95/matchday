@@ -15,7 +15,7 @@ export const FIXTURES = roundRobin(CODES);           // 31 rounds = one season
 export const LOCK_MIN = 10;                          // lock a match this many minutes before kick-off
 export const TRAIN_COINS = 15;
 export const SWITCH_HOURS = 24;
-export const SITE = 'pixkicker.web.app';
+export const SITE = 'pixkicker.app';
 const POSN = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'striker' };
 const STATN = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping' };
 
