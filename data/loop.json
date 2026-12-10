@@ -1,5 +1,5 @@
 {
-  "enabled": false,
-  "reply": false,
-  "note": "Launch postponed (user 10. 12.): Google claim with code + shop first."
+  "enabled": true,
+  "reply": true,
+  "note": "Launch 10. 12. (user approved)"
 }

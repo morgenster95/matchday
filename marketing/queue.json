@@ -1,3 +1,36 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "reel-full-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_reel_full.mp4"
+      ],
+      "publishAt": "2026-12-10T23:25:00Z",
+      "approved": "user 10. 12. 2026: launch reel now, story, carousel +1 h (US overnight)",
+      "caption": "This could be YOU. ⚽\n\nComment your country below and get your own pixel footballer. Every day your nation plays a real match, live. Train, earn coins, get better. Free, no app.\n\nWhich country do you play for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    },
+    {
+      "id": "story-reel-full-1",
+      "type": "story",
+      "files": [
+        "pixkicker_reel_full.mp4"
+      ],
+      "publishAt": "2026-12-10T23:35:00Z",
+      "approved": "user 10. 12. 2026: launch reel now, story, carousel +1 h (US overnight)"
+    },
+    {
+      "id": "carousel-howto-1",
+      "type": "carousel",
+      "files": [
+        "howto_1.jpg",
+        "howto_2.jpg",
+        "howto_3.jpg",
+        "howto_4.jpg"
+      ],
+      "publishAt": "2026-12-11T00:25:00Z",
+      "approved": "user 10. 12. 2026: launch reel now, story, carousel +1 h (US overnight)",
+      "caption": "How to play PIXKICKER ⚽\n\n1️⃣ Comment your country under any of our posts\n2️⃣ Your nation plays a real match every day, live\n3️⃣ Claim your player at pixkicker.app, train it and buy boots and hats\n\nFree. No app. Which country do you play for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    }
+  ]
 }

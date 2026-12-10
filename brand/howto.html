@@ -90,18 +90,18 @@ if (S === 3) { // 2. your nation plays every day
 if (S === 4) { // 3. train, earn coins, get better
   header(3, 'TRAIN AND', 'GET BETTER');
   pitch(63, 252);
-  // a comment TRAIN and coins
-  box(14, 72, 96, 26, '#ffffff'); text('your.name', 20, 76, '#7a7f84'); text('TRAIN', 20, 86, '#111111', 1); px(30, 98, '#ffffff', 6, 3);
+  // a match won and coins
+  box(14, 72, 96, 26, '#ffffff'); text('YOUR MATCH', 20, 76, '#7a7f84'); text('WIN 3-1', 20, 86, '#111111', 1);
   const coin = (x, y) => { px(x + 1, y, '#8a5a10', 5, 7); px(x, y + 1, '#8a5a10', 7, 5); px(x + 1, y + 1, '#f2c22e', 5, 5); px(x + 3, y + 2, '#fff3a0', 1, 3); };
   for (let i = 0; i < 5; i++) coin(122 + i * 9, 80 - (i % 2) * 3);
-  text('+15', 170, 78, '#f2b53f', 2, '#1a1208');
+  text('COINS', 170, 78, '#f2b53f', 1, '#1a1208');
   player('ARG', 40, 168, { pose: 'run1', hs: 'buzz', sk: 1, s: 1, k: 3 });
   // stat bars
   const bar = (y, name, v, w) => { text(name, 80, y, '#e6eadf'); box(126, y - 1, 66, 8, '#0b0e10'); px(127, y, '#f2b53f', w, 6); text(String(v), 196, y, '#ffffff'); };
   bar(118, 'SHOOTING', 58, 38); bar(132, 'SPEED', 52, 30); bar(146, 'PASSING', 50, 27);
   text('+1', 196, 108, '#3fbf5a');
   box(10, 186, 196, 52, 'rgba(11,14,16,.9)');
-  ctext('COMMENT TRAIN UNDER OUR', 192, '#e6eadf'); ctext('TRAINING POSTS, ONCE A DAY', 203, '#e6eadf'); ctext('WINS, GOALS AND ASSISTS PAY', 214, '#e6eadf');
+  ctext('CLAIM YOUR PLAYER AT', 192, '#e6eadf'); ctext('PIXKICKER.APP: TRAIN IT', 203, '#e6eadf'); ctext('AND BUY BOOTS AND HATS', 214, '#e6eadf');
   ctext('COINS MAKE YOUR PLAYER BETTER', 227, '#f2b53f');
   dots(); footer('COMMENT YOUR COUNTRY TO START');
 }
