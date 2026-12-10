@@ -112,3 +112,12 @@ Triky jsou i dobrá odměna pro Patreon (oslavy) a obsah do videí („Trick of 
 - Bot odpoví do ~5 min: národ, pozice, čas prvního zápasu a „Wrong country? Comment another one within 24 hours to switch“ (jedna změna zdarma do 24 h, pak až za sezónu).
 - Rozpoznávání: celá slova a vlajky, aliasy (Czechia / Czech Republic / Česko, Netherlands / Holland, South Korea / Korea, USA / United States / America, Turkey / Türkiye), tolerance překlepů; **třípísmenné kódy NE** (can, den, nor, mar, sen, por = běžná slova). Neznámá země: odpověď se seznamem národů.
 - Hráč pak hraje sám; trénink komentářem `TRAIN`. Web (utrácení, šatna, deník) se páruje kódem v komentáři jako ve Frontě.
+
+## Jádro hry a bot (nasazeno 10. 12., smyčka zatím vypnutá)
+- `engine/nations.js`: rozpoznání země v komentáři (vlajky, názvy, přezdívky, demonyma, překlep o 1 písmeno u slov od 6 písmen; „North Korea“, „French fries“ apod. se ignorují). Neznámé vlajky bot neřeší (žádná odpověď, kvůli politicky citlivým vlajkám).
+- `engine/game.js`: hráč z komentáře (pozice z textu, jinak podle toho, co národu chybí do 4-4-2), `TRAIN` 1× za den UTC = +15 mincí a počítadlo tréninků, jedna změna země zdarma do 24 h, zápasový den: 00:00 UTC rozpis (nejvíc hráčů = poslední výkop), zápas se uzamkne 10 min před výkopem (zmrazené soupisky + seed, web ho přehraje stejně), 21:00 UTC večerní vydání (tabulka, mince, deníky, zranění, únava). První den začne jen tehdy, když se dá odehrát celý (jinak preseason do půlnoci). Sezóna = 31 kol.
+- **Dočasně: mince utrácí trenér** každý večer na hlavní statistiku (web zatím nemá přihlášení a obchod). Obchod a nákupy z webu až s přihlášením.
+- `bot/` (z Fronty): `poll.mjs` (komentáře, odpovědi, příkazy `data/commands.json`), `publish.mjs` (fronta `marketing/queue.json`), `ig.js`. Smyčka `tools/loop.sh` + workflow `loop` každých ~5 min, **vypínač `data/loop.json`** (`enabled`, `reply`): zapnout jen se souhlasem uživatele.
+- Web na živých datech: `data/world.json` (píše smyčka), `proto/demo.js` v režimu LIVE; „My player“ = hledání podle IG jména (bez přihlášení, data jsou veřejná).
+- Videa pro IG nejsou v gitu: Release `media`, `tools/build-site.sh` stáhne videa čekající ve frontě do `dist/media/`.
+- Hlas promo videí: workflow `vo` (edge-tts v Actions, `promo/vo.json`), z cloudového sezení je TTS server blokovaný.
