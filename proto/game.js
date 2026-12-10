@@ -3,6 +3,7 @@
 // that list into a full 90-minute replay on a pixel pitch drawn entirely in code.
 import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
+import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 
 // ---------- canvas & pitch geometry ----------
 const W = 320, H = 224;
@@ -28,7 +29,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- match state ----------
 let S = null;
 
-function startMatch(idx, highlights) {
+function startMatch(idx, highlights, liveStart = null) {
   const { h, a, m } = matches[idx];
   const rng = makeRng(900 + idx);
   const actors = [];
@@ -51,7 +52,8 @@ function startMatch(idx, highlights) {
     keeperKits: [{ shirt: '#3fbf5a', shorts: '#222', socks: '#3fbf5a' }, { shirt: '#e07a2a', shorts: '#222', socks: '#e07a2a' }],
     ball: { x: 52.5, y: 34, z: 0, mode: 'held', holder: null, fx: 0, fy: 0, tx: 0, ty: 0, t: 0, dur: 1, arc: 0 },
     half: 1, score: [0, 0], minute: 0, toast: null, big: null, netShake: [0, 0], excite: 0,
-    phases: buildSchedule(m, highlights, rng), phase: null, step: null, steps: [], phaseT: 0, done: false, log: [],
+    live: liveStart, el: 0, t: 0, pending: liveStart ? [...m.events] : null,
+    phases: liveStart ? [] : buildSchedule(m, highlights, rng), phase: null, step: null, steps: [], phaseT: 0, done: false, log: [],
   };
   S.ball.holder = actors.find((x) => x.ti === 0 && x.slot === 9);
   S.ball.holder.x = 52.5; S.ball.holder.y = 34;
@@ -241,7 +243,22 @@ const Step = {
 function toast(text, color = '#fff', t = 2) { S.toast = { text, color, t }; }
 function bigText(lines, t = 2.6) { S.big = { lines, t }; }
 
+// Live mode: the clock decides. Events start when their minute arrives, build-up play fills the gaps.
+function nextLivePhase() {
+  const min = clockMinute(S.el), ev = S.pending[0];
+  const evHalf = ev ? (ev.minute <= 45 ? 1 : 2) : 0;
+  if (ev && evHalf === S.half && ev.minute <= min + 0.5) { S.pending.shift(); return { kind: ev.type, ev, m0: ev.minute, m1: ev.minute }; }
+  if (S.half === 1 && min >= 45 && evHalf !== 1) return { kind: 'liveHT' };
+  if (S.half === 2 && min >= 90 && !ev) return { kind: 'ft', m0: 90, m1: 90 };
+  return { kind: 'filler', team: S.rng() < 0.5 ? 0 : 1, m0: min, m1: min };
+}
+
 function phaseSteps(ph) {
+  if (ph.kind === 'liveHT') {
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); S.resetting = true; }),
+      { update() { return S.el >= HALF + HTL - 2.6; } },
+      Step.call(() => { S.big = null; S.resetting = false; S.half = 2; }), Step.reset(1)];
+  }
   const st = [];
   if (ph.kind === 'filler') {
     st.push(Step.intercept(ph.team));
@@ -306,10 +323,13 @@ function phaseSteps(ph) {
 // ---------- simulation tick ----------
 function update(dt) {
   if (!S) return;
+  S.t += dt;
+  if (S.live) { S.el += dt; S.minute = Math.floor(clockMinute(S.el)); }
   // director
-  if (!S.step) {
+  if (S.live && S.el < 0) { /* warm-up before kick-off */ }
+  else if (!S.step) {
     if (!S.steps.length) {
-      S.phase = S.phases.shift();
+      S.phase = S.live ? nextLivePhase() : S.phases.shift();
       if (!S.phase) return;
       S.steps = phaseSteps(S.phase); S.phaseT = 0; S.phaseLen = Math.max(1, S.steps.length * 1.1);
     }
@@ -319,7 +339,7 @@ function update(dt) {
   if (S.step && S.step.update(dt)) S.step = null;
   S.phaseT += dt;
   const ph = S.phase;
-  if (ph) S.minute = Math.max(S.minute, Math.floor(ph.m0 + (ph.m1 - ph.m0) * Math.min(1, S.phaseT / S.phaseLen)));
+  if (ph && !S.live) S.minute = Math.max(S.minute, Math.floor(ph.m0 + (ph.m1 - ph.m0) * Math.min(1, S.phaseT / S.phaseLen)));
 
   // ball
   const b = S.ball;
@@ -348,7 +368,7 @@ function update(dt) {
     } else if (pressers[a.ti] === a) {
       tx = b.x - dirOf(a.ti) * 1.5; ty = b.y; sp = 8;
     } else {
-      tx = home.x + (b.x - 52.5) * 0.55 + Math.sin((S.minute + a.slot) * 0.7) * 1.2;
+      tx = home.x + (b.x - 52.5) * 0.55 + Math.sin((S.minute + S.t * 0.25 + a.slot) * 0.7) * 1.2;
       ty = home.y + (b.y - 34) * 0.3;
     }
     tx = clamp(tx, -3, 108); ty = clamp(ty, 1, 67);
@@ -479,7 +499,20 @@ function drawHud() {
   ctx.fillStyle = S.kits[1].shirt; ctx.fillRect(65, 6, 3, 9);
   drawText(ctx, `${S.h} ${S.score[0]}-${S.score[1]}`, 11, 8, '#fff');
   drawText(ctx, S.a, 70, 8, '#fff');
-  drawText(ctx, `${String(Math.min(90, S.minute)).padStart(2, '0')}'`, 88, 8, '#f2d22e');
+  const clock = S.live && S.el < 0 ? '--' : S.live && isHalfTime(S.el) ? 'HT' : `${String(Math.min(90, S.minute)).padStart(2, '0')}'`;
+  drawText(ctx, clock, 88, 8, '#f2d22e');
+  if (S.live && !S.done && S.el >= 0) {
+    ctx.fillStyle = '#10141a'; ctx.fillRect(110, 4, 24, 13);
+    ctx.fillStyle = Math.floor(S.t * 2) % 2 ? '#ff5a4a' : '#7a2a22'; ctx.fillRect(113, 9, 3, 3);
+    drawText(ctx, 'LIVE', 118, 8, '#ff5a4a');
+  }
+  if (S.live && S.el < 0) {
+    const left = Math.ceil(-S.el), mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
+    const t1 = `KICK-OFF ${new URLSearchParams(location.search).get('ko') || hhmm(S.live)} UTC`, t2 = `IN ${mm}:${ss}`;
+    ctx.fillStyle = 'rgba(16,20,26,0.6)'; ctx.fillRect(0, 33, W, 34);
+    drawText(ctx, t1, (W - textWidth(t1, 2)) / 2, 37, '#fff', 2, '#10141a');
+    drawText(ctx, t2, (W - textWidth(t2, 2)) / 2, 52, '#f2d22e', 2, '#3a2a00');
+  }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
@@ -511,8 +544,13 @@ function draw(t) {
 let speed = 1, hide = true, last = performance.now(), acc = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  acc += dt * speed;
-  while (acc > 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  if (S && S.live) {   // live: follow the real clock (also catches up after the tab was in the background)
+    const target = (Date.now() - S.live) / 1000; let n = 0;
+    while (S.el < target && n++ < 3000) update(1 / 60);
+  } else {
+    acc += dt * speed;
+    while (acc > 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  }
   if (S) draw(now / 1000);
   requestAnimationFrame(frame);
 }
@@ -543,7 +581,10 @@ document.getElementById('hl').onchange = (e) => { if (S) { startMatch(S.idx, e.t
 
 const q = new URLSearchParams(location.search);
 if (q.get('embed')) document.body.classList.add('embed');
-startMatch(+(q.get('m') || 0), q.get('hl') === '1');
+// ?live=<kick-off ms> or ?liveAt=<seconds since kick-off> joins the match where it is right now
+const liveStart = q.get('live') ? +q.get('live') : q.get('liveAt') ? Date.now() - +q.get('liveAt') * 1000 : null;
+startMatch(+(q.get('m') || 0), q.get('hl') === '1', liveStart);
+if (liveStart) { S.el = Math.min(0, (Date.now() - liveStart) / 1000); const target = (Date.now() - liveStart) / 1000; while (S.el < target) update(1 / 30); }
 if (q.get('hl') === '1') document.getElementById('hl').checked = true;
 if (q.get('speed')) speed = +q.get('speed');
 renderList();

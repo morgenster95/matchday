@@ -82,3 +82,25 @@ Obrazovky (mobil, lidé přicházejí z IG): **Matches** (nahoře přehrávač z
 
 Potřeba nově: IG účet + Meta aplikace/token (nebo stejné firemní portfolio), nový Firebase projekt (Spark zdarma stačí na začátek), doména.
 Mince se mění jen ve smyčce (hráč posílá jen objednávku), takže podvádět přes web nejde a není potřeba žádná placená Cloud Function.
+
+## Zápasový den živě (návrh 10. 12., `proto/web.html`, `proto/schedule.js`)
+- **Výkop každých 30 minut** od 13:00 UTC, 16 zápasů, poslední 20:30. Každý zápas běží 28 minut skutečného času (2 × 12,5 min + 3 min přestávka), takže po celé odpoledne a večer pořád něco běží.
+- Všechny zápasy dne se spočítají najednou (předem), ale web dostane data zápasu až při jeho výkopu (žádné prozrazení výsledku v datech).
+- Kdo přijde uprostřed, naskočí do správné minuty (přehrávač se dopočítá do ~1 s). Dohrané zápasy jdou pustit znovu celé nebo jen góly.
+- **Nejvíc obsazené národy hrají poslední** (prime time: večer v Evropě, odpoledne v USA); AI proti AI hraje dopoledne.
+- Výsledky a **živá tabulka** se plní průběžně po každém zápase. **Večerní vydání ve 21:00 UTC** (po posledním zápase): konečná tabulka, mince, deníky, noviny Matchday Gazette, video se všemi góly dne.
+- Ve Frontě je tah jednou denně; tady smyčka (každých ~5 min) jen vystaví data zápasu, který začíná, a večer provede vyúčtování.
+
+## Triky (návrh, `proto/tricks.html`, `proto/pose.js`)
+Postava se kreslí z kloubů (trup, stehna, lýtka, ruce, hlava) ve stejné pixelové velikosti jako v zápase, takže umí skákat, otáčet se a padat.
+| Trik | Kdo | Požadavek (návrh) | Účinek |
+|---|---|---|---|
+| Bicycle kick (nůžky) | FWD, MID | Shooting 60 · 400 mincí | část gólů z centrů padne nůžkami, zpomalený záběr |
+| Diving header (rybička) | FWD, MID, DEF | Shooting 55 · 250 | góly hlavou po přízemním centru |
+| Chip shot (vršovka) | FWD, MID | Shooting 55, Passing 50 · 250 | lob přes vybíhajícího brankáře |
+| Rainbow flick (duha) | FWD, MID | Pace 55 · 300 | přehození přes sebe a obránce, začíná útoky |
+| Sliding tackle (skluz) | DEF, MID | Defending 58 · 250 | získání míče, občas zastaví gól |
+| Flying save (robinzonáda) | GK | Goalkeeping 58 · 300 | zákroky do šibenice |
+| Backflip (salto) | všichni | 150 | jen oslava gólu |
+Zatím hlavně vzhled (v simulaci se jen označí, kterým trikem gól padl); malý herní bonus lze přidat po ověření v `sim/balance.mjs`.
+Triky jsou i dobrá odměna pro Patreon (oslavy) a obsah do videí („Trick of the day“).

@@ -3,6 +3,7 @@
 import { NATIONS, upgradeCost, MAIN } from '../sim/match.js';
 import { DAY, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
+import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -10,7 +11,7 @@ const q = new URLSearchParams(location.search);
 const ME = allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
 const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
 const nm = (c) => NATIONS[c].name;
-const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} players</small>` : '<span class="ai">AI</span>');
+const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<span class="ai">AI</span>');
 const formHtml = (f) => f.slice(-5).map((r) => `<span class="f ${r}">${r}</span>`).join('');
 const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defending', gk: 'Goalkeeping' };
 
@@ -18,41 +19,84 @@ const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defendin
 {
   const c = $('#logo').getContext('2d');
   drawText(c, 'MATCHDAY', 2, 3, '#f2d22e', 2, '#3a2a00');
-  $('#dayno').textContent = `DAY ${DAY} · 13:00 UTC`;
+  $('#dayno').innerHTML = `DAY ${DAY} · <span class="live">● LIVE</span>`;
   $('#counts').textContent = `${allPlayers.length} players · ${teams.filter((t) => t.squad.length).length}/${teams.length} nations`;
 }
 
+// ---------- live schedule ----------
+// Demo clock: real time, but placed inside today's matchday (?now=HH:MM, default 16:47 UTC) so the page shows all three states.
+const nowParam = q.get('now') || '16:47';
+const dayStart = Date.UTC(2026, 11, 10);
+const offset = dayStart + (+nowParam.slice(0, 2) * 60 + +nowParam.slice(3)) * 60000 - Date.now();
+const NOW = () => Date.now() + offset;
+// prime time: matches with the most real players kick off last (evening in Europe, afternoon in the US)
+const realN = (x) => team(x.h).squad.length + team(x.a).squad.length;
+const slots = matches.map((x, i) => i).sort((a, b) => realN(matches[a]) - realN(matches[b]));
+const ko = (slot) => kickoff(dayStart, slot);
+const statusOf = (slot) => { const el = (NOW() - ko(slot)) / 1000; return el < 0 ? 'next' : el < LEN ? 'live' : 'ft'; };
+let hideScores = false;
+
+function finishedToday() { return slots.filter((i, slot) => statusOf(slot) === 'ft').map((i) => matches[i]); }
+
 function matchesView() {
-  // featured = the match with the most real players
-  const real = (x) => team(x.h).squad.length + team(x.a).squad.length;
-  const feat = q.get('m') ?? matches.indexOf([...matches].sort((a, b) => real(b) - real(a))[0]);
-  const m = matches[feat];
-  let h = `<div class="card featured"><iframe id="player" src="./index.html?embed=1&hl=1&m=${feat}"></iframe>
-    <div class="cap"><span><span class="live">● LIVE</span> ${nm(m.h)} v ${nm(m.a)}</span><span>goals only · tap a match to watch</span></div></div>`;
-  h += `<h2>Today · Matchday ${DAY}</h2>`;
-  matches.forEach((x, i) => {
-    h += `<div class="card match"><div class="t">${kit(x.h)}<div>${nm(x.h)}<br>${cnt(x.h)}</div></div>
-      <div class="sc"><button data-watch="${i}">▶ Watch</button></div>
-      <div class="t r"><div>${nm(x.a)}<br>${cnt(x.a)}</div>${kit(x.a)}</div></div>`;
-  });
-  h += `<h2>Yesterday · Matchday ${DAY - 1}</h2>`;
-  for (const x of results[DAY - 2]) {
-    h += `<div class="card match"><div class="t">${kit(x.h)}${nm(x.h)}</div><div class="sc">${x.m.score[0]} - ${x.m.score[1]}</div><div class="t r">${nm(x.a)}${kit(x.a)}</div></div>`;
+  const liveSlot = slots.findIndex((i, slot) => statusOf(slot) === 'live');
+  const nextSlot = slots.findIndex((i, slot) => statusOf(slot) === 'next');
+  const showSlot = liveSlot >= 0 ? liveSlot : nextSlot;
+  let h = '';
+  if (showSlot >= 0) {
+    const i = slots[showSlot], x = matches[i];
+    h += `<div class="card featured"><iframe id="player" src="./index.html?embed=1&m=${i}&live=${ko(showSlot) - offset}&ko=${hhmm(ko(showSlot))}"></iframe>
+      <div class="cap"><span>${liveSlot >= 0 ? '<span class="live">● LIVE</span>' : 'NEXT'} ${nm(x.h)} v ${nm(x.a)}</span><span id="capR"></span></div></div>`;
   }
+  const ft = finishedToday().length;
+  h += `<div class="ctl" style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:14px 0 6px">Matchday ${DAY} · ${ft}/16 played</h2>
+    <label class="dim"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores</label></div>`;
+  slots.forEach((i, slot) => {
+    const x = matches[i], st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
+    let mid;
+    if (st === 'ft') mid = hideScores ? '<small>FT</small>' : `${x.m.score[0]} - ${x.m.score[1]}<br><small>FT</small>`;
+    else if (st === 'live') { const s = scoreAt(x.m, el); mid = `<span class="live">${hideScores ? '' : s[0] + ' - ' + s[1]}</span><br><small class="live">● ${isHalfTime(el) ? 'HT' : Math.floor(clockMinute(el)) + "'"}</small>`; }
+    else mid = `${hhmm(ko(slot))}<br><small>UTC</small>`;
+    const btn = st === 'next' ? '' : `<button data-w="${slot}">${st === 'live' ? '▶ Live' : '▶ Replay'}</button>`;
+    h += `<div class="card match ${st}"><div class="t">${kit(x.h)}<div>${nm(x.h)}<br>${cnt(x.h)}</div></div>
+      <div class="sc">${mid}${btn ? '<br>' + btn : ''}</div><div class="t r"><div>${nm(x.a)}<br>${cnt(x.a)}</div>${kit(x.a)}</div></div>`;
+  });
+  h += `<div class="card"><b>Evening edition · ${hhmm(dayStart + EVENING * 60000)} UTC</b>
+    <p class="dim" style="margin:4px 0 0">When the last match ends: final table, coins for every player, diary entries, the Matchday Gazette and the highlights video of all goals.</p></div>`;
   view.innerHTML = h;
-  view.querySelectorAll('[data-watch]').forEach((b) => b.onclick = () => {
-    $('#player').src = `./index.html?embed=1&m=${b.dataset.watch}`;
-    const x = matches[b.dataset.watch];
-    view.querySelector('.cap span').innerHTML = `<span class="live">● LIVE</span> ${nm(x.h)} v ${nm(x.a)}`;
+  const cap = () => {
+    const el = document.getElementById('capR'); if (!el || showSlot < 0) return;
+    const e = (NOW() - ko(showSlot)) / 1000;
+    if (e < 0) { const l = Math.ceil(-e); el.textContent = `kick-off in ${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`; }
+    else el.textContent = isHalfTime(e) ? 'half time' : `${Math.floor(clockMinute(e))}'`;
+  };
+  cap(); clearInterval(window.__capT); window.__capT = setInterval(cap, 1000);
+  $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
+  view.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => {
+    const slot = +b.dataset.w, i = slots[slot];
+    $('#player') && ($('#player').src = statusOf(slot) === 'live' ? `./index.html?embed=1&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}` : `./index.html?embed=1&m=${i}`);
     scrollTo({ top: 0, behavior: 'smooth' });
   });
 }
 
+function liveTable() {
+  const rows = teams.map((t) => ({ ...t, form: [...t.form], today: false }));
+  const R = (c) => rows.find((r) => r.code === c);
+  for (const x of finishedToday()) {
+    const [g0, g1] = x.m.score;
+    for (const [r, f, a] of [[R(x.h), g0, g1], [R(x.a), g1, g0]]) {
+      r.P++; r.GF += f; r.GA += a; r.today = true;
+      if (f > a) { r.W++; r.Pts += 3; r.form.push('W'); } else if (f === a) { r.D++; r.Pts++; r.form.push('D'); } else { r.L++; r.form.push('L'); }
+    }
+  }
+  return rows.sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF);
+}
+
 function tableView() {
-  let h = `<h2>Matchday League · after ${DAY - 1} matchdays</h2><div class="card"><table>
+  let h = `<h2>Live table · ${finishedToday().length} of 16 today's matches in</h2><div class="card"><table>
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
-  table().forEach((t, i) => {
-    h += `<tr class="${t.code === ME.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}</td>
+  liveTable().forEach((t, i) => {
+    h += `<tr class="${t.code === ME.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>
       <td>${t.squad.length || '<span class="ai">AI</span>'}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td>
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td><td>${formHtml(t.form)}</td></tr>`;
   });

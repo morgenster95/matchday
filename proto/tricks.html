@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATCHDAY tricks</title>
+<link rel="stylesheet" href="./web.css">
+<style>
+  .tricks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .tricks canvas { width: 100%; aspect-ratio: 96/56; image-rendering: pixelated; display: block; border-radius: 4px; }
+  .tricks h3 { margin: 8px 0 0; font-size: 15px; } .tricks .cz { color: var(--dim); font-size: 12px; }
+  .tricks p { margin: 6px 0 0; font-size: 13px; } .req { color: var(--gold); font-size: 12px; margin-top: 4px; }
+  .tricks .small { width: 96px; height: 56px; margin-top: 6px; }
+  body { padding-bottom: 10px; }
+</style>
+</head>
+<body>
+<main style="max-width:1100px">
+  <h2>Tricks · learn with coins, show off in matches</h2>
+  <div class="ctl" style="display:flex;gap:12px;margin-bottom:10px">
+    <label><input type="checkbox" id="slow"> slow motion</label>
+    <span class="dim">Small picture under each card = real size on the pitch.</span>
+  </div>
+  <div class="tricks" id="grid"></div>
+</main>
+<script type="module">
+import { SCENES, drawScene } from './tricks.js';
+const grid = document.getElementById('grid');
+const cards = SCENES.map((sc) => {
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = `<canvas width="96" height="56"></canvas><h3>${sc.name[0] + sc.name.slice(1).toLowerCase()}</h3><div class="cz">${sc.cz}</div>
+    <div class="req">${sc.who} · ${sc.need}</div><p>${sc.effect}</p><canvas class="small" width="96" height="56"></canvas>`;
+  grid.appendChild(d);
+  return { sc, big: d.querySelector('canvas').getContext('2d'), small: d.querySelector('.small').getContext('2d') };
+});
+let T = 0, last = performance.now(), manual = false;
+const slow = document.getElementById('slow');
+const draw = () => { for (const c of cards) { const t = T % (c.sc.len + 0.6); drawScene(c.big, c.sc, t); drawScene(c.small, c.sc, t); } };
+function frame(now) { if (!manual) { T += Math.min(0.1, (now - last) / 1000) * (slow.checked ? 0.35 : 1); draw(); } last = now; requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__setTime = (t) => { manual = true; T = t; draw(); };
+if (new URLSearchParams(location.search).get('slow')) slow.checked = true;
+</script>
+</body>
+</html>
