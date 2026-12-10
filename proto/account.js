@@ -9,7 +9,9 @@ let fb = null;
 async function lib() {
   if (fb) return fb;
   const [app, auth, fs] = await Promise.all([import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
-  const a = app.getApps()[0] || app.initializeApp(firebaseConfig);
+  // iPhone/Safari blocks the sign-in handler on a foreign domain: on our own domain the handler is served from the same origin
+  const own = /(^|\.)pixkicker\.app$/.test(location.hostname);
+  const a = app.getApps()[0] || app.initializeApp(own ? { ...firebaseConfig, authDomain: 'pixkicker.app' } : firebaseConfig);
   fb = { auth, fs, A: auth.getAuth(a), db: fs.getFirestore(a) };
   return fb;
 }
@@ -20,16 +22,26 @@ export function warm() { if (!DEV && localStorage.getItem('pk_auth')) lib().catc
 export async function currentUser() {
   if (DEV) return { uid: 'dev', email: 'dev' };
   if (!localStorage.getItem('pk_auth')) return null;
-  const { A } = await lib(); await A.authStateReady();
+  const { auth, A } = await lib();
+  await auth.getRedirectResult(A).catch(() => null); // back from the Google page (iPhone, home-screen app, blocked popup)
+  await A.authStateReady();
   if (!A.currentUser) localStorage.removeItem('pk_auth');
   return A.currentUser ? { uid: A.currentUser.uid, email: A.currentUser.email } : null;
 }
 export async function signIn() {
   if (DEV) return { uid: 'dev', email: 'dev' };
   const { auth, A } = await lib();
-  const r = await auth.signInWithPopup(A, new auth.GoogleAuthProvider());
+  const prov = new auth.GoogleAuthProvider();
   localStorage.setItem('pk_auth', '1');
-  return { uid: r.user.uid, email: r.user.email };
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) { await auth.signInWithRedirect(A, prov); return null; } // no popups in a home-screen app
+  try {
+    const r = await auth.signInWithPopup(A, prov);
+    return { uid: r.user.uid, email: r.user.email };
+  } catch (e) {
+    if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/cancelled-popup-request') { await auth.signInWithRedirect(A, prov); return null; } // comes back to #me signed in
+    localStorage.removeItem('pk_auth'); throw e;
+  }
 }
 export async function signOut() {
   localStorage.removeItem('pk_auth');

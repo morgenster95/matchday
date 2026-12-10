@@ -221,7 +221,7 @@ async function doSignIn() {
     navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {});
     say('Google sign-in does not work inside Instagram. Tap ••• and "Open in browser" (link copied).', true); return null;
   }
-  try { acct.user = await acc.signIn(); await loadAcct(); return acct.user; } catch (e) { say('Sign-in failed. Try again.', true); return null; }
+  try { const u = await acc.signIn(); if (!u) return null; acct.user = u; await loadAcct(); return acct.user; } catch (e) { say('Sign-in failed. Try again.', true); return null; }
 }
 function claimBox() {
   if (!ME) return `<h2>Already claimed?</h2><div class="card"><p class="dim" style="margin:0 0 8px">Sign in with the Google account you used to claim your player.</p><button class="kbtn" id="accIn" style="width:100%">Sign in with Google</button><p id="accMsg" class="pending"></p></div>`;
