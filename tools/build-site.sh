@@ -8,4 +8,5 @@ cp proto/index.html proto/game.js proto/demo.js proto/font.js proto/pose.js prot
 cp -r proto/sprites dist/proto/ 2>/dev/null || true
 cp sim/match.js dist/sim/
 cp brand/pixkicker_avatar_A.jpg dist/brand/
+cp -r media dist/media   # images and videos for IG publishing (Firebase until assets.pixkicker.app works)
 echo "dist: $(du -sh dist | cut -f1)"

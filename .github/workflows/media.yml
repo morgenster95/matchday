@@ -1,10 +1,8 @@
 # Media mirror for images and videos (IG publishing, big game assets): GitHub Pages behind assets.pixkicker.app (Cloudflare proxy hides GitHub).
 name: media
+# NOT ACTIVE until the domain pixkicker.app works (without it the Pages URL would reveal the repo). Until then media go to Firebase Hosting (/media/).
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['media/**', '.github/workflows/media.yml']
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:

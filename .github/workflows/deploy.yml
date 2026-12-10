@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['site/**', 'proto/**', 'sim/**', 'brand/**', 'firebase.json', 'tools/build-site.sh', '.github/workflows/deploy.yml']
+    paths: ['site/**', 'media/**', 'proto/**', 'sim/**', 'brand/**', 'firebase.json', 'tools/build-site.sh', '.github/workflows/deploy.yml']
 concurrency: { group: deploy, cancel-in-progress: false }
 jobs:
   deploy:
