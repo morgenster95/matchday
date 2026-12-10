@@ -2,7 +2,7 @@
 Usage: python3 promo/audio.py <v> <reel.json> <vo.mp3> <out.wav>
   reel.json = window.REEL of promo/reel.html (dur + cue times, written by the recorder), vo.mp3 = the voiceover.
   The music ducks under the voice."""
-import sys, wave, json, subprocess
+import sys, os, wave, json, subprocess
 import numpy as np
 SR = 44100
 rng = np.random.default_rng(3)
@@ -152,6 +152,11 @@ def riser(at, d):
     x = lowpass(x, 6) * (tt / d) ** 2 * 0.35
     add(x, at)
     for i in range(4): add(tom(80 + i * 8) * 0.6, at + d - 0.6 + i * 0.15, 0.8)   # drum roll into the hit
+def sfxfile(name):   # ElevenLabs sound effect (promo/vo/sfx_<name>.mp3, free plan) or None
+    p = os.path.join(os.path.dirname(VOF), f'sfx_{name}.mp3')
+    if not os.path.exists(p): return None
+    raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', p, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'])
+    return np.frombuffer(raw, dtype=np.int16).astype(float) / 32768
 def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 music = mix.copy(); mix[:] = 0   # sound effects go to their own track
@@ -159,8 +164,15 @@ music = mix.copy(); mix[:] = 0   # sound effects go to their own track
 if V == '4':
     g0 = C['goals'][0]
     n = int(1.7 * SR); tr = np.arange(n) / SR; add(lowpass(rng.uniform(-1, 1, n), 5) * (tr / 1.7) ** 2 * 0.4, g0 - 1.7)   # swell into the goal
-    thump(g0); crowd(g0, 4.0, 0.75)
-    for g in C['goals'][1:]: thump(g - 0.05); crowd(g, 2.2, 0.45)
+    roar, murmur, cheer = sfxfile('roar'), sfxfile('murmur'), sfxfile('cheer')
+    thump(g0)
+    if roar is not None: add(roar, g0 - 0.2, 0.9)
+    else: crowd(g0, 4.0, 0.75)
+    if murmur is not None: add(np.tile(murmur, 3)[: int((g0 + 0.3) * SR)], 0, 0.5 * 1.0)   # tense crowd under the build-up
+    for g in C['goals'][1:]:
+        thump(g - 0.05)
+        if cheer is not None: add(cheer, g - 0.1, 0.8)
+        else: crowd(g, 2.2, 0.45)
     for i in range(6): blip(C['type'] + i / 9, 90)
     chime(C['hit'], (67, 72, 76, 79)); chime(C['gold'])
 elif V == '3':

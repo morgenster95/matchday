@@ -20,6 +20,7 @@ jobs:
         run: |
           mkdir -p promo/vo; S=$(case $V in 1) echo a;; 2) echo b;; 4) echo d;; *) echo c;; esac)
           gh release download media -p "vo_${S}_${VOICE}.*" -D promo/vo --clobber
+          gh release download media -p "sfx_*.mp3" -D promo/vo --clobber || true
       - name: Record
         run: |
           python3 -m http.server 5190 > /dev/null 2>&1 &
