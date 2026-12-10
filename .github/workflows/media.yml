@@ -1,0 +1,19 @@
+# Media mirror for images and videos (IG publishing, big game assets): GitHub Pages behind assets.pixkicker.app (Cloudflare proxy hides GitHub).
+name: media
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['media/**', '.github/workflows/media.yml']
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: media }
+      - uses: actions/deploy-pages@v4
