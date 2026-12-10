@@ -60,7 +60,7 @@ async function main() {
   for (const item of todo) {
     if (item.published || done.has(item.id)) { console.log(`= ${item.id}: already published`); continue; }
     if (process.env.DRY_RUN) { console.log(`(dry) ${item.id}: ${item.type} ${item.files.join(', ')}`); continue; }
-    if (!(await live(item))) { console.log(`… ${item.id}: file not on ${MEDIA} yet, next round`); continue; }
+    if (!(await live(item))) { console.log(`… ${item.id}: file not on ${MEDIA} yet, next round`); if (process.env.NEED_DEPLOY) fs.writeFileSync(process.env.NEED_DEPLOY, item.id); continue; }
     if ((item.fails || 0) >= 6) { console.log(`✖ ${item.id}: gave up after 6 tries: ${item.lastError}`); continue; }
     try { item.published = await publish(item); } catch (e) {
       item.fails = (item.fails || 0) + 1; item.lastError = `${new Date().toISOString()} ${String(e.message).slice(0, 300)}`;

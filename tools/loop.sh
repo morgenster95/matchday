@@ -7,6 +7,7 @@ MINUTES=${LOOP_MINUTES:-330}
 END=$(( $(date +%s) + MINUTES * 60 ))
 DEPLOYED=""
 export REPLIED_LOG="${RUNNER_TEMP:-/tmp}/replied.txt" PUBLISHED_LOG="${RUNNER_TEMP:-/tmp}/published.txt"
+export NEED_DEPLOY="${RUNNER_TEMP:-/tmp}/need-deploy" # publish.mjs: a queued file is not on the site yet -> deploy again (it may have just reached the release)
 touch "$REPLIED_LOG" "$PUBLISHED_LOG"
 FAILS=0
 
@@ -31,6 +32,7 @@ round() {
     git commit -qm "loop: $(date -u +%FT%TZ)" || return 1
     git push -q origin HEAD:main || { echo "push collision, round repeats"; return 2; }
   fi
+  [ -f "$NEED_DEPLOY" ] && { rm -f "$NEED_DEPLOY"; DEPLOYED=""; }
   if [ "$(git rev-parse HEAD)" != "$DEPLOYED" ]; then
     bash tools/build-site.sh > /dev/null || { echo "build failed"; return 1; }
     if firebase deploy --only hosting --non-interactive --project pixkicker > "${RUNNER_TEMP:-/tmp}/deploy.log" 2>&1; then
