@@ -35,6 +35,14 @@ export const ALIASES = {
   IRL: ['ireland', 'eire', 'irish', 'republic of ireland'],
   SCO: ['scotland', 'scottish', 'alba'],
   TUR: ['turkey', 'turkiye', 'turkish'],
+  SVK: ['slovakia', 'slovensko', 'slovak', 'slovakian'],
+  IDN: ['indonesia', 'indonesian', 'indo'],
+  NEP: ['nepal', 'nepali', 'nepalese'],
+  HUN: ['hungary', 'magyarorszag', 'hungarian', 'magyar'],
+  UKR: ['ukraine', 'ukrainian', 'ukraina'],
+  IND: ['india', 'indian', 'bharat'],
+  EGY: ['egypt', 'egyptian', 'misr'],
+  GHA: ['ghana', 'ghanaian', 'black stars'],
 };
 // words that contain an alias but mean something else
 const BLOCK = ['north korea', 'northern ireland', 'new england', 'south america', 'latin america', 'central america', 'north america', 'americano', 'french fries', 'polish my'];
@@ -42,7 +50,7 @@ const BLOCK = ['north korea', 'northern ireland', 'new england', 'south america'
 // flags: regional indicator pairs (ISO 3166 alpha-2), England and Scotland are tag sequences
 const ISO2 = { BR: 'BRA', CZ: 'CZE', US: 'USA', AR: 'ARG', NL: 'NED', DE: 'GER', IT: 'ITA', MX: 'MEX', PL: 'POL', JP: 'JPN', NG: 'NGA', ES: 'ESP', FR: 'FRA',
   PT: 'POR', BE: 'BEL', HR: 'CRO', UY: 'URU', CO: 'COL', KR: 'KOR', MA: 'MAR', SN: 'SEN', AU: 'AUS', CA: 'CAN', CH: 'SUI', DK: 'DEN', SE: 'SWE',
-  NO: 'NOR', AT: 'AUT', IE: 'IRL', TR: 'TUR', GB: 'ENG' };
+  NO: 'NOR', AT: 'AUT', IE: 'IRL', TR: 'TUR', GB: 'ENG', SK: 'SVK', ID: 'IDN', NP: 'NEP', HU: 'HUN', UA: 'UKR', IN: 'IND', EG: 'EGY', GH: 'GHA' };
 const TAGFLAG = { gbeng: 'ENG', gbsct: 'SCO' };
 
 export function flagsIn(text) {

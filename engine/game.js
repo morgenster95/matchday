@@ -169,6 +169,9 @@ export function settle(state) {
 export function step(state, nowMs) {
   const log = [];
   const date = dateKey(nowMs);
+  for (const c of CODES) if (!state.teams[c]) state.teams[c] = blankRow(); // nations added later
+  // nations were added before anything was played today: draw today's fixtures again
+  if (state.today && !state.today.settled && state.today.slots.length * 2 !== CODES.length && !state.today.slots.some((x) => x.lock)) { state.day--; state.today = null; log.push('fixtures redrawn for the new nation list'); }
   if (state.today && !state.today.settled && (state.today.date < date || nowMs >= dayStartMs(state.today.date) + EVENING * 60000)) {
     settle(state); log.push(`evening edition: day ${state.today.day} settled`);
   }
@@ -219,7 +222,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
     if (nations.length === 0) {
       const t = text.trim();
       if (t.length < 4 || t.length > 30 || t.split(/\s+/).length > 3 || !/^[\p{L} .'-]+$/u.test(t)) return null; // a short country-like word only
-      return { type: 'unknown', reply: `@${handle}, ${t} is not in the league yet. We play with 32 nations: ${Object.values(NATIONS).map((n) => n.name).join(', ')}. Comment one of them and your footballer is ready.` };
+      return { type: 'unknown', reply: `@${handle}, ${t} is not in the league yet. We play with ${CODES.length} nations: ${Object.values(NATIONS).map((n) => n.name).join(', ')}. Comment one of them and your footballer is ready.` };
     }
     if (nations.length !== 1) return null;
     const nation = nations[0];

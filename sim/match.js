@@ -67,6 +67,14 @@ export const NATIONS = {
   IRL: { name: 'Ireland', kit: { shirt: '#2f9e4f', shorts: '#f2f2f2', socks: '#2f9e4f' } },
   SCO: { name: 'Scotland', kit: { shirt: '#23306b', shorts: '#f2f2f2', socks: '#23306b' } },
   TUR: { name: 'Turkey', kit: { shirt: '#d63a3a', shorts: '#d63a3a', socks: '#f2f2f2' } },
+  SVK: { name: 'Slovakia', kit: { shirt: '#f2f2f2', shorts: '#2a55c9', socks: '#d63a3a' } },
+  IDN: { name: 'Indonesia', kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#d63a3a' } },
+  NEP: { name: 'Nepal', kit: { shirt: '#d63a3a', shorts: '#23306b', socks: '#d63a3a' } },
+  HUN: { name: 'Hungary', kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#357f33' } },
+  UKR: { name: 'Ukraine', kit: { shirt: '#f2d22e', shorts: '#2a55c9', socks: '#f2d22e' } },
+  IND: { name: 'India', kit: { shirt: '#2a55c9', shorts: '#2a55c9', socks: '#f2f2f2' } },
+  EGY: { name: 'Egypt', kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#23306b' } },
+  GHA: { name: 'Ghana', kit: { shirt: '#f2f2f2', shorts: '#f2f2f2', socks: '#f2d22e' } },
 };
 
 export const POS = ['GK', 'DEF', 'MID', 'FWD'];

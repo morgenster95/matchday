@@ -81,6 +81,7 @@ async function main() {
       if (state.commandsDone.includes(c.id)) continue;
       if (c.cmd === 'enlist') console.log(`✍ ${c.handle}: ${applyComment(state, { id: `cmd-${c.id}`, username: c.handle, text: c.text }, NOW())?.type || 'nothing'}`);
       if (c.cmd === 'claim') console.log(`✍ claim @${c.handle}: ${confirmClaim(state, c.handle, c.uid)}`); // { handle, uid } when IG hides the code comment
+      if (c.cmd === 'unsee') state.seenComments = state.seenComments.filter((id) => !c.suffixes.some((x) => id.endsWith(x))); // answer these comments again
       if (c.cmd === 'news') state.news.push({ day: state.day, kind: 'special', text: c.text });
       state.commandsDone.push(c.id);
     }
