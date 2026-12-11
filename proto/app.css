@@ -2,7 +2,7 @@
 :root { --bg: #101417; --panel: #171d22; --ink: #e6eadf; --muted: #95a39a; --line: #34414a; --accent: #f2b53f; --red: #b8432f; --gold: #f2b53f; --card: #1b232a; --txt: #e6eadf; --dim: #95a39a; }
 html, body { height: 100%; }
 body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 20px/1.15 'VT323', monospace; overflow: hidden;
-  display: grid; grid-template-columns: 1fr 420px; grid-template-rows: 64px 1fr; grid-template-areas: 'hud side' 'stage side'; }
+  display: grid; grid-template-columns: 1fr clamp(420px, 36vw, 640px); grid-template-rows: 64px 1fr; grid-template-areas: 'hud side' 'stage side'; }
 h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; font-weight: 400; letter-spacing: .04em; }
 #hud { grid-area: hud; display: flex; align-items: center; gap: 18px; padding: 6px 18px; background: #0b0e10; border-bottom: 2px solid #000; }
 #hud .brand { flex: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; }
@@ -55,7 +55,7 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 #panel .card { background: #11171b; border: 2px solid #0a0d0f; border-radius: 0; }
 #panel table { font-family: 'VT323', monospace; font-size: 18px; }
 #panel .btn { border-radius: 0; font-family: 'Silkscreen', monospace; font-weight: 400; font-size: 11px; }
-#panel .grid2 { grid-template-columns: 1fr 1fr; }
+#panel .grid2 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 #modal .sheet { font-family: 'VT323', monospace; font-size: 20px; border-radius: 0; border: 2px solid var(--accent); }
 @media (max-width: 860px) {
   body { overflow: auto; display: block; padding-bottom: 64px; }
@@ -145,3 +145,5 @@ em.minus { left: 70px; top: 0; color: #ff6b5a; }
 @keyframes statpop { 0% { transform: scale(1); } 35% { transform: scale(1.6); } 100% { transform: scale(1); } }
 @keyframes floatup { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
 @keyframes coinshake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+#panel { overflow-x: hidden; } #panel .card.nation { min-width: 0; } #panel .card.nation b { overflow-wrap: anywhere; }
