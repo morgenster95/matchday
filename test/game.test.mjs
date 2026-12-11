@@ -141,3 +141,21 @@ test('statistics are counted after a match: shots, saves, clean sheets', async (
   assert.ok(ps.every((p) => p.apps === 0 || p.st), 'every player with matches has stats');
   const k = ps.find((p) => p.pos === 'GK' && p.apps); if (k) assert.ok(k.st.saves + k.st.conceded >= 0 && 'cs' in k.st);
 });
+
+test('extra events (red cards, penalties, offsides, tackles) do not change the goals of a match, and highlights are picked', async () => {
+  const { playMatch, makeRng, NATIONS } = await import('../sim/match.js');
+  const { highlightsOf, elapsedAt } = await import('../engine/highlights.js');
+  const codes = Object.keys(NATIONS); let kinds = new Set();
+  const slots = [];
+  for (let i = 0; i < 30; i++) {
+    const m = playMatch({ code: codes[i], squad: [] }, { code: codes[i + 1], squad: [] }, makeRng(i));
+    m.events.forEach((e) => kinds.add(e.type));
+    slots.push({ h: codes[i], a: codes[i + 1], result: { score: m.score, xi: [[], []], events: m.events } });
+    assert.equal(m.events.filter((e) => e.type === 'goal').length, m.score[0] + m.score[1]);
+    assert.ok(m.stats[m.xi[0][0].handle].passes >= 0);
+  }
+  for (const k of ['goal', 'save', 'miss', 'yellow', 'offside', 'tackle']) assert.ok(kinds.has(k), k);
+  const hl = highlightsOf(slots);
+  assert.ok(hl.length > 0 && hl.length <= 12 && hl.every((h) => h.t >= 0 && h.t <= 28 * 60));
+  assert.equal(Math.round(elapsedAt(45)), 750); assert.equal(Math.round(elapsedAt(90)), 1680);
+});

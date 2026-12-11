@@ -27,7 +27,7 @@ round() {
   export IG_REPLY=$([ "$(node -p "require('./data/loop.json').reply")" = "true" ] && echo 1 || echo 0)
   node bot/poll.mjs || echo "poll failed"
   node bot/publish.mjs --due || echo "publish failed"
-  git add data/state.json data/world.json marketing/queue.json
+  git add data/state.json data/world.json data/archive marketing/queue.json
   if ! git diff --cached --quiet; then
     git commit -qm "loop: $(date -u +%FT%TZ)" || return 1
     git push -q origin HEAD:main || { echo "push collision, round repeats"; return 2; }

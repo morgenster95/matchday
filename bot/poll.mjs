@@ -6,6 +6,16 @@ import path from 'node:path';
 import { ig, igPost, mediaToPoll, comments, TOKEN, USER } from './ig.js';
 import { applyComment, step, confirmClaim, applyOrders, SITE, START_COINS, addEntry } from '../engine/game.js';
 import { ROOT, loadState, saveState, writeWorld } from './state.mjs';
+// Every finished matchday is kept for good (data/archive/<date>.json): seed, frozen squads, level and the full event list of each match,
+// so the same match can be played again later (YouTube cut-downs, reels) even after the simulation code changes.
+function archiveDay(state) {
+  const T = state.today; if (!T || !T.settled) return;
+  const f = path.join(ROOT, 'data', 'archive', `${T.date}.json`); if (fs.existsSync(f)) return;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const h = state.history.at(-1);
+  fs.writeFileSync(f, JSON.stringify({ date: T.date, day: T.day, season: T.season, hl: h?.hl || [], slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock, result: s.result })) }));
+  console.log(`archive: data/archive/${T.date}.json`);
+}
 
 const DRY = !!process.env.DRY_RUN;
 const NOW = () => (process.env.NOW ? Date.parse(process.env.NOW) : Date.now());
@@ -108,6 +118,6 @@ async function main() {
     console.log(`comments: ${n} new actions, ${Object.keys(state.players).length} players`);
   } else console.log('IG_ACCESS_TOKEN / IG_USER_ID missing: comments skipped');
 
-  if (!DRY) { saveState(state); writeWorld(state, NOW()); }
+  if (!DRY) { saveState(state); writeWorld(state, NOW()); archiveDay(state); }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

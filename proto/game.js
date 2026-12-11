@@ -325,7 +325,25 @@ const Step = {
       S.resetting = false; this.f.force = null; give(this.f); return true;
     },
   }),
-  foul: (h) => ({
+  tackle: (ev) => ({   // a clean tackle: the defender runs at the man with the ball and wins it
+    start() {
+      this.d = byHandle(ev.player); this.v = byHandle(ev.victim); this.t = 5; this.won = false;
+      if (!this.d || !this.v) { this.t = 0; return; }
+      give(this.v); this.v.force = null; this.d.force = { follow: this.v, sp: 13 };
+    },
+    update(dt) {
+      this.t -= dt; if (this.t <= 0) { if (this.d) this.d.force = null; return true; }
+      if (!this.won && Math.hypot(this.d.x - this.v.x, this.d.y - this.v.y) < 1.6) {
+        this.won = true; this.v.anim = 'fall'; this.v.animT = 0.8; give(this.d); this.d.force = null; toast(`TACKLE - ${this.d.label}`, '#9be3ff', 1.8); this.t = 0.8;
+      }
+      return false;
+    },
+  }),
+  offside: (ev) => ({
+    start() { const a = byHandle(ev.player); this.t = 1.6; if (a) { a.force = null; toast(`OFFSIDE - ${a.label}`, '#ffd27a', 1.8); if (!REC) sfx.whistle(1); } },
+    update(dt) { this.t -= dt; return this.t <= 0; },
+  }),
+  foul: (h, label = 'YELLOW CARD', color = '#f2d22e') => ({
     start() {
       const a = byHandle(h); this.a = a; this.t = 2.2;
       const victims = S.actors.filter((q) => q.ti !== a.ti && !q.gk);
@@ -336,7 +354,7 @@ const Step = {
       this.t -= dt;
       if (!this.hit && Math.hypot(this.a.x - this.v.x, this.a.y - this.v.y) < 1.6) {
         this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
-        toast(`YELLOW CARD - ${this.a.label}`, '#f2d22e', 2.2);
+        toast(`${label} - ${this.a.label}`, color, 2.2); if (!REC) sfx.whistle(1);
       }
       if (this.t <= 0) { this.a.force = null; return true; }
       return false;
@@ -366,7 +384,7 @@ function speakLine(id, prio) {
 }
 function comment(kind, ev, extra = {}) {
   if (REC || !S) return;
-  if (kind === 'kickoff' || kind === 'second') sfx.whistle(1); else if (kind === 'halftime') sfx.whistle(2); else if (kind === 'yellow') sfx.whistle(1); else if (/^full/.test(kind)) sfx.whistle(3); else if (kind === 'injury') sfx.miss();
+  if (kind === 'kickoff' || kind === 'second') sfx.whistle(1); else if (kind === 'halftime') sfx.whistle(2); else if (/^full/.test(kind)) sfx.whistle(3); else if (kind === 'injury') sfx.miss();
   const min = ev ? ev.minute : Math.floor(S.minute || 0), l = speak(kind, { min, p: ev ? ev.player : '' }, `${S.idx}:${ev ? ev.minute : S.minute}`);
   // a real player involved (scorer, shooter, keeper, booked, hurt): his Instagram name goes in front of the line
   const act = ev && [byHandle(ev.player), byHandle(ev.keeper)].find((x) => x && !x.p.ai && !ANON);
@@ -374,9 +392,10 @@ function comment(kind, ev, extra = {}) {
   speakLine(l.id, /^(goal|bicycle|header|chip)/.test(kind) ? 3 : kind === 'filler' ? 1 : 2);
 }
 function commentGoal(ev) {
+  S.goalsBy = S.goalsBy || {}; const gn = (S.goalsBy[ev.player] = (S.goalsBy[ev.player] || 0) + 1);
   const a = byHandle(ev.player), d = S.score[ev.team] - S.score[ev.team ? 0 : 1];
   const kind = ev.trick === 'bicycle' ? 'bicycle' : ev.trick === 'header' ? 'header' : ev.trick === 'chip' ? 'chip' : a && !a.p.ai && !ANON ? 'goalReal' : ev.minute >= 85 ? 'goalLate' : d === 0 ? 'goalEqualiser' : d >= 3 ? 'goalRout' : d === 1 ? 'goalLead' : ev.assist ? 'goalAssist' : 'goal';
-  comment(kind, ev);
+  if (gn === 3) { bigText(['HAT-TRICK!', `${a?.label || ''} ${ev.minute}'`], 3.4); comment('hatTrick', ev); } else comment(kind, ev);
 }
 function toast(text, color = '#fff', t = 2) { S.toast = { text, color, t }; }
 function bigText(lines, t = 2.6) { S.big = { lines, t }; }
@@ -423,7 +442,7 @@ function phaseSteps(ph) {
     for (const a of chain) st.push({ start() { if (S.ball.holder === a) { this.ok = true; return; } this.s = Step.passTo(a); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } }, Step.dribble(0.5));
     st.push({ start() { if (S.ball.holder === shooter) { this.ok = true; return; } this.s = Step.passTo(shooter, 28); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
     const d = dirOf(e.team), gx = goalX(e.team);
-    if (e.type === 'goal' && e.trick && MT[e.trick]) {
+    if (e.type === 'goal' && e.trick && MT[e.trick] && !e.pen) {
       // trick goal: a cross from the wing (bicycle kick, header) or a run at the keeper (chip)
       const crosser = byHandle(e.assist) || chain.find((q) => q !== shooter);
       if (MT[e.trick].cross && crosser && crosser !== shooter) {
@@ -443,7 +462,8 @@ function phaseSteps(ph) {
       st.push(Step.reset(e.team ? 0 : 1));
       return st;
     }
-    st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
+    if (e.pen) { st.push(Step.call(() => { bigText(['PENALTY', `${shooter.label} ${e.minute}'`], 2.2); comment('penalty', e); })); st.push(Step.dribble(1.6, gx - d * 11, 34)); st.push(Step.wait(0.8)); }
+    else st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
     st.push(Step.shot(e));
     if (e.type === 'goal') {
       st.push(Step.call(() => {
@@ -465,6 +485,9 @@ function phaseSteps(ph) {
     }
     return st;
   }
+  if (ph.kind === 'red') { addLog(`${ph.ev.minute}' RED CARD ${byHandle(ph.ev.player).label}`); comment('red', ph.ev); return [Step.foul(ph.ev.player, 'RED CARD', '#ff4a3a'), Step.wait(0.6)]; }
+  if (ph.kind === 'offside') { addLog(`${ph.ev.minute}' offside ${byHandle(ph.ev.player).label}`); comment('offside', ph.ev); return [Step.offside(ph.ev), Step.intercept(ph.ev.team ? 0 : 1)]; }
+  if (ph.kind === 'tackle') { addLog(`${ph.ev.minute}' tackle ${byHandle(ph.ev.player).label}`); comment('tackle', ph.ev); return [Step.intercept(ph.ev.team ? 0 : 1), Step.tackle(ph.ev), Step.wait(0.3)]; }
   if (ph.kind === 'yellow') { addLog(`${ph.ev.minute}' yellow card ${byHandle(ph.ev.player).label}`); comment('yellow', ph.ev); return [Step.foul(ph.ev.player), Step.wait(0.3)]; }
   if (ph.kind === 'injury') { addLog(`${ph.ev.minute}' injury ${byHandle(ph.ev.player).label}`); comment('injury', ph.ev); return [Step.injury(ph.ev)]; }
   if (ph.kind === 'ht') {

@@ -5,6 +5,7 @@
 // each match is locked (squads frozen, result computed) ~10 min before kick-off · 21:00 evening edition
 // (table, coins, diaries, injuries). The web replays every locked match from the same frozen squads and seed,
 // so everyone sees the same match and the same result.
+import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
@@ -110,6 +111,13 @@ export function ensurePlayers(state) {
   return log;
 }
 
+// what is kept of a played match: score, man of the match, who played, the events and the match statistics of the real players
+const resultOf = (m, strip) => {
+  const real = new Set(m.xi.flat().filter((p) => !p.ai).map((p) => p.handle)), stats = {};
+  for (const h of real) if (m.stats?.[h]) stats[h] = m.stats[h];
+  return { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: strip ? m.events.map((e) => ({ ...e, chain: undefined, y: undefined })) : m.events, stats };
+};
+
 export function lockDue(state, nowMs) {
   const T = state.today; if (!T) return [];
   const out = [];
@@ -117,7 +125,7 @@ export function lockDue(state, nowMs) {
     if (s.lock || nowMs < kickoff(dayStartMs(T.date), i) - LOCK_MIN * 60000) return;
     s.lock = { at: new Date(nowMs).toISOString(), level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] };
     const m = replay(s);
-    s.result = { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: m.events.map((e) => ({ ...e, chain: undefined, y: undefined })) };
+    s.result = resultOf(m, true);
     out.push(s);
   });
   return out;
@@ -158,7 +166,7 @@ export function settle(state) {
   const rng = makeRng(hash(`settle:${T.date}`));
   const results = [];
   for (const s of T.slots) {
-    if (!s.lock) { s.lock = { at: null, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: m.events }; }
+    if (!s.lock) { s.lock = { at: null, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = resultOf(m, false); }
     const r = s.result, [g0, g1] = r.score;
     for (const [code, f, a] of [[s.h, g0, g1], [s.a, g1, g0]]) {
       const t = state.teams[code];
@@ -183,7 +191,14 @@ export function settle(state) {
           if (e.player === p.handle && (e.type === 'goal' || e.type === 'save' || e.type === 'miss')) { t.shots++; if (e.type !== 'miss') t.onTarget++; }
           if (e.player === p.handle && e.type === 'yellow') t.yellow++;
           if (p.pos === 'GK' && e.keeper === p.handle && e.type === 'save') t.saves++;
+          if (e.player === p.handle && e.type === 'red') t.red = (t.red || 0) + 1;
+          if (e.player === p.handle && e.type === 'offside') t.offside = (t.offside || 0) + 1;
+          if (e.player === p.handle && e.pen && e.type === 'goal') t.penGoals = (t.penGoals || 0) + 1;
+          if (e.player === p.handle && e.pen && e.type !== 'goal') t.penMiss = (t.penMiss || 0) + 1;
         }
+        const mine = r.events.filter((e) => e.type === 'goal' && e.player === p.handle).length;
+        if (mine >= 3) t.hat = (t.hat || 0) + 1;
+        const ms = r.stats?.[p.handle]; if (ms) { t.tackles = (t.tackles || 0) + ms.tackles; t.passes = (t.passes || 0) + ms.passes; t.passOk = (t.passOk || 0) + ms.passOk; }
         if (p.pos === 'GK') t.conceded += against;
         if ((p.pos === 'GK' || p.pos === 'DEF') && against === 0) t.cs++;
       }
@@ -202,7 +217,7 @@ export function settle(state) {
   // players who joined after their nation's match was locked
   for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, T.slots.some((x) => x.h === p.nation || x.a === p.nation) ? 'Watched the match from the stands. My first match is coming up.' : `Rest day. ${nationName(p.nation)} was not drawn today. Nations take turns, so our match is coming up.`);
   // the last two days stay replayable (seed + frozen squads): the web shows them as recordings before a match goes live
-  state.history.push({ day: T.day, date: T.date, season: T.season, results, rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads } })) });
+  state.history.push({ day: T.day, date: T.date, season: T.season, results, hl: highlightsOf(T.slots), rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads } })) });
   for (const h of state.history.slice(0, -2)) delete h.rec;
   T.settled = true;
   return results;

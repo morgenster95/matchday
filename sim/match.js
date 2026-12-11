@@ -232,7 +232,27 @@ export function playMatch(home, away, rng, tune = TUNE) {
     if (p?.tricks?.includes('backflip')) e.celebrate = 'backflip';
   }
 
-  return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], rating: [H.str.rating, A.str.rating] };
+  // ---- extras on their own random stream (the goals, saves and scores above are unchanged by them):
+  // penalties (a flag on a shot), red cards, offsides, key tackles and per-player match statistics
+  const x2 = makeRng(Math.floor(rng() * 4294967296)), minute = () => 1 + x2.int(90);
+  for (const e of events) if ((e.type === 'goal' || e.type === 'save' || e.type === 'miss') && x2() < 0.014 && byH.get(e.player)?.pos !== 'DEF') e.pen = true;
+  const tk = new Map();
+  for (const [ti, T] of [[0, H], [1, A]]) {
+    const O = ti ? H : A;
+    if (x2() < 0.07) events.push({ minute: minute(), team: ti, type: 'red', player: x2.pick(T.xi.filter((q) => q.pos !== 'GK')).handle });
+    for (let i = 0, n = x2.poisson(1.4); i < n; i++) events.push({ minute: minute(), team: ti, type: 'offside', player: x2.pick(T.xi.filter((q) => q.pos === 'FWD' || q.pos === 'MID')).handle });
+    for (let i = 0, n = x2.poisson(1.6); i < n; i++) {
+      const p = x2.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID')), v = x2.pick(O.xi.filter((q) => q.pos === 'FWD' || q.pos === 'MID'));
+      events.push({ minute: minute(), team: ti, type: 'tackle', player: p.handle, victim: v.handle }); tk.set(p.handle, (tk.get(p.handle) || 0) + 1);
+    }
+  }
+  events.sort((a, b) => a.minute - b.minute);
+  const stats = {};
+  for (const p of [...H.xi, ...A.xi]) {
+    const base = { GK: [0, 18], DEF: [3.2, 40], MID: [2.4, 55], FWD: [0.8, 28] }[p.pos], passes = Math.round(base[1] * (0.8 + 0.4 * x2()));
+    stats[p.handle] = { tackles: x2.poisson(base[0] * p.stats.def / 50) + (tk.get(p.handle) || 0), passes, passOk: Math.round(passes * Math.min(0.96, Math.max(0.4, 0.5 + p.stats.pass / 220 + (x2() - 0.5) * 0.1))) };
+  }
+  return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], rating: [H.str.rating, A.str.rating], stats };
 }
 
 // Coins after a match (per player of the nation).

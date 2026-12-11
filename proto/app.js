@@ -157,10 +157,11 @@ function tableView() {
 function statTiles(p) {   // real statistics, counted after every match
   const t = p.st || {}, n = (k) => t[k] || 0, per = p.apps ? (p.goals / p.apps).toFixed(2) : '0.00';
   const base = [['Apps', p.apps], ['Goals', p.goals], ['Assists', p.assists], ['Player of match', p.motm || 0]];
+  const acc = t.passes ? Math.round(100 * (t.passOk || 0) / t.passes) + '%' : '-';
   let more;
-  if (p.pos === 'GK') more = [['Saves', n('saves')], ['Save %', n('saves') + n('conceded') ? Math.round(100 * n('saves') / (n('saves') + n('conceded'))) + '%' : '-'], ['Clean sheets', n('cs')], ['Conceded', n('conceded')]];
-  else if (p.pos === 'DEF') more = [['Clean sheets', n('cs')], ['Shots', n('shots')], ['Yellow cards', n('yellow')], ['Goals / game', per]];
-  else more = [['Shots', n('shots')], ['On target', n('onTarget')], ['Goals / game', per], ['Yellow cards', n('yellow')]];
+  if (p.pos === 'GK') more = [['Saves', n('saves')], ['Save %', n('saves') + n('conceded') ? Math.round(100 * n('saves') / (n('saves') + n('conceded'))) + '%' : '-'], ['Clean sheets', n('cs')], ['Conceded', n('conceded')], ['Pass %', acc], ['Yellow / red', `${n('yellow')} / ${n('red')}`]];
+  else if (p.pos === 'DEF') more = [['Clean sheets', n('cs')], ['Tackles', n('tackles')], ['Pass %', acc], ['Shots', n('shots')], ['Goals / game', per], ['Yellow / red', `${n('yellow')} / ${n('red')}`]];
+  else more = [['Shots', n('shots')], ['On target', n('onTarget')], ['Goals / game', per], ['Hat-tricks', n('hat')], ['Tackles', n('tackles')], ['Pass %', acc], ['Offsides', n('offside')], ['Yellow / red', `${n('yellow')} / ${n('red')}`]];
   return `<div class="tiles">${[...base, ...more].map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
 }
 function playerView(handle) {
