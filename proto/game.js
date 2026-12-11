@@ -50,7 +50,7 @@ const FORM = [
 ];
 const SKIN = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'];
 const HAIR = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22', '#d8c090'];
-const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+import { paradeOf, hashS as hash } from '../sim/parade.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- match state ----------
@@ -81,11 +81,8 @@ function startMatch(idx, highlights, liveStart = null) {
       });
     });
   }
-  // the parades: a diving header or a bicycle kick from a cross, a chip over the keeper. Decided from the goal itself, a few per cent of the goals
-  for (const e of m.events) if (e.type === 'goal' && !e.trick && !e.pen && !e._par) {
-    e._par = 1; const r = (hash(`${e.player}${e.minute}par`) % 1000) / 1000;
-    if (e.assist && r < 0.12) e.trick = 'header'; else if (e.assist && r < 0.15) e.trick = 'bicycle'; else if (r >= 0.15 && r < 0.20) e.trick = 'chip';
-  }
+  // the parades (sim/parade.js): decided from the goal itself, also used by the highlight list
+  for (const e of m.events) if (e.type === 'goal' && !e.trick) { const par = paradeOf(e); if (par) e.trick = par; }
   if (YOU) { const g = m.events.find((e) => e.type === 'goal'); const ac = g && actors.find((x) => x.p.handle === g.player); if (ac) ac.label = 'YOU'; }
   S = {
     idx, h, a, m, rng, actors, highlights,
@@ -360,7 +357,7 @@ const Step = {
       this.t -= dt;
       if (!this.hit && Math.hypot(this.a.x - this.v.x, this.a.y - this.v.y) < 1.6) {
         this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
-        toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1);
+        toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1); this.a.card = { c: color, until: S.t + 3 };
       }
       if (this.t <= 0) { this.a.force = null; return true; }
       return false;
@@ -477,19 +474,23 @@ function phaseSteps(ph) {
       const vr = (hash(`${e.player}${e.minute}${e.type}h`) % 1000) / 1000, pick = (i) => (hash(`${e.player}${e.minute}${i}`) % 997) / 997;
       const crosser = byHandle(e.assist) || chain.find((q) => q !== shooter), others = mates(e.team).filter((q) => !q.gk && q !== shooter), mate = (i) => others[Math.floor(pick(i) * others.length)] || shooter;
       const to = (q) => ({ start() { if (S.ball.holder === q) { this.ok = true; return; } this.s = Step.passTo(q, 24); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
-      const wing = e.y < 0 ? 62 : 6, ok = (r) => Math.hypot(r.a.x - r.a.force.x, r.a.y - r.a.force.y) < 1;
+      const wing = (pick('w') < 0.5 ? 4 : 64) + (pick('wy') - 0.5) * 8, cdep = 4 + pick('cd') * 18, sdep = 6 + pick('sd') * 7, sy = 34 + (pick('sy') - 0.5) * 20;   // which wing, how deep the cross comes from, where the finisher waits
       const runTo = (q1, p1, q2, p2) => ({ start() { q1.force = { ...p1, sp: 11 }; if (q2) q2.force = { ...p2, sp: 11 }; this.t = 6; }, update(dt) { this.t -= dt; if (this.t <= 0 || (Math.hypot(q1.x - p1.x, q1.y - p1.y) < 1 && (!q2 || Math.hypot(q2.x - p2.x, q2.y - p2.y) < 1))) { q1.force = null; if (q2) q2.force = null; return true; } return false; } });
       let how = vr < 0.22 ? 'combo' : vr < 0.36 ? 'counter' : vr < 0.54 ? 'cross' : vr < 0.64 ? 'corner' : vr < 0.68 ? 'freekick' : vr < 0.78 ? 'solo' : vr < 0.86 ? 'onetwo' : vr < 0.94 ? 'long' : 'tap';
       if ((how === 'cross' || how === 'corner') && (!crosser || crosser === shooter)) how = 'combo';
       st.length = 0; st.push(Step.intercept(e.team));
       const gy = 34 + e.y * 7;
-      if (how === 'combo') { for (let i = 0, n = 3 + Math.floor(pick('n') * 4); i < n; i++) st.push(to(mate(i)), Step.dribble(0.4)); st.push(to(shooter), Step.dribble(1.4, gx - d * (11 + pick('x') * 8), gy)); }
+      if (how === 'combo') {   // the build-up follows a lane pattern (wide, central, switch of play...), so two combos rarely look alike
+        const LANES = [[8, 8, 34], [34, 34, 60], [60, 34, 8], [8, 34, 60, 34], [34, 8, 8, 34], [60, 60, 34, 8], [34, 60, 34, 8, 8], [8, 8, 8, 34]], lanes = LANES[Math.floor(pick('lane') * LANES.length)]; let prev = null;
+        for (const ty of lanes) { const q = others.filter((o) => o !== prev && o !== shooter).sort((u, v) => Math.abs(u.y - (ty + (pick('j' + ty) - 0.5) * 10)) - Math.abs(v.y - (ty + (pick('j' + ty) - 0.5) * 10)))[0] || mate(ty); prev = q; st.push(to(q), Step.dribble(0.4 + pick('d' + ty) * 0.5)); }
+        st.push(to(shooter), Step.dribble(1.4, gx - d * (11 + pick('x') * 8), gy));
+      }
       else if (how === 'counter') { st.push(to(mate('c')), Step.dribble(0.4), to(shooter), Step.dribble(2.4, gx - d * 30, 34 + (pick('y') - 0.5) * 30), Step.dribble(1.3, gx - d * (10 + pick('x') * 5), gy)); }
       else if (how === 'cross' || how === 'corner') {
         if (how === 'corner') st.push(Step.call(() => toast('CORNER', '#cfe8ff', 1.6)));
         st.push(to(crosser));
-        if (how === 'corner') st.push(runTo(crosser, { x: gx - d * 0.6, y: e.y < 0 ? 1.5 : 66.5 }, shooter, { x: gx - d * 8, y: gy }), Step.wait(0.5));
-        else st.push(runTo(crosser, { x: gx - d * 14, y: wing }, shooter, { x: gx - d * 9, y: gy }));
+        if (how === 'corner') st.push(runTo(crosser, { x: gx - d * 0.6, y: wing < 34 ? 1.5 : 66.5 }, shooter, { x: gx - d * sdep, y: sy }), Step.wait(0.5));
+        else st.push(runTo(crosser, { x: gx - d * cdep, y: wing }, shooter, { x: gx - d * sdep, y: sy }));
         st.push({ start() { this.s = Step.passTo(shooter, 24); this.s.start(); }, update(dt) { return this.s.update(dt); } });
       }
       else if (how === 'freekick') { st.push(Step.call(() => toast('FREE KICK', '#cfe8ff', 1.6)), to(shooter), Step.dribble(1.2, gx - d * (21 + pick('x') * 3), 34 + (pick('y') - 0.5) * 22), Step.wait(1.0)); }
@@ -952,6 +953,10 @@ function draw(t) {
   drawPitch();
   const list = [...S.actors].sort((p, q) => p.y - q.y);
   for (const a of list) drawPlayer(a);
+  for (const a of list) if (a.card && S.t < a.card.until) {   // the referee shows a card: a big yellow or red rectangle over the player
+    const cx = Math.round(px(a.x)), cy = Math.round(py(a.y) - 30 * G), up = Math.min(1, (a.card.until - S.t) * 3);
+    ctx.fillStyle = '#000'; ctx.fillRect(cx - 4, cy - 1, 9, 12); ctx.fillStyle = a.card.c; ctx.fillRect(cx - 3, cy, 7, 10); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - 3, cy, 2, 10);
+  }
   drawBall();
   const h = S.ball.holder;
   const star = S.actors.find((q) => q.trick);

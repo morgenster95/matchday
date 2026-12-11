@@ -3,6 +3,8 @@
 const HALF = 12.5 * 60, HTL = 3 * 60;   // keep in step with proto/schedule.js
 export const elapsedAt = (minute) => (minute <= 45 ? (minute / 45) * HALF : HALF + HTL + ((minute - 45) / 45) * HALF);
 
+import { paradeOf } from '../sim/parade.js';
+
 // points for how interesting a moment is (see docs: a real player in it counts most, then drama, then tricks)
 export function highlightsOf(slots, top = 12) {
   const out = [];
@@ -10,13 +12,14 @@ export function highlightsOf(slots, top = 12) {
     const r = s.result; if (!r) return;
     const real = new Set(r.xi.flat()), sc = [0, 0], by = {};
     for (const e of r.events) {
-      let pts = 0; const why = [];
+      let pts = 0, par = null; const why = [];
       const isReal = (h) => h && real.has(h);
       if (e.type === 'goal') {
         const before = sc[e.team] - sc[e.team ? 0 : 1]; sc[e.team]++;
         const after = sc[e.team] - sc[e.team ? 0 : 1]; by[e.player] = (by[e.player] || 0) + 1;
         pts += 10;
-        if (e.trick) { pts += 6; why.push(e.trick); }
+        par = paradeOf(e); if (par) { pts += 16; why.push(par === 'chip' ? 'chip over the keeper' : par === 'header' ? 'diving header' : 'bicycle kick'); }   // a parade is always among the best moments
+        if (e.trick && !par) { pts += 6; why.push(e.trick); }
         if (by[e.player] === 3) { pts += 12; why.push('hat-trick'); } else if (by[e.player] === 2) pts += 2;
         if (before < 0 && after === 0) { pts += 5; why.push('equaliser'); }
         else if (before === 0 && after === 1) { pts += 3; why.push('go-ahead goal'); }
@@ -37,7 +40,7 @@ export function highlightsOf(slots, top = 12) {
       else continue;
       if (pts < 4) continue;
       out.push({ slot, h: s.h, a: s.a, minute: e.minute, t: Math.round(elapsedAt(e.minute)), type: e.type, team: e.team, player: e.player, assist: e.assist || null, victim: e.victim || null,
-        trick: e.trick || null, pen: !!e.pen, score: [...sc], pts, why, real: isReal(e.player) || isReal(e.keeper) });
+        trick: par || e.trick || null, pen: !!e.pen, score: [...sc], pts, why, real: isReal(e.player) || isReal(e.keeper) });
     }
     if (r.motm) { /* man of the match is in the match summary, not a clip */ }
   });
