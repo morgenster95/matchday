@@ -112,7 +112,7 @@ function matchesView() {
   renderLineup();
   $('#wClaim') && ($('#wClaim').onclick = () => claim());
   $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
-  view.querySelectorAll('.row[data-s]').forEach((r) => r.onclick = () => { if (statusOf(+r.dataset.s) !== 'next') show(+r.dataset.s); });
+  view.querySelectorAll('.row[data-s]').forEach((r) => r.onclick = () => { location.hash = `match/${r.dataset.s}`; });
   clearTimeout(window.__mvT); window.__mvT = setTimeout(() => { if (curTab === 'matches') matchesView(); }, 15000);
   tick();
 }
@@ -157,7 +157,7 @@ function tableView() {
 function playerView(handle) {
   const p = allPlayers.find((x) => x.handle === handle);
   if (!p) { view.innerHTML = `<a class="kbtn" href="#nations">◀ Back</a><p class="muted">Player not found.</p>`; return; }
-  let h = `<a class="kbtn" href="#nations/${p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
+  let h = `<a class="kbtn" href="${fromMatch != null ? '#match/' + fromMatch : '#nations/' + p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${fromMatch != null ? 'Back to match' : esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
     <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
     ${p === ME ? '<a class="kbtn" href="#me" style="display:inline-block;margin-top:8px">This is you</a>' : ''}</div></div>`;
@@ -176,6 +176,22 @@ function renderLineup() {
     return `<div class="lcol"><div class="lh">${kit(c)}<b>${nm(c)}</b></div>${sq.map((p) => `<div class="lp ${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}"><span class="dim">${p.pos}</span> ${esc(p.handle)}${p.injured ? ' <span class="ai">INJ</span>' : ''}</div>`).join('') || '<div class="dim small">No real players. Computer team.</div>'}</div>`; };
   el.innerHTML = `<h3>Lineups · ${x.h} v ${x.a}</h3><div class="card lineup">${col(x.h)}${col(x.a)}</div><p class="muted small">Tap a player to see the card. The rest of each team is played by the computer.</p>`;
   el.querySelectorAll('.lp[data-h]').forEach((d) => d.onclick = () => (location.hash = `player/${d.dataset.h}`));
+}
+let fromMatch = null;
+// match page: both squads (real players clickable), back to the list, button to watch it on the TV
+function matchView(slot) {
+  const i = slots[slot], x = matches[i]; if (!x) return matchesView();
+  fromMatch = slot;
+  const st = statusOf(slot), el = (NOW() - ko(slot)) / 1000, order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  const mid = st === 'ft' ? (hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`) : st === 'live' ? `<span class="live">${hideScores ? 'LIVE' : scoreAt(x.m, el).join('-') + ' LIVE'}</span>` : hhmm(ko(slot)) + ' UTC';
+  const col = (c) => { const sq = [...team(c).squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps);
+    return `<div class="lcol"><div class="lh">${kit(c)}<b>${nm(c)}</b></div>${sq.map((p) => `<div class="lp ${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}"><span class="dim">${p.pos}</span> ${esc(p.handle)}${p.injured ? ' <span class="ai">INJ</span>' : ''}</div>`).join('') || '<div class="dim small">No real players yet. Computer team.</div>'}</div>`; };
+  view.innerHTML = `<a class="kbtn" href="#matches" style="display:inline-block;margin-bottom:8px">◀ Matches</a>
+    <h2>${nm(x.h)} v ${nm(x.a)}</h2><p class="muted">${mid}</p>
+    ${st === 'next' ? '' : '<button class="kbtn red" id="watch" style="width:100%;margin-bottom:8px">▶ Watch on TV</button>'}
+    <div class="card lineup">${col(x.h)}${col(x.a)}</div><p class="muted small">Tap a player to see the card. The rest of each team is played by the computer.</p>`;
+  view.querySelectorAll('.lp[data-h]').forEach((d) => d.onclick = () => (location.hash = `player/${d.dataset.h}`));
+  $('#watch') && ($('#watch').onclick = () => { location.hash = 'matches'; setTimeout(() => show(slot), 0); });
 }
 function nationsView(code) {
   if (!code) {
@@ -486,8 +502,9 @@ let curTab = 'matches';
 function route() {
   const [tab, arg] = (location.hash.slice(1) || 'matches').split('/');
   curTab = tab;
+  if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
   view.scrollTop = 0;
   document.body.classList.toggle('sheet', tab !== 'matches');
 }
