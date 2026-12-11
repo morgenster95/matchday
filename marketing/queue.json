@@ -98,7 +98,9 @@
         "pixkicker_first_adam.mp4"
       ],
       "publishAt": "2026-12-11T21:51:00Z",
-      "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)"
+      "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)",
+      "fails": 1,
+      "lastError": "2026-12-11T21:57:18.418Z IG POST 17841448181851575/media_publish: Fatal"
     }
   ]
 }
