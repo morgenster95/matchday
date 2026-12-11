@@ -64,6 +64,24 @@ if V == '4':
             add(tri(midi(ROOT[ci] - 12), B * 0.9, 0.35), at)
         if bar % 2 == 0: add(pad([ROOT[ci] + 12, ROOT[ci] + 15, ROOT[ci] + 19], 8 * B, 0.12), at0) if 'pad' in globals() else None
         bar += 1
+elif V == '5':
+    # pick-your-country: light, sporty, 112 BPM in C major (C F G Am). Soft kick on 1 and 3, clap on 2 and 4, round triangle bass, bouncy square arpeggio. Stays under the voice.
+    BPM = 112; B = 60 / BPM
+    ROOT = [48, 53, 55, 45]
+    CH = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 69]]
+    def clap():
+        a = noise(0.18, 0.5, 20) * 0.7; b = noise(0.04, 0.35, 150); a[:len(b)] += b; return a
+    bar = 0
+    while bar * 4 * B < DUR - 0.3:
+        ci = bar % 4; at0 = bar * 4 * B
+        for kk in range(4):
+            at = at0 + kk * B
+            if kk in (0, 2): add(kick(), at, 0.55)
+            if kk in (1, 3): add(clap(), at, 0.35)
+            add(noise(0.03, 0.07, 120), at + B / 2, 1.0)
+            add(tri(midi(ROOT[ci] - 12), B * 0.9, 0.34), at)
+            for j in range(2): add(square(midi(CH[ci][(kk * 2 + j) % 3] + 12), B / 2 * 0.8, 0.3, 0.05), at + j * B / 2)
+        bar += 1
 elif V == '3':
     # energetic sports anthem: 120 BPM, four on the floor, clap on 2 and 4, driving bass, a simple chant melody. No whistle, no riser at the start.
     BPM = 120; B = 60 / BPM
@@ -161,7 +179,15 @@ def blip(at, m=84): add(square(midi(m), 0.05, 0.25, 0.08), at)
 
 music = mix.copy(); mix[:] = 0   # sound effects go to their own track
 
-if V == '4':
+if V == '5':
+    for i, tk in enumerate(C['ticks']): blip(tk, 72 + (i % 5) * 3)                 # slot machine ticks
+    thump(C['land']); chime(C['land'], (72, 76, 79, 84)); crowd(C['land'], 2.0, 0.4)  # lands on Brazil
+    for tk in C['countTicks']: blip(tk, 84)
+    thump(C['count1']); riser(C['s3'] - 0.9, 0.9)
+    for i in range(6): blip(C['type'] + i / 9, 90)
+    chime(C['reply'], (67, 72, 76)); chime(C['player'], (72, 76, 79, 84))
+    thump(C['end']); cheer = sfxfile('cheer'); (add(cheer, C['end'], 0.9) if cheer is not None else crowd(C['end'], 3.0, 0.6))
+elif V == '4':
     g0 = C['goals'][0]
     n = int(1.7 * SR); tr = np.arange(n) / SR; add(lowpass(rng.uniform(-1, 1, n), 5) * (tr / 1.7) ** 2 * 0.4, g0 - 1.7)   # swell into the goal
     roar, murmur, cheer = sfxfile('roar'), sfxfile('murmur'), sfxfile('cheer')
