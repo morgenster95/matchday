@@ -41,7 +41,7 @@ test('three matchdays: locks, evening edition, web replay gives the same result'
   assert.equal(st.history.length, 3);
   assert.equal(st.day, 4, 'the fourth matchday started at midnight');
   const played = Object.values(st.teams).reduce((a, t) => a + t.P, 0);
-  assert.equal(played, 3 * CODES.length);
+  assert.equal(played, 3 * 32);
   const p = Object.values(st.players)[0];
   assert.ok(p.diary.length >= 2, 'diary grows');
   console.log(Object.keys(st.players).length, 'players;', p.handle, p.diary);
@@ -81,7 +81,7 @@ test('role: chosen in the enlist comment, changed only on the web card (orders)'
 
 test('unknown country gets an answer, random text does not', () => {
   const st = newState(); step(st, T0);
-  assert.equal(applyComment(st, com('zed', 'Bhutan')).type, 'unknown');
+  assert.equal(applyComment(st, com('zed', 'Narnia')).type, 'unknown');
   assert.equal(st.players.zed, undefined);
   assert.equal(applyComment(st, com('yan', 'this is a really long comment about nothing at all')), null);
 });

@@ -1,6 +1,7 @@
 // Which nation does a comment mention? Names, aliases, demonyms, flags; small typos are forgiven.
 // Three-letter codes are NOT matched (can, den, nor, mar, sen, por are ordinary words).
 import { NATIONS } from '../sim/match.js';
+import { EXTRA } from '../sim/countries.js';
 
 export const ALIASES = {
   BRA: ['brazil', 'brasil', 'brazilian', 'brasileiro'],
@@ -44,14 +45,16 @@ export const ALIASES = {
   EGY: ['egypt', 'egyptian', 'misr'],
   GHA: ['ghana', 'ghanaian', 'black stars'],
 };
+for (const e of EXTRA) ALIASES[e.code] = e.aliases;
 // words that contain an alias but mean something else
-const BLOCK = ['north korea', 'northern ireland', 'new england', 'south america', 'latin america', 'central america', 'north america', 'americano', 'french fries', 'polish my'];
+const BLOCK = ['new england', 'south america', 'latin america', 'central america', 'north america', 'americano', 'french fries', 'polish my'];
 
 // flags: regional indicator pairs (ISO 3166 alpha-2), England and Scotland are tag sequences
 const ISO2 = { BR: 'BRA', CZ: 'CZE', US: 'USA', AR: 'ARG', NL: 'NED', DE: 'GER', IT: 'ITA', MX: 'MEX', PL: 'POL', JP: 'JPN', NG: 'NGA', ES: 'ESP', FR: 'FRA',
   PT: 'POR', BE: 'BEL', HR: 'CRO', UY: 'URU', CO: 'COL', KR: 'KOR', MA: 'MAR', SN: 'SEN', AU: 'AUS', CA: 'CAN', CH: 'SUI', DK: 'DEN', SE: 'SWE',
   NO: 'NOR', AT: 'AUT', IE: 'IRL', TR: 'TUR', GB: 'ENG', SK: 'SVK', ID: 'IDN', NP: 'NEP', HU: 'HUN', UA: 'UKR', IN: 'IND', EG: 'EGY', GH: 'GHA' };
-const TAGFLAG = { gbeng: 'ENG', gbsct: 'SCO' };
+for (const e of EXTRA) if (!['NIR', 'WAL'].includes(e.code)) ISO2[e.iso] = e.code;
+const TAGFLAG = { gbeng: 'ENG', gbsct: 'SCO', gbwls: 'WAL' };
 
 export function flagsIn(text) {
   const found = [], other = [];

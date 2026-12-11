@@ -1,3 +1,4 @@
+import { EXTRA } from './countries.js';
 // PIXKICKER: match simulation (prototype).
 // One shared module for the daily tick, the web replay and the balance tests.
 // Every match is a list of events (shots, goals, saves, cards, injuries);
@@ -76,6 +77,8 @@ export const NATIONS = {
   EGY: { name: 'Egypt', kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#23306b' } },
   GHA: { name: 'Ghana', kit: { shirt: '#f2f2f2', shorts: '#f2f2f2', socks: '#f2d22e' } },
 };
+for (const e of EXTRA) NATIONS[e.code] = { name: e.name, kit: e.kit }; // the rest of the world (sim/countries.js)
+
 
 export const POS = ['GK', 'DEF', 'MID', 'FWD'];
 export const SHOT_TRICKS = ['bicycle', 'header', 'chip'];

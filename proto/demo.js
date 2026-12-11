@@ -36,7 +36,7 @@ export const team = (c) => teams.find((t) => t.code === c);
     if (tr() < 0.2) p.tricks.push('backflip');
   }
 }
-export const fixtures = roundRobin(codes);
+export const fixtures = roundRobin(codes).map((r) => r.slice(0, 16));
 export const results = []; // [day] -> [{h,a,m}]
 
 const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');

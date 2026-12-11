@@ -11,7 +11,8 @@ import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, FIRST_KO, hhmm } from '../proto/schedule.js';
 
 export const CODES = Object.keys(NATIONS);
-export const FIXTURES = roundRobin(CODES);           // 31 rounds = one season
+export const MATCHES = 16;                            // matches a day: 32 nations play, the rest of the world rests and takes turns
+export const SEASON_DAYS = 30;
 export const LOCK_MIN = 10;                          // lock a match this many minutes before kick-off
 export const TRAIN_COINS = 15;
 export const SWITCH_HOURS = 24;
@@ -25,7 +26,7 @@ export function newState() {
     today: null, history: [], seasons: [], trainPosts: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [],
   };
 }
-const blankRow = () => ({ P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
+const blankRow = () => ({ last: 0, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
 
 const dateKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 const dayStartMs = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -42,12 +43,16 @@ export function addEntry(p, day, text) {
 export function startDay(state, nowMs) {
   const date = dateKey(nowMs);
   state.day++;
-  const round = (state.day - 1) % FIXTURES.length;
-  if (round === 0 && state.day > 1) newSeason(state);
+  if (state.day > 1 && (state.day - 1) % SEASON_DAYS === 0) newSeason(state);
   const real = (c) => squadOf(state, c).length;
+  // 32 of the nations play today: the longer a nation has waited (and the more players it has), the likelier it is drawn
+  const score = (c) => (state.day - (state.teams[c].last || 0)) * (1 + Math.min(real(c), 5)) + (hash(`${date}:${c}`) % 1000) / 1000;
+  const picked = [...CODES].sort((x, y) => score(y) - score(x)).slice(0, MATCHES * 2);
+  picked.sort((x, y) => hash(`${date}:p:${x}`) - hash(`${date}:p:${y}`));
+  const pairs = []; for (let i = 0; i < picked.length; i += 2) pairs.push({ h: picked[i], a: picked[i + 1], i: i / 2 });
   // prime time: the matches with the most real players kick off last
-  const order = FIXTURES[round].map(([h, a], i) => ({ h, a, i })).sort((x, y) => real(x.h) + real(x.a) - (real(y.h) + real(y.a)) || x.i - y.i);
-  state.today = { date, day: state.day, season: state.season, round, slots: order.map(({ h, a }, s) => ({ h, a, seed: hash(`${date}:${s}:${h}${a}`), lock: null })), settled: false };
+  const order = pairs.sort((x, y) => real(x.h) + real(x.a) - (real(y.h) + real(y.a)) || x.i - y.i);
+  state.today = { date, day: state.day, season: state.season, slots: order.map(({ h, a }, s) => ({ h, a, seed: hash(`${date}:${s}:${h}${a}`), lock: null })), settled: false };
   return state.today;
 }
 
@@ -132,7 +137,7 @@ export function settle(state) {
     const r = s.result, [g0, g1] = r.score;
     for (const [code, f, a] of [[s.h, g0, g1], [s.a, g1, g0]]) {
       const t = state.teams[code];
-      t.P++; t.GF += f; t.GA += a;
+      t.last = T.day; t.P++; t.GF += f; t.GA += a;
       if (f > a) { t.W++; t.Pts += 3; t.form.push('W'); } else if (f === a) { t.D++; t.Pts++; t.form.push('D'); } else { t.L++; t.form.push('L'); }
       t.form = t.form.slice(-10);
     }
@@ -159,7 +164,7 @@ export function settle(state) {
     results.push({ h: s.h, a: s.a, score: r.score, goals: r.events.filter((e) => e.type === 'goal').map((e) => [e.minute, e.team, e.player, e.assist || null, e.trick || null]), motm: r.motm });
   }
   // players who joined after their nation's match was locked
-  for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, 'Watched the match from the stands. My first match is tomorrow.');
+  for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, T.slots.some((x) => x.h === p.nation || x.a === p.nation) ? 'Watched the match from the stands. My first match is coming up.' : `Rest day. ${nationName(p.nation)} was not drawn today. Nations take turns, so our match is coming up.`);
   state.history.push({ day: T.day, date: T.date, season: T.season, results });
   T.settled = true;
   return results;
@@ -171,7 +176,7 @@ export function step(state, nowMs) {
   const date = dateKey(nowMs);
   for (const c of CODES) if (!state.teams[c]) state.teams[c] = blankRow(); // nations added later
   // nations were added before anything was played today: draw today's fixtures again
-  if (state.today && !state.today.settled && state.today.slots.length * 2 !== CODES.length && !state.today.slots.some((x) => x.lock)) { state.day--; state.today = null; log.push('fixtures redrawn for the new nation list'); }
+  if (state.today && !state.today.settled && state.today.slots.length !== MATCHES && !state.today.slots.some((x) => x.lock)) { state.day--; state.today = null; log.push('fixtures redrawn for the new nation list'); }
   if (state.today && !state.today.settled && (state.today.date < date || nowMs >= dayStartMs(state.today.date) + EVENING * 60000)) {
     settle(state); log.push(`evening edition: day ${state.today.day} settled`);
   }
@@ -201,8 +206,7 @@ export function nextMatch(state, code, nowMs) {
     const i = T.slots.findIndex((s) => s.h === code || s.a === code);
     if (i >= 0 && !T.slots[i].lock) { const s = T.slots[i]; return { when: `today at ${hhmm(kickoff(dayStartMs(T.date), i))} UTC`, opp: s.h === code ? s.a : s.h }; }
   }
-  const r = FIXTURES[(state.day) % FIXTURES.length].find(([h, a]) => h === code || a === code);
-  return { when: 'tomorrow (kick-offs from 13:00 UTC)', opp: r ? (r[0] === code ? r[1] : r[0]) : null };
+  return { when: 'soon. Nations take turns, and nations with more players play more often', opp: null };
 }
 
 const vsOpp = (n) => (n.opp ? ` against ${nationName(n.opp)}` : '');
