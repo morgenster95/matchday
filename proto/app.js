@@ -1,7 +1,7 @@
 // Web mockup in the MUD AND IRON layout: game screen on the left, panel on the right, bar at the bottom.
 // Same data idea as Fronta (static site + data JSON + Firebase only for claim and player orders).
 // Here everything comes from the demo world (proto/demo.js), nothing is saved.
-import { NATIONS, upgradeCost, MAIN, PAY } from '../sim/match.js';
+import { NATIONS, upgradeCost, MAIN, PAY, pickXI } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
@@ -179,18 +179,43 @@ function renderLineup() {
 }
 let fromMatch = null;
 // match page: both squads (real players clickable), back to the list, button to watch it on the TV
+const ROWY = { home: { GK: 7, DEF: 19, MID: 32, FWD: 44 }, away: { FWD: 56, MID: 68, DEF: 81, GK: 93 } };
+function pitchHtml(xiH, xiA, x) {
+  const side = (xi, key) => {
+    let h = '';
+    for (const pos of ['GK', 'DEF', 'MID', 'FWD']) {
+      const row = xi.filter((q) => q.pos === pos);
+      row.forEach((q, k) => {
+        const real = allPlayers.find((pl) => pl.handle === q.handle), left = (100 / row.length) * (k + 0.5);
+        h += `<div class="pp ${real ? 'real' : 'cpu'} ${real && real === ME ? 'mine' : ''}" ${real ? `data-h="${esc(real.handle)}"` : ''} style="left:${left}%;top:${ROWY[key][pos]}%">
+          <canvas data-pp="${real ? esc(real.handle) : ''}" data-n="${key === 'home' ? x.h : x.a}" data-pos="${pos}"></canvas>${real ? `<span class="nm">${esc(real.handle)}</span>` : ''}</div>`;
+      });
+    }
+    return h;
+  };
+  return `<div class="pitch"><div class="pl-mid"></div><div class="pl-circ"></div><div class="pl-box t"></div><div class="pl-box b"></div>
+    <div class="tname t">${kit(x.h)} ${esc(nm(x.h))}</div><div class="tname b">${kit(x.a)} ${esc(nm(x.a))}</div>${side(xiH, 'home')}${side(xiA, 'away')}</div>`;
+}
+// match page: the line-ups on a pitch like on TV (real players with their names, the rest are computer players), back to the list, button to watch
 function matchView(slot) {
   const i = slots[slot], x = matches[i]; if (!x) return matchesView();
   fromMatch = slot;
-  const st = statusOf(slot), el = (NOW() - ko(slot)) / 1000, order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  const st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
   const mid = st === 'ft' ? (hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`) : st === 'live' ? `<span class="live">${hideScores ? 'LIVE' : scoreAt(x.m, el).join('-') + ' LIVE'}</span>` : hhmm(ko(slot)) + ' UTC';
-  const col = (c) => { const sq = [...team(c).squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps);
-    return `<div class="lcol"><div class="lh">${kit(c)}<b>${nm(c)}</b></div>${sq.map((p) => `<div class="lp ${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}"><span class="dim">${p.pos}</span> ${esc(p.handle)}${p.injured ? ' <span class="ai">INJ</span>' : ''}</div>`).join('') || '<div class="dim small">No real players yet. Computer team.</div>'}</div>`; };
+  const xi = x.m ? x.m.xi : [pickXI(team(x.h).squad, x.h), pickXI(team(x.a).squad, x.a)];
+  const inXI = new Set([...xi[0], ...xi[1]].map((q) => q.handle));
+  const bench = [...team(x.h).squad, ...team(x.a).squad].filter((q) => !inXI.has(q.handle));
   view.innerHTML = `<a class="kbtn" href="#matches" style="display:inline-block;margin-bottom:8px">◀ Matches</a>
-    <h2>${nm(x.h)} v ${nm(x.a)}</h2><p class="muted">${mid}</p>
+    <h2>${esc(nm(x.h))} v ${esc(nm(x.a))}</h2><p class="muted">${mid}${x.m ? '' : ' · projected line-ups'}</p>
     ${st === 'next' ? '' : '<button class="kbtn red" id="watch" style="width:100%;margin-bottom:8px">▶ Watch on TV</button>'}
-    <div class="card lineup">${col(x.h)}${col(x.a)}</div><p class="muted small">Tap a player to see the card. The rest of each team is played by the computer.</p>`;
-  view.querySelectorAll('.lp[data-h]').forEach((d) => d.onclick = () => (location.hash = `player/${d.dataset.h}`));
+    ${pitchHtml(xi[0], xi[1], x)}
+    <p class="muted small">Players with a name are real. Tap one to see the card. The rest are played by the computer.</p>
+    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${q.pos}</i></span>`).join('')}</div>` : ''}`;
+  view.querySelectorAll('canvas[data-pp]').forEach((cv) => {
+    const real = allPlayers.find((pl) => pl.handle === cv.dataset.pp);
+    paint(cv, lookOf(real || { handle: 'cpu' + cv.dataset.n + cv.dataset.pos + (cv.offsetLeft || ''), nation: cv.dataset.n, pos: cv.dataset.pos }));
+  });
+  view.querySelectorAll('[data-h]').forEach((d) => d.onclick = () => (location.hash = `player/${d.dataset.h}`));
   $('#watch') && ($('#watch').onclick = () => { location.hash = 'matches'; setTimeout(() => show(slot), 0); });
 }
 function nationsView(code) {
