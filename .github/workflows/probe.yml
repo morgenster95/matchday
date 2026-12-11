@@ -4,4 +4,11 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -sI https://pixkicker.app/audio/c/goal_0.mp3 | grep -iE "HTTP|content-type|content-length"
+      - uses: actions/checkout@v4
+      - run: |
+          for f in proto/app.js proto/demo.js proto/game.js engine/game.js proto/app.html; do
+            a=$(curl -s "https://pixkicker.app/$f" | sha1sum | cut -c1-8); b=$(sha1sum $f | cut -c1-8); echo "$f live=$a repo=$b"; done
+          curl -s https://pixkicker.app/data/world.json | head -c 300; echo
+          curl -sI https://pixkicker.app/data/world.json | grep -iE "HTTP|cache|age|last-mod"
+          curl -sI https://pixkicker.app/proto/app.js | grep -iE "HTTP|cache|age|last-mod"
+          curl -sI https://pixkicker.app/proto/demo.js | grep -iE "HTTP|cache|age|last-mod"
