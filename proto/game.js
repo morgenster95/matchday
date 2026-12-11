@@ -466,7 +466,22 @@ function phaseSteps(ph) {
       return st;
     }
     if (e.pen) { st.push(Step.call(() => { bigText(['PENALTY', `${shooter.label} ${e.minute}'`], 2.2); comment('penalty', e); })); st.push(Step.dribble(1.6, gx - d * 11, 34)); st.push(Step.wait(0.8)); }
-    else st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
+    else {
+      // a shot comes from different places (picked from the event itself, so a replay looks the same): a tap-in from close, a cross
+      // from the wing and a first-time finish in the box, a normal shot, or one from long range
+      const vr = (hash(`${e.player}${e.minute}${e.type}`) % 1000) / 1000, crosser = byHandle(e.assist) || chain.find((q) => q !== shooter);
+      if (vr < 0.28) st.push(Step.dribble(1.6, gx - d * (3.5 + vr * 12), 34 + e.y * 6));
+      else if (vr < 0.52 && crosser && crosser !== shooter) {
+        st.length = 0; st.push(Step.intercept(e.team));
+        for (const a of chain.filter((q) => q !== shooter && q !== crosser)) st.push({ start() { if (S.ball.holder === a) { this.ok = true; return; } this.s = Step.passTo(a); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
+        st.push({ start() { if (S.ball.holder === crosser) { this.ok = true; return; } this.s = Step.passTo(crosser); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
+        const wing = e.y < 0 ? 62 : 6;
+        st.push({ start() { crosser.force = { x: gx - d * 14, y: wing, sp: 11 }; shooter.force = { x: gx - d * 9, y: 34 + e.y * 5, sp: 11 }; this.t = 6; },
+          update(dt) { this.t -= dt; if (this.t <= 0 || (Math.hypot(crosser.x - crosser.force.x, crosser.y - crosser.force.y) < 1 && Math.hypot(shooter.x - shooter.force.x, shooter.y - shooter.force.y) < 1)) { crosser.force = null; shooter.force = null; return true; } return false; } });
+        st.push({ start() { this.s = Step.passTo(shooter, 24); this.s.start(); }, update(dt) { return this.s.update(dt); } });
+      } else if (vr > 0.82) st.push(Step.dribble(1.4, gx - d * (21 + (vr - 0.82) * 30), 34 + e.y * 10));
+      else st.push(Step.dribble(1.4, gx - d * (12 + S.rng() * 7), 34 + e.y * 9));
+    }
     st.push(Step.shot(e));
     if (e.type === 'goal') {
       st.push(Step.call(() => {
