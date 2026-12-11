@@ -70,3 +70,11 @@ test('claim code and web orders (shop, training, position)', async () => {
   const w = publicWorld(st, now).players.find((x) => x.handle === 'kid');
   assert.ok(w.claimed && w.ordersDone.includes('o0003') && w.style.hat === 'cap');
 });
+
+test('role by comment: at enlist and once afterwards', async () => {
+  const { newState, applyComment } = await import('../engine/game.js');
+  const st = newState(); const now = Date.parse('2026-12-11T10:00:00Z');
+  const a = applyComment(st, { id: 'p1', username: 'keeper.kid', text: 'Brazil goalkeeper' }, now); assert.equal(a.player.pos, 'GK');
+  const b = applyComment(st, { id: 'p2', username: 'keeper.kid', text: 'striker' }, now + 3600e3); assert.equal(b.type, 'position'); assert.equal(st.players['keeper.kid'].pos, 'FWD');
+  assert.equal(applyComment(st, { id: 'p3', username: 'keeper.kid', text: 'defender' }, now + 7200e3), null, 'only one free change');
+});
