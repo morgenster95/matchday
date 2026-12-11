@@ -476,16 +476,18 @@ function phaseSteps(ph) {
       const to = (q) => ({ start() { if (S.ball.holder === q) { this.ok = true; return; } this.s = Step.passTo(q, 24); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } });
       const wing = (pick('w') < 0.5 ? 4 : 64) + (pick('wy') - 0.5) * 8, cdep = 4 + pick('cd') * 18, sdep = 6 + pick('sd') * 7, sy = 34 + (pick('sy') - 0.5) * 20;   // which wing, how deep the cross comes from, where the finisher waits
       const runTo = (q1, p1, q2, p2) => ({ start() { q1.force = { ...p1, sp: 11 }; if (q2) q2.force = { ...p2, sp: 11 }; this.t = 6; }, update(dt) { this.t -= dt; if (this.t <= 0 || (Math.hypot(q1.x - p1.x, q1.y - p1.y) < 1 && (!q2 || Math.hypot(q2.x - p2.x, q2.y - p2.y) < 1))) { q1.force = null; if (q2) q2.force = null; return true; } return false; } });
-      let how = vr < 0.22 ? 'combo' : vr < 0.36 ? 'counter' : vr < 0.54 ? 'cross' : vr < 0.64 ? 'corner' : vr < 0.68 ? 'freekick' : vr < 0.78 ? 'solo' : vr < 0.86 ? 'onetwo' : vr < 0.94 ? 'long' : 'tap';
+      let how = e.how && ['combo', 'counter', 'cross', 'corner', 'freekick', 'solo', 'onetwo', 'long', 'tap'].includes(e.how) ? e.how : vr < 0.22 ? 'combo' : vr < 0.36 ? 'counter' : vr < 0.54 ? 'cross' : vr < 0.64 ? 'corner' : vr < 0.68 ? 'freekick' : vr < 0.78 ? 'solo' : vr < 0.86 ? 'onetwo' : vr < 0.94 ? 'long' : 'tap';
       if ((how === 'cross' || how === 'corner') && (!crosser || crosser === shooter)) how = 'combo';
       st.length = 0; st.push(Step.intercept(e.team));
       const gy = 34 + e.y * 7;
-      if (how === 'combo') {   // the build-up follows a lane pattern (wide, central, switch of play...), so two combos rarely look alike
+      const real = e.how ? chain.filter((q) => q !== shooter) : [];   // v2 matches: the real build-up (who passed to whom) comes from the simulation
+      if (how === 'combo' && real.length) { for (const q of real) st.push(to(q), Step.dribble(0.4 + pick('d' + q.p.handle) * 0.4)); st.push(to(shooter), Step.dribble(1.4, gx - d * (11 + pick('x') * 8), gy)); }
+      else if (how === 'combo') {   // the build-up follows a lane pattern (wide, central, switch of play...), so two combos rarely look alike
         const LANES = [[8, 8, 34], [34, 34, 60], [60, 34, 8], [8, 34, 60, 34], [34, 8, 8, 34], [60, 60, 34, 8], [34, 60, 34, 8, 8], [8, 8, 8, 34]], lanes = LANES[Math.floor(pick('lane') * LANES.length)]; let prev = null;
         for (const ty of lanes) { const q = others.filter((o) => o !== prev && o !== shooter).sort((u, v) => Math.abs(u.y - (ty + (pick('j' + ty) - 0.5) * 10)) - Math.abs(v.y - (ty + (pick('j' + ty) - 0.5) * 10)))[0] || mate(ty); prev = q; st.push(to(q), Step.dribble(0.4 + pick('d' + ty) * 0.5)); }
         st.push(to(shooter), Step.dribble(1.4, gx - d * (11 + pick('x') * 8), gy));
       }
-      else if (how === 'counter') { st.push(to(mate('c')), Step.dribble(0.4), to(shooter), Step.dribble(2.4, gx - d * 30, 34 + (pick('y') - 0.5) * 30), Step.dribble(1.3, gx - d * (10 + pick('x') * 5), gy)); }
+      else if (how === 'counter') { st.push(to(real[0] || mate('c')), Step.dribble(0.4), to(shooter), Step.dribble(2.4, gx - d * 30, 34 + (pick('y') - 0.5) * 30), Step.dribble(1.3, gx - d * (10 + pick('x') * 5), gy)); }
       else if (how === 'cross' || how === 'corner') {
         if (how === 'corner') st.push(Step.call(() => toast('CORNER', '#cfe8ff', 1.6)));
         st.push(to(crosser));
@@ -495,9 +497,9 @@ function phaseSteps(ph) {
       }
       else if (how === 'freekick') { st.push(Step.call(() => toast('FREE KICK', '#cfe8ff', 1.6)), to(shooter), Step.dribble(1.2, gx - d * (21 + pick('x') * 3), 34 + (pick('y') - 0.5) * 22), Step.wait(1.0)); }
       else if (how === 'solo') { st.push(to(shooter), Step.dribble(1.1, gx - d * 42, 34 + (pick('a') - 0.5) * 36), Step.dribble(1.1, gx - d * 29, 34 + (pick('b') - 0.5) * 36), Step.dribble(1.1, gx - d * 18, 34 + (pick('c') - 0.5) * 24), Step.dribble(0.7, gx - d * (10 + pick('x') * 4), gy)); }
-      else if (how === 'onetwo') { const m1 = mate('o'); st.push(to(m1), Step.dribble(0.4), to(shooter), Step.dribble(0.8, gx - d * 24, 34 + (pick('y') - 0.5) * 20), to(m1), Step.dribble(0.4), to(shooter), Step.dribble(1.0, gx - d * (9 + pick('x') * 4), gy)); }
+      else if (how === 'onetwo') { const m1 = real[0] || mate('o'); st.push(to(m1), Step.dribble(0.4), to(shooter), Step.dribble(0.8, gx - d * 24, 34 + (pick('y') - 0.5) * 20), to(m1), Step.dribble(0.4), to(shooter), Step.dribble(1.0, gx - d * (9 + pick('x') * 4), gy)); }
       else if (how === 'long') { st.push(to(mate('l')), Step.dribble(0.4), to(shooter), Step.dribble(1.0, gx - d * (23 + pick('x') * 5), 34 + (pick('y') - 0.5) * 24)); }
-      else { st.push(to(mate('t')), Step.dribble(0.4), to(shooter), Step.dribble(1.5, gx - d * (3.5 + pick('x') * 3), 34 + e.y * 4)); }
+      else { st.push(to(real[0] || mate('t')), Step.dribble(0.4), to(shooter), Step.dribble(1.5, gx - d * (3.5 + pick('x') * 3), 34 + e.y * 4)); }
     }
     st.push(Step.shot(e));
     if (e.type === 'goal') {

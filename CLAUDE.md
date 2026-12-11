@@ -16,3 +16,9 @@ Fotbalová hra přes Instagram, sestra hry MUD AND IRON (repo `morgenster95/fron
   2. **Bot na Instagramu** (`bot/poll.mjs`, odpovědi v `applyComment`, deník, fronta `marketing/queue.json`): texty odpovědí, popisky a příkazy (`data/commands.json`). Bot nikdy neslibuje čas zápasu ani soupeře (losování se během dne opravuje); co se na webu změní, musí odpovídat tomu, co bot lidem píše (např. role se mění jen na webu, žádné přepínání národa).
   3. **Web** (`proto/*`, `tools/build-site.sh`, `firestore.rules`): nový soubor musí do `build-site.sh`; po větších změnách ověřit, že živý web načte všechny skripty (deploy má smoke test `tools/smoke.cjs`). Nová data pro web patří do `publicWorld`.
   Konkrétně při změně: zeptej se „co tohle změní v botovi (texty, příkazy, fronta), na webu (karta, seznam, TV, mobil), v datech (`state.json`, `world.json`, zpětná kompatibilita starých hráčů) a v testech?“ a výsledek napiš uživateli. Texty hráčům zkontroluj i tehdy, když měním jen mechaniku.
+
+## Engine v2 (od 11. 12.)
+- `sim/play.js`: zápas se hraje po zónách (0 = vlastní vápno … 4 = vápno soupeře) a drahách; podle skillů hráčů, kteří jsou v tu minutu na hřišti (střídání jsou v `lineupAt`). Pro nové zámky `lock.v2` (a `lock.subs`); starší zámky hrají beze změny.
+- Kalibrace proti v1 (`node /tmp/...bal2.mjs`-styl, viz `sim/balance.mjs`): vyrovnané týmy ~2,4 gólu, W/D/L ~37/27/36, střely ~19. Každý skill (+15) posouvá rozdíl gólů o 0,25–0,5.
+- Gól nese `how` (combo, counter, cross, corner, freekick, solo, onetwo, long, tap) a `chain` (skuteční nahrávači); viewer (`proto/game.js`) podle toho staví akci.
+- Při změně sim vždy: `npm test`, `node tools/smoke.cjs` po `tools/build-site.sh`, a zkontrolovat, že odehrané (zamčené) zápasy mají stejné skóre jako uložený výsledek.

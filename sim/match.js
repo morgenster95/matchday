@@ -1,3 +1,4 @@
+import { simulatePlay } from './play.js';
 import { EXTRA } from './countries.js';
 // PIXKICKER: match simulation (prototype).
 // One shared module for the daily tick, the web replay and the balance tests.
@@ -181,44 +182,6 @@ export function playMatch(home, away, rng, tune = TUNE) {
   const events = [];
   const score = [0, 0];
 
-  const side = (T, O, form, share, ti) => {
-    const lam = tune.shots * 2 * share * (T.str.att / O.str.def) ** tune.shotExp * form;
-    const n = rng.poisson(lam);
-    const keeper = O.xi.find((p) => p.pos === 'GK');
-    const outfield = T.xi.filter((p) => p.pos !== 'GK');
-    for (let i = 0; i < n; i++) {
-      const shooter = rng.weighted(outfield, (p) => ({ FWD: 5, MID: 2.2, DEF: 0.6 }[p.pos]) * (p.stats.shoot / 50));
-      const p = tune.conv * (shooter.stats.shoot / keeper.stats.gk) ** tune.convExp;
-      const goal = rng() < p;
-      const mates = outfield.filter((q) => q !== shooter && q.pos !== 'DEF');
-      const assist = goal && rng() < 0.8 ? rng.weighted(mates, (q) => q.stats.pass) : null;
-      const chain = [rng.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID'))];
-      if (assist && assist !== chain[0]) chain.push(assist);
-      events.push({
-        minute: 1 + rng.int(90), team: ti, type: goal ? 'goal' : (rng() < 0.55 ? 'save' : 'miss'),
-        player: shooter.handle, assist: assist?.handle || null, keeper: keeper.handle,
-        chain: chain.map((q) => q.handle), y: rng() * 2 - 1,
-      });
-      if (goal) score[ti]++;
-    }
-  };
-  side(H, A, formH, shareH, 0);
-  side(A, H, formA, 1 - shareH, 1);
-
-  for (const [ti, T] of [[0, H], [1, A]]) {
-    const cards = rng.poisson(0.9);
-    for (let i = 0; i < cards; i++) {
-      const p = rng.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID'));
-      events.push({ minute: 1 + rng.int(90), team: ti, type: 'yellow', player: p.handle });
-    }
-    for (const p of T.xi) {
-      if (!p.ai && rng() < tune.injury) {
-        events.push({ minute: 1 + rng.int(90), team: ti, type: 'injury', player: p.handle, days: 1 + rng.int(5) });
-      }
-    }
-  }
-  events.sort((a, b) => a.minute - b.minute);
-
   // ---- substitutions (only when the lock says so): real players on the bench come on every 15 match minutes (about 5 real minutes),
   // so as many real players as possible get on the pitch. The shots, goals and scores above are not changed: only WHO did it is,
   // when the shooter has been replaced by then. A sub takes the shirt (position) of the player he replaces.
@@ -248,8 +211,53 @@ export function playMatch(home, away, rng, tune = TUNE) {
         }
       });
     });
-    events.push(...subEvents);
   }
+  const lineupAt = (ti, m) => occ[ti].map((hist) => { let c = hist[0].p; for (const h of hist) if (h.m <= m) c = h.p; return c; });
+  const side = (T, O, form, share, ti) => {
+    const lam = tune.shots * 2 * share * (T.str.att / O.str.def) ** tune.shotExp * form;
+    const n = rng.poisson(lam);
+    const keeper = O.xi.find((p) => p.pos === 'GK');
+    const outfield = T.xi.filter((p) => p.pos !== 'GK');
+    for (let i = 0; i < n; i++) {
+      const shooter = rng.weighted(outfield, (p) => ({ FWD: 5, MID: 2.2, DEF: 0.6 }[p.pos]) * (p.stats.shoot / 50));
+      const p = tune.conv * (shooter.stats.shoot / keeper.stats.gk) ** tune.convExp;
+      const goal = rng() < p;
+      const mates = outfield.filter((q) => q !== shooter && q.pos !== 'DEF');
+      const assist = goal && rng() < 0.8 ? rng.weighted(mates, (q) => q.stats.pass) : null;
+      const chain = [rng.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID'))];
+      if (assist && assist !== chain[0]) chain.push(assist);
+      events.push({
+        minute: 1 + rng.int(90), team: ti, type: goal ? 'goal' : (rng() < 0.55 ? 'save' : 'miss'),
+        player: shooter.handle, assist: assist?.handle || null, keeper: keeper.handle,
+        chain: chain.map((q) => q.handle), y: rng() * 2 - 1,
+      });
+      if (goal) score[ti]++;
+    }
+  };
+  if (home.v2) {   // engine v2: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
+    const fans = [1 + Math.min(0.03, 0.006 * Math.log2(1 + (home.squad.length || 0))), 1 + Math.min(0.03, 0.006 * Math.log2(1 + (away.squad.length || 0)))];
+    const pl = simulatePlay({ lineup: lineupAt, rng, form: [formH, formA], fans });
+    events.push(...pl.events); score[0] = pl.score[0]; score[1] = pl.score[1];
+  } else {
+    side(H, A, formH, shareH, 0);
+    side(A, H, formA, 1 - shareH, 1);
+  }
+  events.push(...subEvents);
+
+  for (const [ti, T] of [[0, H], [1, A]]) {
+    const cards = rng.poisson(0.9);
+    for (let i = 0; i < cards; i++) {
+      const p = rng.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID'));
+      events.push({ minute: 1 + rng.int(90), team: ti, type: 'yellow', player: p.handle });
+    }
+    for (const p of T.xi) {
+      if (!p.ai && rng() < tune.injury) {
+        events.push({ minute: 1 + rng.int(90), team: ti, type: 'injury', player: p.handle, days: 1 + rng.int(5) });
+      }
+    }
+  }
+  events.sort((a, b) => a.minute - b.minute);
+
   const who = (ti, h, minute) => { const k = slotOf[ti].get(h); if (k === undefined || !h) return h; let cur = occ[ti][k][0].p; for (const c of occ[ti][k]) if (c.m <= minute) cur = c.p; return cur.handle; };
   const doneFix = new Set();
   const fix = () => { if (!subEvents.length) return; for (const e of events) {

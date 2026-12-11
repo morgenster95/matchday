@@ -194,3 +194,21 @@ test('position switch: warning text and the prepared conversion (off by default)
   assert.deepEqual(convertStats(p, 'GK'), p.stats, 'nothing converts while the switch is off');
   assert.match(previewPos(p, 'GK').text, /rating is 20/);
 });
+
+test('engine v2: played zone by zone, deterministic, sane goals, every actor was on the pitch, skills matter', async () => {
+  const { playMatch, makeRng, makePlayer, WORLD, POS, XI_SHAPE } = await import('../sim/match.js');
+  WORLD.reserve = 46; WORLD.aiOnly = 41;
+  const sq = (code, boost = 0) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < XI_SHAPE[pos] + 2; k++) { const p = makePlayer(makeRng(++i + 5), `${code}${i}`, code, pos); for (const s in p.stats) p.stats[s] = (s === 'gk' && pos !== 'GK') ? 20 : 50 + boost; out.push({ ...p, fatigue: 0, injured: 0, ai: false }); } return out; };
+  let goals = 0, N = 300, diff = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    const a = playMatch({ code: 'BRA', v2: true, subs: true, squad: sq('BRA', 6) }, { code: 'ENG', v2: true, subs: true, squad: sq('ENG') }, makeRng(seed));
+    const b = playMatch({ code: 'BRA', v2: true, subs: true, squad: sq('BRA', 6) }, { code: 'ENG', v2: true, subs: true, squad: sq('ENG') }, makeRng(seed));
+    assert.deepEqual(a.events, b.events, 'same seed, same match'); assert.deepEqual(a.score, b.score);
+    goals += a.score[0] + a.score[1]; diff += a.score[0] - a.score[1];
+    assert.equal(a.events.filter((e) => e.type === 'goal' && e.team === 0).length, a.score[0]);
+    const on = [new Set(a.played[0].map((p) => p.handle)), new Set(a.played[1].map((p) => p.handle))];
+    for (const e of a.events) if (['goal', 'save', 'miss'].includes(e.type)) { assert.ok(on[e.team].has(e.player), 'shooter played'); assert.ok(on[1 - e.team].has(e.keeper), 'keeper played'); assert.ok(e.how, 'has a situation'); for (const h of e.chain) assert.ok(on[e.team].has(h), 'passer played'); }
+  }
+  assert.ok(goals / N > 1.8 && goals / N < 3.6, `goals per match ${goals / N}`);
+  assert.ok(diff / N > 0.3, `a stronger team (+6 on every skill) wins more goals: ${diff / N}`);
+});
