@@ -22,7 +22,7 @@ test('comments: enlist, ask, train, switch', () => {
   assert.equal(applyComment(st, com('anna', 'train', T0, 'trainpost')).type, 'trained');
   assert.equal(applyComment(st, com('anna', 'actually Czechia striker')).type, 'switch');
   assert.equal(st.players.anna.nation, 'CZE');
-  assert.equal(st.players.anna.pos, 'FWD');
+  assert.notEqual(st.players.anna.pos, 'FWD', 'role does not change by comment');
   assert.equal(applyComment(st, com('anna', 'no, Spain')), null, 'only one free switch');
   const c = com('dan', 'England'); applyComment(st, c);
   assert.equal(applyComment(st, c), null, 'same comment twice is ignored');
