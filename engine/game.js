@@ -163,12 +163,11 @@ function diaryLine(p, slot, ti, rng) {
   return { s, res: played ? res : '-', played };
 }
 
-export function settle(state) {
-  const T = state.today; if (!T || T.settled) return null;
-  const rng = makeRng(hash(`settle:${T.date}`));
-  const results = [];
-  for (const s of T.slots) {
-    if (!s.lock) { s.lock = { at: null, subs: true, v2: true, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = resultOf(m, false); }
+// Everything a finished match changes: the league table, the real players' statistics, coins, diary, injuries and tiredness.
+// Runs 28 minutes after kick-off (see step), at the latest in the evening edition. Once per match (`s.fin`).
+export const MATCH_MIN = 28;
+function finishSlot(state, T, s, rng) {
+  s.fin = true;
     const r = s.result, [g0, g1] = r.score;
     for (const [code, f, a] of [[s.h, g0, g1], [s.a, g1, g0]]) {
       const t = state.teams[code];
@@ -214,6 +213,16 @@ export function settle(state) {
       if (inj) p.injured = inj.days;
       p.fatigue = d.played ? Math.min(1, (p.fatigue || 0) + 0.35) : Math.max(0, (p.fatigue || 0) - 0.5);
     }
+}
+
+export function settle(state) {
+  const T = state.today; if (!T || T.settled) return null;
+  const rng = makeRng(hash(`settle:${T.date}`));
+  const results = [];
+  for (const s of T.slots) {
+    if (!s.lock) { s.lock = { at: null, subs: true, v2: true, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = resultOf(m, false); }
+    const r = s.result;
+    if (!s.fin) finishSlot(state, T, s, makeRng(hash(`fin:${T.date}:${s.h}${s.a}`)));
     results.push({ h: s.h, a: s.a, score: r.score, goals: r.events.filter((e) => e.type === 'goal').map((e) => [e.minute, e.team, e.player, e.assist || null, e.trick || null]), motm: r.motm });
   }
   // players who joined after their nation's match was locked
@@ -241,6 +250,9 @@ export function step(state, nowMs) {
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   log.push(...ensurePlayers(state));
   for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
+  // a match that has been played to the end counts right away: statistics, coins, table (not only in the evening edition)
+  const T = state.today;
+  if (T && !T.settled) T.slots.forEach((s, i) => { if (s.lock && s.result && !s.fin && nowMs >= kickoff(dayStartMs(T.date), i) + MATCH_MIN * 60000) { finishSlot(state, T, s, makeRng(hash(`fin:${T.date}:${s.h}${s.a}`))); log.push(`finished ${s.h}-${s.a}: stats counted`); } });
   return log;
 }
 
@@ -338,7 +350,7 @@ export function publicWorld(state, nowMs = Date.now()) {
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
     teams: sortedTable(state), players: Object.values(state.players).map(pl),
-    today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2 } : null })) } : null,
+    today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, fin: !!s.fin, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2 } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
     rec: state.history.slice(-2).flatMap((h) => (h.rec || []).map((r) => ({ ...r, day: h.day, date: h.date }))), seasons: state.seasons, news: state.news.slice(-10),
   };

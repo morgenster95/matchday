@@ -147,6 +147,7 @@ function liveTable() {
   const rows = teams.map((t) => ({ ...t, form: [...t.form], today: false }));
   const R = (c) => rows.find((r) => r.code === c);
   for (const x of (LIVE && (PRESEASON || WORLD_DATA?.today?.settled)) ? [] : finishedToday()) { // live: the evening edition already counted them
+    if (LIVE && WORLD_DATA?.today?.slots?.some((q) => q.h === x.h && q.a === x.a && q.fin)) continue;   // counted right after the match
     const [g0, g1] = x.m.score;
     for (const [r, f, a] of [[R(x.h), g0, g1], [R(x.a), g1, g0]]) {
       r.P++; r.GF += f; r.GA += a; r.today = true;
@@ -515,7 +516,7 @@ function leaguesView() {
   let h = `<a class="kbtn" href="#me" id="backBtn" style="display:inline-block;margin-bottom:8px">◀ Back</a><h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
   for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
   h += `<p class="muted">${Math.round(done * 100)}% done. Then a League Two club picks you up.</p></div></div>`;
-  // live game: only coins that really exist (paid every evening after the matches); the demo keeps its sample tasks
+  // live game: only coins that really exist (paid right after each match); the demo keeps its sample tasks
   const REAL = [['Play your nation\'s match', `+${PAY.loss}-${PAY.win}`, `every day: loss ${PAY.loss}, draw ${PAY.draw}, win ${PAY.win}`], ['Score a goal', `+${PAY.goal}`, 'each'], ['Assist a goal', `+${PAY.assist}`, 'each'], ['Clean sheet (goalkeeper, defender)', `+${PAY.clean}`, 'no goals against'], ['Man of the match', `+${PAY.motm}`, 'best player']];
   h += `<h3>Earn coins</h3><div class="tasks">`;
   for (const [t, c, w] of (LIVE ? REAL : TASKS)) h += `<div class="task"><span>${t}<small>${w}</small></span><b>${c}</b></div>`;
