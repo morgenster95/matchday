@@ -35,6 +35,11 @@ const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defendin
 // ---------- live schedule ----------
 // Demo clock: real time, but placed inside today's matchday (?now=HH:MM, default 16:47 UTC) so the page shows all three states.
 const nowParam = q.get('now') || (EMPTY || LIVE ? new Date().toISOString().slice(11, 16) : '16:47');
+// Times are shown in the viewer's own time zone, with the zone named (the game itself runs on UTC).
+const lt = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+const TZ = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value; } catch { return 'UTC'; } })();
+const ltz = (ms) => `${lt(ms)} ${TZ}`;
+const atUTC = (h) => { const d = new Date(); d.setUTCHours(h, 0, 0, 0); return ltz(+d); };
 const dayStart = LIVE ? DAYSTART : EMPTY ? Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) : Date.UTC(2026, 11, 10);
 const offset = LIVE && !q.get('now') ? 0 : dayStart + (+nowParam.slice(0, 2) * 60 + +nowParam.slice(3)) * 60000 - Date.now();
 const NOW = () => Date.now() + offset;
@@ -46,7 +51,7 @@ const statusOf = (slot) => { if (PRESEASON) return 'ft'; if (!matches[slots[slot
 // live: a match reaches the page when the bot locks it (~10 min before kick-off); reload when one is due and missing
 if (LIVE) setInterval(() => { if (slots.some((i, slot) => !matches[i].m && NOW() > ko(slot) - 4 * 60000)) location.reload(); }, 60000);
 let hideScores = false;
-const FIRSTDAY = `First matchday: ${new Date().getUTCHours() * 60 + new Date().getUTCMinutes() < 12 * 60 + 50 ? 'today' : 'tomorrow'} from 13:00 UTC`;
+const FIRSTDAY = `First matchday: ${new Date().getUTCHours() * 60 + new Date().getUTCMinutes() < 12 * 60 + 50 ? 'today' : 'tomorrow'} from ${atUTC(13)}`;
 
 function finishedToday() { return slots.filter((i, slot) => statusOf(slot) === 'ft').map((i) => matches[i]); }
 
@@ -57,7 +62,7 @@ function show(slot) {
   const x = matches[i], fm = st === 'next' && x.fm, th = fm && x.fmH ? x.fmH : x.h, ta = fm && x.fmA ? x.fmA : x.a;   // a recording shows the teams that really played it
   const src = (st === 'ft' || fm) ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
   $('#screen').src = src;
-  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : fm ? esc(x.fmTag || 'REPLAY') : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(th)} v ${nm(ta)}${fm && x.fmTag !== 'FRIENDLY' ? ` <span class="dim">· up next: ${x.h} v ${x.a} at ${hhmm(ko(slot))}</span>` : ''}`;
+  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : fm ? esc(x.fmTag || 'REPLAY') : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(th)} v ${nm(ta)}${fm && x.fmTag !== 'FRIENDLY' ? ` <span class="dim">· up next: ${x.h} v ${x.a} at ${ltz(ko(slot))}</span>` : ''}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
   renderLineup(); badge();
   const ch = channels(), k = ch.indexOf(slot);
@@ -89,7 +94,7 @@ function matchRow(slot) {
   let mid;
   if (st === 'ft') mid = hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`;
   else if (st === 'live') { const sc = scoreAt(x.m, el); mid = `<span class="live">${hideScores ? '' : sc[0] + '-' + sc[1]} ${isHalfTime(el) ? 'HT' : Math.floor(clockMinute(el)) + "'"}</span>`; }
-  else mid = hhmm(ko(slot));
+  else mid = lt(ko(slot));
   const real = realN(x);
   return `<div class="row ${st} ${slot === onScreen ? 'on' : ''}" data-s="${slot}">
     <span class="tm">${kit(x.h)} ${x.h}</span><span class="sc">${mid}</span><span class="tm r">${x.a} ${kit(x.a)}</span>
@@ -101,10 +106,10 @@ function matchesView() {
   let h = '';
   if (EMPTY) h += SOON;
   else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p>Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a> <a class="kbtn" href="#me">Find my player</a></div>`;
-  else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from 13:00 UTC. Win coins, train, buy boots and hats.</p>
+  else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from ${atUTC(13)} (your local time). Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
   h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
-  h += `<h3>Up next</h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : 'All matches played. Evening edition at 21:00 UTC.'}</p>`}`;
+  h += `<h3>Up next <span class="dim">· times in ${TZ}</span></h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : `All matches played. Evening edition at ${atUTC(21)}.`}</p>`}`;
   h += `<h3>${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of 16`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
   h += `<p class="muted small">Matches with the most real players kick off last, in prime time.</p>
     <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
@@ -120,10 +125,10 @@ function tick() {
   badge();
   const n = slots.findIndex((i, slot) => statusOf(slot) === 'next');
   if (PRESEASON) { $('#nextko').textContent = FIRSTDAY; return; }
-  if (n < 0) { $('#nextko').textContent = 'Evening edition at 21:00 UTC'; return; }
+  if (n < 0) { $('#nextko').textContent = `Evening edition at ${atUTC(21)}`; return; }
   const l = Math.ceil((ko(n) - NOW()) / 1000);
   if (l <= 0) { $('#nextko').textContent = 'Kick-off!'; return; }
-  $('#nextko').textContent = `Next kick-off in ${Math.floor(l / 60)}m ${String(l % 60).padStart(2, '0')}s`;
+  $('#nextko').textContent = `Next kick-off in ${Math.floor(l / 60)}m ${String(l % 60).padStart(2, '0')}s · ${lt(ko(n))} ${TZ}`;
 }
 setInterval(tick, 1000);
 
@@ -212,7 +217,7 @@ function matchView(slot) {
   const i = slots[slot], x = matches[i]; if (!x) return matchesView();
   fromMatch = slot;
   const st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
-  const mid = st === 'ft' ? (hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`) : st === 'live' ? `<span class="live">${hideScores ? 'LIVE' : scoreAt(x.m, el).join('-') + ' LIVE'}</span>` : hhmm(ko(slot)) + ' UTC';
+  const mid = st === 'ft' ? (hideScores ? 'FT' : `${x.m.score[0]}-${x.m.score[1]}`) : st === 'live' ? `<span class="live">${hideScores ? 'LIVE' : scoreAt(x.m, el).join('-') + ' LIVE'}</span>` : ltz(ko(slot));
   const xi = x.m ? x.m.xi : [pickXI(team(x.h).squad, x.h), pickXI(team(x.a).squad, x.a)];
   const inXI = new Set([...xi[0], ...xi[1]].map((q) => q.handle));
   const bench = [...team(x.h).squad, ...team(x.a).squad].filter((q) => !inXI.has(q.handle));
