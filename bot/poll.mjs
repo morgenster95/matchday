@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ig, igPost, mediaToPoll, comments, TOKEN, USER } from './ig.js';
-import { applyComment, step, confirmClaim, applyOrders, SITE } from '../engine/game.js';
+import { applyComment, step, confirmClaim, applyOrders, SITE, START_COINS, addEntry } from '../engine/game.js';
 import { ROOT, loadState, saveState, writeWorld } from './state.mjs';
 
 const DRY = !!process.env.DRY_RUN;
@@ -82,6 +82,7 @@ async function main() {
       if (c.cmd === 'enlist') console.log(`✍ ${c.handle}: ${applyComment(state, { id: `cmd-${c.id}`, username: c.handle, text: c.text }, NOW())?.type || 'nothing'}`);
       if (c.cmd === 'claim') console.log(`✍ claim @${c.handle}: ${confirmClaim(state, c.handle, c.uid)}`); // { handle, uid } when IG hides the code comment
       if (c.cmd === 'unsee') state.seenComments = state.seenComments.filter((id) => !c.suffixes.some((x) => id.endsWith(x))); // answer these comments again
+      if (c.cmd === 'startBonus') for (const p of Object.values(state.players)) if (!p.ai && !p.startBonus) { p.coins = (p.coins || 0) + START_COINS; p.startBonus = true; addEntry(p, state.day, `A welcome gift of ${START_COINS} coins from the club.`); }
       if (c.cmd === 'news') state.news.push({ day: state.day, kind: 'special', text: c.text });
       state.commandsDone.push(c.id);
     }

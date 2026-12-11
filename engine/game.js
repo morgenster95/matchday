@@ -15,6 +15,7 @@ export const MATCHES = 16;                            // matches a day: 32 natio
 export const SEASON_DAYS = 30;
 export const LOCK_MIN = 10;                          // lock a match this many minutes before kick-off
 export const TRAIN_COINS = 15;
+export const START_COINS = 20;
 export const SWITCH_HOURS = 24;
 export const SITE = 'pixkicker.app';
 const POSN = { GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'striker' };
@@ -256,11 +257,11 @@ export function applyComment(state, c, nowMs = Date.now()) {
     const seed = hash(handle);
     const pos = pickPos(state, nation, positionIn(text), seed);
     const np = makePlayer(makeRng(seed), handle, nation, pos);
-    np.tricks = []; np.assists = 0; np.form = []; np.diary = []; np.motm = 0; np.trainings = 0;
+    np.tricks = []; np.assists = 0; np.form = []; np.diary = []; np.motm = 0; np.trainings = 0; np.coins = START_COINS; np.startBonus = true;
     Object.assign(np, { igId: c.userId || null, joinedAt: new Date(nowMs).toISOString(), joinedDay: state.day, switchUsed: false, comment: c.id });
     state.players[handle] = np;
     const nm = nextMatch(state, nation, nowMs);
-    addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. First match ${nm.when}${vsOpp(nm)}.`);
+    addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. A welcome gift of ${START_COINS} coins is in the locker. First match ${nm.when}${vsOpp(nm)}.`);
     return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to change the role, train and shop.` };
   }
   if (!p.igId && c.userId) p.igId = c.userId;
