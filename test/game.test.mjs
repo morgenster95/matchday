@@ -259,10 +259,10 @@ test('economy: first levels cost the same, a win buys something, leagues pay mor
   for (let l = 44; l <= 60; l++) assert.equal(upgradeCost(l), 10, 'flat start');
   assert.ok(upgradeCost(80) > 20 && upgradeCost(80) < 30 && upgradeCost(98) < 45);
   assert.ok(PAY.win >= 2 * upgradeCost(50) && PAY.loss >= upgradeCost(50), 'a win buys two points, even a loss one');
-  const mk = (lg) => { const p = makePlayer(makeRng(1), 'x', 'BRA', 'MID'); p.league = lg; return p; };
+  const mk = (lg) => { const p = makePlayer(makeRng(1), 'x' + lg, 'BRA', 'MID'); p.league = lg; return p; };
   const a = mk('cup'), b = mk('elite'), o = makePlayer(makeRng(2), 'y', 'ENG', 'MID');
   const pay = rewards({ score: [1, 0], events: [], motm: null, xi: [[a], [o]] }, [[a, b], [o]]);
-  assert.equal(pay.get('x'), PAY.win * 1);
+  assert.equal(pay.get('xcup'), PAY.win * 1);
   const pay2 = rewards({ score: [1, 0], events: [], motm: null, xi: [[b], [o]] }, [[b], [o]]);
-  assert.equal(pay2.get('x'), PAY.win * LEAGUE_PAY.elite);
+  assert.equal(pay2.get('xelite'), PAY.win * LEAGUE_PAY.elite);
 });
