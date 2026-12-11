@@ -8,26 +8,28 @@ const WPOS = [                                         // who gets the ball in w
   { GK: 1.3, DEF: 3, MID: 0.4, FWD: 0 }, { GK: 0.15, DEF: 3, MID: 2, FWD: 0.1 }, { GK: 0, DEF: 1.2, MID: 3, FWD: 1 },
   { GK: 0, DEF: 0.3, MID: 2.2, FWD: 3 }, { GK: 0, DEF: 0.15, MID: 1.4, FWD: 4 },
 ];
-export const PLAY = { goal: 0.135, longGoal: 0.04, freeGoal: 0.062, headGoal: 0.125, pass: 0.8, dribble: 0.5, cross: 0.5, tempo: 0.55 };   // knobs (calibrated in sim/balance.mjs)
+export const PLAY = { goal: 0.135, longGoal: 0.04, freeGoal: 0.062, headGoal: 0.125, pass: 0.8, dribble: 0.5, cross: 0.5, tempo: 0.55, sGk: 60, sPress: 35, sPace: 40, pressRef: -3, sPass: 110, sDrib: 90, sCross: 120 };   // knobs (calibrated in sim/balance.mjs)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export function simulatePlay({ lineup, rng, form = [1, 1], fans = [1, 1], tune = PLAY }) {
   const events = [], score = [0, 0];
   const cache = new Map();
   const getL = (ti, m) => { const k = ti * 100 + m; let v = cache.get(k); if (!v) { const xi = lineup(ti, m); v = xi.map((p, i) => ({ p, lane: LANE[i] ?? 1, i })); v.fk = form[ti] * fans[ti]; v.keeper = v.find((q) => q.p.pos === 'GK')?.p || xi[0]; cache.set(k, v); } return v; };
-  const sk = (L, q, key) => q.p.stats[key] * L.fk;
+  const sk = (L, q, key) => q.p.stats[key] + (L.fk - 1) * 50;   // form and fans shift a skill by points, so it means the same at every level
   const avg = (L, pos, key) => { const a = L.filter((q) => q.p.pos === pos); return a.length ? a.reduce((s, q) => s + sk(L, q, key), 0) / a.length : 45; };
   const press = (D, z) => (z >= 3 ? avg(D, 'DEF', 'def') * 0.7 + avg(D, 'MID', 'def') * 0.3 : z === 2 ? avg(D, 'MID', 'def') * 0.6 + avg(D, 'DEF', 'def') * 0.4 : avg(D, 'FWD', 'def') * 0.4 + avg(D, 'MID', 'def') * 0.6);
-  const recv = (L, z, lane, not) => rng.weighted(L.filter((q) => q.p !== not && q.p.pos !== 'GK' || (z === 0 && q.p !== not)), (q) => (WPOS[z][q.p.pos] || 0.01) * (q.lane === lane ? 2.2 : 1) * (z >= 3 ? (q.p.stats.shoot / 50) ** 2 : (q.p.stats.pass / 50) ** 1.2) + 0.01);
+  const recv = (L, z, lane, not) => rng.weighted(L.filter((q) => q.p !== not && q.p.pos !== 'GK' || (z === 0 && q.p !== not)), (q) => (WPOS[z][q.p.pos] || 0.01) * (q.lane === lane ? 2.2 : 1) * Math.exp(z >= 3 ? (q.p.stats.shoot - 50) / 18 : (q.p.stats.pass - 50) / 28) + 0.01);
   let t = 0.3, team = rng() < 0.5 ? 0 : 1, z = 2, lane = 1, holder = null, chain = [], acts = 0, startZ = 2, viaTurn = false, setPiece = null, lastAct = 'pass', rebound = false;
   const m0 = () => clamp(Math.round(t), 1, 90);
   const newPoss = (tm, zz, how, turn) => { team = tm; z = zz; lane = rng.int(3); holder = null; chain = []; acts = 0; startZ = zz; viaTurn = !!turn; setPiece = how || null; lastAct = 'pass'; rebound = false; };
   const yOf = (l) => clamp((l - 1) * 0.65 + (rng() - 0.5) * 0.5, -1, 1);
   const shoot = (A, D, shooter, kind, assist) => {
-    const m = m0(), keeper = D.keeper, gkv = ['long', 'freekick'].includes(kind) ? keeper.stats.gk : keeper.stats.gk * 0.6 + kst(keeper.stats, 'ref') * 0.4, kf = (shooter.stats.shoot * A.fk / (gkv * D.fk)) ** 1.15, pf = (50 / clamp(press(D, 4), 25, 99)) ** 0.5;
+    const m = m0(), keeper = D.keeper, gkv = ['long', 'freekick'].includes(kind) ? keeper.stats.gk : keeper.stats.gk * 0.6 + kst(keeper.stats, 'ref') * 0.4, gkE = gkv + (D.fk - 1) * 50, shE = shooter.stats.shoot + (A.fk - 1) * 50, pressE = clamp(press(D, 4), 1, 150);
     const base = { box: tune.goal, long: tune.longGoal, freekick: tune.freeGoal, header: tune.headGoal, counter: tune.goal * 1.25, tap: tune.goal * 1.3 }[kind] ?? tune.goal;
-    const run = kind === 'counter' || lastAct === 'dribble' ? (shooter.stats.pace * A.fk / avg(D, 'DEF', 'pace')) ** 0.8 : 1;
-    const goal = rng() < clamp(base * kf * pf * run, 0.01, 0.6);
+    // chance = logistic of (base odds + skill differences in points), so one point is worth the same at level 40 and at level 90
+    const runPts = kind === 'counter' || lastAct === 'dribble' ? (shooter.stats.pace + (A.fk - 1) * 50 - avg(D, 'DEF', 'pace')) / tune.sPace : 0;
+    const lg = Math.log(base / (1 - base)) + (shE - gkE) / tune.sGk - (pressE - shE - tune.pressRef) / tune.sPress + runPts;
+    const goal = rng() < clamp(1 / (1 + Math.exp(-lg)), 0.01, 0.75);
     const how = setPiece === 'corner' ? 'corner' : setPiece === 'freekick' ? 'freekick' : kind === 'header' ? 'cross' : kind === 'counter' ? 'counter' : kind === 'tap' ? 'tap' : kind === 'long' ? 'long'
       : lastAct === 'dribble' ? 'solo' : new Set(chain).size < chain.length ? 'onetwo' : 'combo';
     const ch = chain.filter((h) => h !== shooter.handle).slice(-4);
@@ -52,22 +54,23 @@ export function simulatePlay({ lineup, rng, form = [1, 1], fans = [1, 1], tune =
     if (setPiece === 'corner') { setPiece = null; if (rng() < tune.cross) { const f = rng.weighted(A.filter((q) => q.p.pos !== 'GK'), (q) => (q.p.pos === 'FWD' ? 3 : q.p.pos === 'DEF' ? 1.6 : 1) * (sk(A, q, 'shoot') + 5)); setPiece = 'corner'; lastAct = 'cross'; shoot(A, D, f.p, 'header', pp.handle); } else newPoss(1 - team, 1, null, true); continue; }
     if (setPiece === 'freekick') { setPiece = null; setPiece = 'freekick'; shoot(A, D, pp, 'freekick', null); continue; }
     // what he tries
+    const shRef = avg(A, 'FWD', 'shoot') - 5;   // shooting urge is relative to the side's own level
     let r = rng(); const wide = lane !== 1, dir = (z === 0 ? [['pass', 0.8], ['long', 0.2]] : z === 1 ? [['pass', 0.55], ['side', 0.2], ['long', 0.1], ['dribble', 0.15]]
-      : z === 2 ? [['pass', 0.38], ['side', 0.14], ['dribble', 0.17], ['through', 0.1], ['shotL', 0.05 + (p('shoot') - 45) / 600], ['back', 0.1]]
-      : z === 3 ? [['pass', 0.28], ['cross', wide ? 0.32 : 0.06], ['dribble', 0.17], ['shotL', 0.1 + (p('shoot') - 45) / 500], ['side', 0.1], ['back', 0.05]]
-      : [['shot', 0.5 + (p('shoot') - 45) / 300], ['side', 0.15], ['dribble', 0.15], ['cross', wide ? 0.2 : 0.05]]);
+      : z === 2 ? [['pass', 0.38], ['side', 0.14], ['dribble', 0.17], ['through', 0.1], ['shotL', 0.05 + (p('shoot') - shRef) / 600], ['back', 0.1]]
+      : z === 3 ? [['pass', 0.28], ['cross', wide ? 0.32 : 0.06], ['dribble', 0.17], ['shotL', 0.1 + (p('shoot') - shRef) / 500], ['side', 0.1], ['back', 0.05]]
+      : [['shot', 0.5 + (p('shoot') - shRef) / 300], ['side', 0.15], ['dribble', 0.15], ['cross', wide ? 0.2 : 0.05]]);
     const tot = dir.reduce((s, [, w]) => s + w, 0); let a = r * tot; let act = dir[0][0]; for (const [k, w] of dir) { if (a < w) { act = k; break; } a -= w; }
-    const lose = (tackle) => { const fast = rng() < clamp(0.3 + (avg(D, 'MID', 'pace') * 0.5 + avg(D, 'FWD', 'pace') * 0.5 - avg(A, 'DEF', 'pace')) / 80, 0.08, 0.6); const zz = clamp(4 - z + rng.int(3) - 1 + (fast ? 1 : 0), 0, 4); const d = rng.weighted(D.filter((q) => q.p.pos !== 'GK'), (q) => sk(D, q, 'def')); if (tackle && rng() < 0.5) events.push({ minute: m, team: 1 - team, type: 'tackle', player: d.p.handle, victim: pp.handle }); const fouled = tackle && rng() < 0.12; if (fouled) newPoss(team, z, z >= 3 ? 'freekick' : null, false); else newPoss(1 - team, zz, null, true); };
+    const lose = (tackle) => { const fast = rng() < clamp(0.3 + (avg(D, 'MID', 'pace') * 0.5 + avg(D, 'FWD', 'pace') * 0.5 - avg(A, 'DEF', 'pace')) / 50, 0.08, 0.6); const zz = clamp(4 - z + rng.int(3) - 1 + (fast ? 1 : 0), 0, 4); const d = rng.weighted(D.filter((q) => q.p.pos !== 'GK'), (q) => Math.exp((sk(D, q, 'def') - 50) / 22)); if (tackle && rng() < 0.5) events.push({ minute: m, team: 1 - team, type: 'tackle', player: d.p.handle, victim: pp.handle }); const fouled = tackle && rng() < 0.12; if (fouled) newPoss(team, z, z >= 3 ? 'freekick' : null, false); else newPoss(1 - team, zz, null, true); };
     acts++;
     if ((act === 'shot' || act === 'shotL') && chain.length < 2 && lastAct !== 'dribble') act = 'pass';   // somebody has to bring the ball first
     if (act === 'shot' || act === 'shotL') { const kind = viaTurn && acts <= 4 && startZ <= 2 ? 'counter' : act === 'shotL' ? 'long' : 'box'; shoot(A, D, pp, kind, chain.length > 1 ? chain.at(-2) : null); continue; }
-    if (act === 'cross') { lastAct = 'cross'; if (rng() < clamp(tune.cross + (p('pass') - pr) / 200, 0.25, 0.8)) { const f = rng.weighted(A.filter((q) => q.p !== pp && q.p.pos !== 'GK'), (q) => (q.p.pos === 'FWD' ? 3 : q.p.pos === 'MID' ? 1.3 : 0.5) * (sk(A, q, 'shoot') + 5)); setPiece = null; shoot(A, D, f.p, 'header', pp.handle); } else if (rng() < 0.3) newPoss(team, 4, 'corner', false); else lose(false); continue; }
-    if (act === 'dribble') { lastAct = 'dribble'; const skill = p('pace') * 0.5 + p('pass') * 0.3 + p('shoot') * 0.2; if (rng() < clamp(tune.dribble + (skill - pr) / 150, 0.2, 0.8)) { z = Math.min(4, z + 1); if (rng() < 0.3) lane = rng.int(3); } else lose(true); continue; }
+    if (act === 'cross') { lastAct = 'cross'; if (rng() < clamp(tune.cross + (p('pass') - pr) / tune.sCross, 0.25, 0.8)) { const f = rng.weighted(A.filter((q) => q.p !== pp && q.p.pos !== 'GK'), (q) => (q.p.pos === 'FWD' ? 3 : q.p.pos === 'MID' ? 1.3 : 0.5) * (sk(A, q, 'shoot') + 5)); setPiece = null; shoot(A, D, f.p, 'header', pp.handle); } else if (rng() < 0.3) newPoss(team, 4, 'corner', false); else lose(false); continue; }
+    if (act === 'dribble') { lastAct = 'dribble'; const skill = p('pace') * 0.5 + p('pass') * 0.3 + p('shoot') * 0.2; if (rng() < clamp(tune.dribble + (skill - pr) / tune.sDrib, 0.2, 0.8)) { z = Math.min(4, z + 1); if (rng() < 0.3) lane = rng.int(3); } else lose(true); continue; }
     // a pass: forward, sideways, long, through or back
     const dz = act === 'pass' ? 1 : act === 'side' ? 0 : act === 'back' ? -1 : act === 'through' ? 2 : 2;
     const nz = clamp(z + dz, 0, 4), nl = act === 'side' || rng() < 0.3 ? rng.int(3) : lane;
     const hard = act === 'long' || act === 'through' ? 0.14 : 0, rp = (act === 'long' || act === 'through') ? (50 - 50) : 0;
-    if (rng() < clamp(tune.pass + (p('pass') - pr) / 180 - hard, 0.4, 0.95)) {
+    if (rng() < clamp(tune.pass + (p('pass') - pr) / tune.sPass - hard, 0.4, 0.95)) {
       const to = recv(A, nz, nl, pp); lastAct = 'pass'; z = nz; lane = nl; holder = to; chain.push(to.p.handle); if (chain.length > 8) chain.shift();
     } else lose(false);
   }

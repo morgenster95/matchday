@@ -1,4 +1,5 @@
 import { simulatePlay } from './play.js';
+import { simulatePlay as simulatePlayV2 } from './play2.js';   // frozen engine v2: matches locked with it replay exactly as played
 import { EXTRA } from './countries.js';
 // PIXKICKER: match simulation (prototype).
 // One shared module for the daily tick, the web replay and the balance tests.
@@ -85,7 +86,11 @@ export const POS = ['GK', 'DEF', 'MID', 'FWD'];
 export const SHOT_TRICKS = ['bicycle', 'header', 'chip'];
 export const XI_SHAPE = { GK: 1, DEF: 4, MID: 4, FWD: 2 }; // 4-4-2
 export const STATS = ['pace', 'shoot', 'pass', 'def', 'gk'];
-export const LEAD = { a: 11, b: 11 };   // lead compression (see playMatch, engine v2)
+export const LEAD_V2 = { a: 11, b: 11 };   // frozen with engine v2
+export const LEAD = { a: 4, b: 4, lin: 0.06, league: 40, slope: 0.6, max: 24 };   // lead compression (see playMatch, engine v2)
+// Inside one league the lead of the stronger side counts less and less (the last of the table still has a chance against the second last).
+// Beyond a league's width (LEAD.league points) the compression stops: the gap between leagues is worth its full weight, an upset needs a miracle.
+export const leadEffect = (g) => Math.min(LEAD.max, g <= LEAD.league ? LEAD.a * Math.log(1 + g / LEAD.b) + LEAD.lin * g : LEAD.a * Math.log(1 + LEAD.league / LEAD.b) + LEAD.lin * g + (g - LEAD.league) * LEAD.slope);   // max: no 12-0 scorelines
 export const BASE = 50; // starting level, also the AI stand-in level
 
 // Main stat per position (what upgrades go into first).
@@ -189,21 +194,22 @@ export function playMatch(home, away, rng, tune = TUNE) {
   // ---- substitutions (only when the lock says so): real players on the bench come on every 15 match minutes (about 5 real minutes),
   // so as many real players as possible get on the pitch. The shots, goals and scores above are not changed: only WHO did it is,
   // when the shooter has been replaced by then. A sub takes the shirt (position) of the player he replaces.
+  const v3 = !!home.v3;
   const played = [H.xi.slice(), A.xi.slice()], subEvents = [], occ = [[], []];
   const slotOf = [new Map(), new Map()];
   [H, A].forEach((T, ti) => T.xi.forEach((p, k) => { slotOf[ti].set(p.handle, k); occ[ti].push([{ m: 0, p }]); }));
   if (home.subs) {
-    const WIN = [15, 30, 46, 60, 75], dist = (x, y) => Math.abs(POS.indexOf(x) - POS.indexOf(y));
+    const WIN = v3 ? [10, 15, 22, 30, 38, 46, 53, 60, 67, 75, 82] : [15, 30, 46, 60, 75], dist = (x, y) => Math.abs(POS.indexOf(x) - POS.indexOf(y));
     [H, A].forEach((T, ti) => {
       const inXI = new Set(T.xi.map((p) => p.handle));
       const bench = T.squad.filter((p) => !p.ai && !p.injured && !inXI.has(p.handle)).sort((x, y) => overall(y) - overall(x));
       WIN.forEach((minute, wi) => {
-        let n = Math.min(4, Math.ceil(bench.length / (WIN.length - wi)));
+        let n = Math.min(v3 ? 11 : 4, Math.ceil(bench.length / (WIN.length - wi)));   // v3: with 80 reserves everybody gets a turn
         for (let tries = bench.length; n > 0 && tries > 0 && bench.length; tries--) {
           const b = bench[0]; let best = -1, bk = null;
           occ[ti].forEach((hist, k) => {
             const cur = hist.at(-1), pos = T.xi[k].pos;
-            if (cur.p.ai || (pos === 'GK' && !(wi === 2 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
+            if (cur.p.ai || (pos === 'GK' && !(minute === 46 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
             const key = dist(b.pos, pos) * 1000 + cur.m;   // closest position first, then who has been on the pitch longest
             if (best < 0 || key < best) { best = key; bk = k; }
           });
@@ -238,14 +244,14 @@ export function playMatch(home, away, rng, tune = TUNE) {
       if (goal) score[ti]++;
     }
   };
-  if (home.v2) {   // engine v2: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
+  if (home.v2 || home.v3) {   // engine v2/v3: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
     const fans = [1 + Math.min(0.03, 0.006 * Math.log2(1 + (home.squad.length || 0))), 1 + Math.min(0.03, 0.006 * Math.log2(1 + (away.squad.length || 0)))];
     // diminishing returns: the stronger side's lead counts less and less the bigger it is (rating gap 10 -> ~7, 20 -> ~11, 40 -> ~17 points),
     // so a big lead is still very likely to win but a weaker team always keeps a real chance
     const meanOv = (ti) => { const xi = lineupAt(ti, 1); return xi.reduce((t, p) => t + overall(p), 0) / xi.length; };
-    const gap = meanOv(0) - meanOv(1), big = Math.abs(gap), cut = big - LEAD.a * Math.log(1 + big / LEAD.b), strong = gap > 0 ? 0 : 1;
+    const gap = meanOv(0) - meanOv(1), big = Math.abs(gap), cut = big - (v3 ? leadEffect(big) : LEAD_V2.a * Math.log(1 + big / LEAD_V2.b)), strong = gap > 0 ? 0 : 1;
     const lineupC = (ti, m) => { const xi = lineupAt(ti, m); if (ti !== strong || cut <= 0) return xi; return xi.map((p) => ({ ...p, stats: Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, k === 'gk' && p.pos !== 'GK' ? v : Math.max(1, v - cut)])) })); };
-    const pl = simulatePlay({ lineup: lineupC, rng, form: [formH, formA], fans });
+    const pl = (v3 ? simulatePlay : simulatePlayV2)({ lineup: lineupC, rng, form: [formH, formA], fans });
     events.push(...pl.events); score[0] = pl.score[0]; score[1] = pl.score[1];
   } else {
     side(H, A, formH, shareH, 0);
@@ -349,8 +355,9 @@ export function rewards(match, squads) {
   return out;
 }
 
-// Shakes-and-Fidget style cost: every point costs more than the last.
-export const upgradeCost = (level) => Math.round(10 * 1.15 ** Math.max(0, level - BASE));
+// A point costs a little more than the last (10 at level 50, about 25 at 75, 39 at 99). The sim values a point the same at every level (engine v3),
+// and the rewards do not grow, so the price must not explode either.
+export const upgradeCost = (level) => Math.round(10 + 0.6 * Math.max(0, level - BASE));
 
 export function spend(p) {
   const k = MAIN[p.pos];

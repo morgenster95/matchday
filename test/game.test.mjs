@@ -228,3 +228,28 @@ test('keeper skills: reflexes and distribution are trainable only as a keeper, s
   const conc = (f) => { let g = 0; for (let s = 1; s <= 400; s++) g += playMatch({ code: 'BRA', v2: true, subs: true, squad: sq('BRA', f) }, { code: 'ENG', v2: true, subs: true, squad: sq('ENG') }, makeRng(s)).score[1]; return g; };
   assert.ok(conc((p) => { p.stats.ref = p.stats.gk + 30; }) < conc(), 'good reflexes concede fewer');
 });
+
+test('engine v3: a skill point is worth the same at every level, big gaps decide, reserves rotate, v2 stays frozen, bench gets the win reward', async () => {
+  const { playMatch, makeRng, makePlayer, WORLD, POS, XI_SHAPE, rewards, upgradeCost } = await import('../sim/match.js');
+  WORLD.reserve = 46; WORLD.aiOnly = 41;
+  const sq = (code, b = 0, per = 2) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < XI_SHAPE[pos] + per; k++) { const p = makePlayer(makeRng(++i + 5), code + i, code, pos); for (const s in p.stats) if (s !== 'gk' || pos === 'GK') p.stats[s] += b; out.push(p); } return out; };
+  const run = (flag, gap, level, N) => { let w = 0, l = 0, g = 0; for (let s = 1; s <= N; s++) { const m = playMatch({ code: 'BRA', [flag]: true, subs: true, squad: sq('BRA', level + gap) }, { code: 'ENG', [flag]: true, subs: true, squad: sq('ENG', level) }, makeRng(s)); g += m.score[0] + m.score[1]; if (m.score[0] > m.score[1]) w++; else if (m.score[0] < m.score[1]) l++; } return { w: w / N, l: l / N, g: g / N }; };
+  // the same lead wins about equally often at level 50, 70 and 90, and the goals per match stay in range
+  const lv = [0, 20, 40].map((L) => run('v3', 10, L, 400));
+  for (const r of lv) { assert.ok(r.w > 0.5 && r.w < 0.75, `lead 10 wins ${r.w}`); assert.ok(r.g > 1.8 && r.g < 3.6, `goals ${r.g}`); }
+  assert.ok(Math.max(...lv.map((r) => r.w)) - Math.min(...lv.map((r) => r.w)) < 0.12, 'level independent');
+  // inside a league the weaker side keeps a chance, between leagues it needs a miracle
+  assert.ok(run('v3', 25, 0, 400).l > 0.04, 'the underdog is not dead inside a league');
+  assert.ok(run('v3', 70, 0, 400).l < 0.03, 'a far better league wins');
+  // 80 reserves: everybody gets on the pitch
+  const big = (code) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < 20; k++) out.push(makePlayer(makeRng(++i + 5), code + i, code, pos)); return out; };
+  const m = playMatch({ code: 'BRA', v3: true, subs: true, squad: big('BRA') }, { code: 'ENG', v3: true, subs: true, squad: big('ENG') }, makeRng(9));
+  assert.ok(m.played[0].length >= 70, `${m.played[0].length} of 80 played`);
+  // frozen engine v2 gives exactly the old results
+  const old = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => playMatch({ code: 'BRA', v2: true, subs: true, squad: sq('BRA', 3) }, { code: 'ENG', v2: true, subs: true, squad: sq('ENG', 0) }, makeRng(s)).score.join('-'));
+  assert.deepEqual(old, ['1-1', '1-1', '1-4', '0-1', '3-1', '1-0', '2-0', '0-0']);
+  // the win reward goes to the whole squad, also to those who did not play
+  const squads = [sq('BRA'), sq('ENG')], pay = rewards({ score: [2, 0], events: [], motm: null, xi: [squads[0].slice(0, 11), squads[1].slice(0, 11)] }, squads);
+  assert.ok(pay.get(squads[0][12].handle) > 0 && pay.get(squads[0][12].handle) >= pay.get(squads[1][12].handle), 'the bench is paid for the win');
+  assert.ok(upgradeCost(99) < 60 && upgradeCost(50) === 10);
+});
