@@ -57,7 +57,7 @@ function show(slot) {
   const x = matches[i], fm = st === 'next' && x.fm, th = fm && x.fmH ? x.fmH : x.h, ta = fm && x.fmA ? x.fmA : x.a;   // a recording shows the teams that really played it
   const src = (st === 'ft' || fm) ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
   $('#screen').src = src;
-  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : fm ? esc(x.fmTag || 'RECORDING') : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(th)} v ${nm(ta)}${fm && x.fmTag !== 'FRIENDLY' ? ` <span class="dim">· up next: ${x.h} v ${x.a} at ${hhmm(ko(slot))}</span>` : ''}`;
+  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : fm ? esc(x.fmTag || 'RECORDING') : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'RECORDING' : 'NEXT'} · ${nm(th)} v ${nm(ta)}${fm && x.fmTag !== 'FRIENDLY' ? ` <span class="dim">· up next: ${x.h} v ${x.a} at ${hhmm(ko(slot))}</span>` : ''}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
   renderLineup(); badge();
   const ch = channels(), k = ch.indexOf(slot);
@@ -67,7 +67,7 @@ function show(slot) {
 function badge() {
   const b = $('#tvbadge'); if (!b || onScreen == null) return;
   const st = statusOf(onScreen), live = st === 'live';
-  b.className = live ? 'live' : ''; b.textContent = live ? '● LIVE' : '▶ ' + (matches[slots[onScreen]].fm && st === 'next' ? (matches[slots[onScreen]].fmTag || 'RECORDING') : 'REPLAY');
+  b.className = live ? 'live' : ''; b.textContent = live ? '● LIVE' : '▶ ' + (matches[slots[onScreen]].fm && st === 'next' ? (matches[slots[onScreen]].fmTag || 'RECORDING') : 'RECORDING');
 }
 function channels() {
   const live = [], ft = [];
