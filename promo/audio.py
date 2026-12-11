@@ -183,7 +183,7 @@ if V == '5':
     for i, tk in enumerate(C['ticks']): blip(tk, 72 + (i % 5) * 3)                 # slot machine ticks
     thump(C['land']); chime(C['land'], (72, 76, 79, 84)); crowd(C['land'], 2.0, 0.4)  # lands on Brazil
     for tk in C['countTicks']: blip(tk, 84)
-    thump(C['count1']); riser(C['s3'] - 0.9, 0.9)
+    thump(C['count1']); n_ = int(0.9 * SR); tr_ = np.arange(n_) / SR; add(lowpass(rng.uniform(-1, 1, n_), 6) * (tr_ / 0.9) ** 2 * 0.35, C['s3'] - 0.9)   # swell into the live matches
     for i in range(6): blip(C['type'] + i / 9, 90)
     chime(C['reply'], (67, 72, 76)); chime(C['player'], (72, 76, 79, 84))
     thump(C['end']); cheer = sfxfile('cheer'); (add(cheer, C['end'], 0.9) if cheer is not None else crowd(C['end'], 3.0, 0.6))
