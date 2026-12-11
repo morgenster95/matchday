@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i -g firebase-tools@14
-      - run: bash tools/build-site.sh
+      - run: bash tools/build-site.sh   # the queued videos come from the release (GH_TOKEN), otherwise a push here would remove them from the site
+        env: { GH_TOKEN: '${{ github.token }}' }
       - name: Deploy
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
