@@ -239,13 +239,9 @@ function pickPos(state, nation, wanted, seed) {
   return best;
 }
 
-export function nextMatch(state, code, nowMs) {
-  const T = state.today;
-  if (T && !T.settled) {
-    const i = T.slots.findIndex((s) => s.h === code || s.a === code);
-    if (i >= 0 && !T.slots[i].lock) { const s = T.slots[i]; return { when: `today at ${hhmm(kickoff(dayStartMs(T.date), i))} UTC`, opp: s.h === code ? s.a : s.h }; }
-  }
-  return { when: 'soon. Nations take turns, and nations with more players play more often', opp: null };
+// Times and opponents change while players join (the draw is corrected during the day), so the bot never promises a kick-off time.
+export function nextMatch() {
+  return { when: 'comes when your nation is drawn. The draw changes through the day, so watch the match list on the site', opp: null };
 }
 
 const vsOpp = (n) => (n.opp ? ` against ${nationName(n.opp)}` : '');
