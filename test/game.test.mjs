@@ -266,3 +266,15 @@ test('economy: first levels cost the same, a win buys something, leagues pay mor
   const pay2 = rewards({ score: [1, 0], events: [], motm: null, xi: [[b], [o]] }, [[b], [o]]);
   assert.equal(pay2.get('xelite'), PAY.win * LEAGUE_PAY.elite);
 });
+
+test('substitutes: minutes, tackles, passes and clean sheets follow the minutes on the pitch', async () => {
+  const { playMatch, makeRng, makePlayer, WORLD, POS, XI_SHAPE } = await import('../sim/match.js');
+  WORLD.reserve = 46; WORLD.aiOnly = 41;
+  const big = (code) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < 14; k++) out.push(makePlayer(makeRng(++i + 5), code + i, code, pos)); return out; };
+  const m = playMatch({ code: 'BRA', v3: true, subs: true, squad: big('BRA') }, { code: 'ENG', v3: true, subs: true, squad: big('ENG') }, makeRng(4));
+  const part = m.played[0].map((p) => m.stats[p.handle]);
+  assert.ok(part.every((s) => s.min >= 1 && s.min <= 90) && part.some((s) => s.min < 90), 'somebody played part of the match');
+  for (const [ti, side] of m.played.entries()) { const total = side.reduce((t, p) => t + m.stats[p.handle].min, 0); assert.equal(total, 11 * 90, 'eleven men on the pitch all match'); const g = m.events.filter((e) => e.type === 'goal' && e.team === 1 - ti).length; assert.ok(side.filter((p) => p.pos === 'GK').reduce((t, p) => t + m.stats[p.handle].conceded, 0) <= g); }
+  const keepers = m.played[0].filter((p) => p.pos === 'GK');
+  assert.equal(keepers.reduce((t, p) => t + m.stats[p.handle].conceded, 0), m.events.filter((e) => e.type === 'goal' && e.team === 1).length, 'the goals conceded add up over the keepers');
+});

@@ -209,7 +209,7 @@ export function playMatch(home, away, rng, tune = TUNE) {
           const b = bench[0]; let best = -1, bk = null;
           occ[ti].forEach((hist, k) => {
             const cur = hist.at(-1), pos = T.xi[k].pos;
-            if (cur.p.ai || (pos === 'GK' && !(minute === 46 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
+            if (cur.p.ai || (v3 && cur.m === minute) || (pos === 'GK' && !(minute === 46 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
             const key = dist(b.pos, pos) * 1000 + cur.m;   // closest position first, then who has been on the pitch longest
             if (best < 0 || key < best) { best = key; bk = k; }
           });
@@ -323,10 +323,14 @@ export function playMatch(home, away, rng, tune = TUNE) {
     }
   }
   fix(); events.sort(order);
+  // minutes on the pitch and goals conceded in them (a substitute must not get a whole match of passes, tackles or a clean sheet)
+  const mins = new Map(), conc = new Map();
+  occ.forEach((hist, ti) => hist.forEach((h) => h.forEach((e, i) => { const end = h[i + 1]?.m ?? 90; mins.set(e.p.handle, (mins.get(e.p.handle) || 0) + end - e.m);
+    conc.set(e.p.handle, (conc.get(e.p.handle) || 0) + events.filter((g) => g.type === 'goal' && g.team === 1 - ti && g.minute >= e.m && g.minute < end).length); })));
   const stats = {};
   for (const p of [...played[0], ...played[1]]) {
-    const base = { GK: [0, 18], DEF: [3.2, 40], MID: [2.4, 55], FWD: [0.8, 28] }[p.pos], passes = Math.round(base[1] * (0.8 + 0.4 * x2()));
-    stats[p.handle] = { tackles: x2.poisson(base[0] * p.stats.def / 50) + (tk.get(p.handle) || 0), passes, passOk: Math.round(passes * Math.min(0.96, Math.max(0.4, 0.5 + p.stats.pass / 220 + (x2() - 0.5) * 0.1))) };
+    const base = { GK: [0, 18], DEF: [3.2, 40], MID: [2.4, 55], FWD: [0.8, 28] }[p.pos], mn = Math.min(90, mins.get(p.handle) ?? 90), passes = Math.round(base[1] * (0.8 + 0.4 * x2()) * mn / 90);
+    stats[p.handle] = { min: mn, conceded: conc.get(p.handle) ?? 0, tackles: x2.poisson(base[0] * p.stats.def / 50 * mn / 90) + (tk.get(p.handle) || 0), passes, passOk: Math.round(passes * Math.min(0.96, Math.max(0.4, 0.5 + p.stats.pass / 220 + (x2() - 0.5) * 0.1))) };
   }
   return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], played, subs: subEvents, rating: [H.str.rating, A.str.rating], stats };
 }
@@ -343,7 +347,8 @@ export function rewards(match, squads) {
     for (const p of squads[ti]) { out.set(p.handle, base); mult.set(p.handle, LEAGUE_PAY[p.league] ?? 1); }
     for (const p of match.xi[ti]) {
       if (p.ai) continue;
-      if (theirs === 0 && (p.pos === 'GK' || p.pos === 'DEF')) out.set(p.handle, out.get(p.handle) + PAY.clean);
+      const ms = match.stats?.[p.handle], clean = ms && ms.min !== undefined ? ms.conceded === 0 && ms.min >= 30 : theirs === 0;   // a clean sheet needs half an hour on the pitch
+      if (clean && (p.pos === 'GK' || p.pos === 'DEF')) out.set(p.handle, out.get(p.handle) + PAY.clean);
     }
   }
   for (const e of match.events) {

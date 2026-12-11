@@ -178,7 +178,7 @@ function finishSlot(state, T, s, rng) {
     // coins: rewards() wants the squads and the XI as player objects
     const sq = s.lock.squads.map((list) => list.map((x) => state.players[x.handle]).filter(Boolean));
     const xiObj = r.xi.map((list) => list.map((h) => state.players[h] || { handle: h, ai: true }));
-    const pay = rewards({ score: r.score, events: r.events, motm: r.motm, xi: xiObj }, sq);
+    const pay = rewards({ score: r.score, events: r.events, motm: r.motm, xi: xiObj, stats: r.stats }, sq);
     for (const ti of [0, 1]) for (const p of sq[ti]) {
       const d = diaryLine(p, s, ti, rng);
       if (d.played) p.apps++;
@@ -200,8 +200,9 @@ function finishSlot(state, T, s, rng) {
         const mine = r.events.filter((e) => e.type === 'goal' && e.player === p.handle).length;
         if (mine >= 3) t.hat = (t.hat || 0) + 1;
         const ms = r.stats?.[p.handle]; if (ms) { t.tackles = (t.tackles || 0) + ms.tackles; t.passes = (t.passes || 0) + ms.passes; t.passOk = (t.passOk || 0) + ms.passOk; }
-        if (p.pos === 'GK') t.conceded += against;
-        if ((p.pos === 'GK' || p.pos === 'DEF') && against === 0) t.cs++;
+        const timed = ms && ms.min !== undefined, mine2 = timed ? ms.conceded : against, long = timed ? ms.min >= 30 : true;   // goals conceded while he was on, clean sheet from 30 minutes
+        if (p.pos === 'GK') t.conceded += mine2;
+        if ((p.pos === 'GK' || p.pos === 'DEF') && mine2 === 0 && long) t.cs++;
       }
       const coins = pay.get(p.handle) || 0;
       p.coins += coins;
