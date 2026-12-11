@@ -216,6 +216,11 @@ export function applyComment(state, c, nowMs = Date.now()) {
   const { nations } = nationsIn(text);
   if (!p) {
     if (nations.length > 1) return { type: 'ask', reply: `@${handle}, we spotted ${nations.slice(0, 3).map(nationName).join(' and ')} in your comment. Which country do you play for? Comment just one and your footballer is ready.` };
+    if (nations.length === 0) {
+      const t = text.trim();
+      if (t.length < 4 || t.length > 30 || t.split(/\s+/).length > 3 || !/^[\p{L} .'-]+$/u.test(t)) return null; // a short country-like word only
+      return { type: 'unknown', reply: `@${handle}, ${t} is not in the league yet. We play with 32 nations: ${Object.values(NATIONS).map((n) => n.name).join(', ')}. Comment one of them and your footballer is ready.` };
+    }
     if (nations.length !== 1) return null;
     const nation = nations[0];
     const seed = hash(handle);

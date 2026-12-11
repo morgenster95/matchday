@@ -15,7 +15,7 @@ test('comments: enlist, ask, train, switch', () => {
   assert.equal(st.players.anna.nation, 'BRA');
   assert.equal(applyComment(st, com('bob', 'Brazil vs Argentina tonight')).type, 'ask');
   assert.equal(st.players.bob, undefined);
-  assert.equal(applyComment(st, com('cid', 'hello')), null);
+  assert.equal(applyComment(st, com('cid', 'lol')), null);
   assert.equal(applyComment(st, com('anna', 'TRAIN')), null, 'TRAIN outside a training post is ignored');
   st.trainPosts.push('trainpost');
   assert.equal(applyComment(st, com('anna', 'TRAIN', T0, 'trainpost')).type, 'train');
@@ -77,4 +77,11 @@ test('role: chosen in the enlist comment, changed only on the web card (orders)'
   assert.equal(st.players['keeper.kid'].pos, 'GK');
   applyComment(st, { id: 'p3', username: 'keeper.kid', text: 'Japan striker' }, now + 7200e3); // no switching, nation and role stay
   assert.equal(st.players['keeper.kid'].nation, 'BRA'); assert.equal(st.players['keeper.kid'].pos, 'GK', 'the role stays: only the web card changes it');
+});
+
+test('unknown country gets an answer, random text does not', () => {
+  const st = newState(); step(st, T0);
+  assert.equal(applyComment(st, com('zed', 'Slovakia')).type, 'unknown');
+  assert.equal(st.players.zed, undefined);
+  assert.equal(applyComment(st, com('yan', 'this is a really long comment about nothing at all')), null);
 });
