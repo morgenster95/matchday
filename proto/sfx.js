@@ -10,6 +10,10 @@ function mk() {
   let b0 = 0, b1 = 0, b2 = 0;   // pink noise (soft, no hum)
   for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.05; d[i] = (b0 + b1 + b2 + w * 0.18) * 0.22; }
   noise = b;
+  // browsers (esp. phones, background tabs, long sessions) can suspend the audio context on their own: bring it back whenever sound is switched on
+  ctx.onstatechange = () => { if (on && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  setInterval(() => { if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, 2000);
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { if (on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true);
 }
 const src = (loop = false) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = loop; if (loop) s.loopStart = Math.random() * 2; return s; };
 const BASE = 0.035;

@@ -152,3 +152,9 @@ em.minus { left: 70px; top: 0; color: #ff6b5a; }
 .tile { background: #11171b; border: 2px solid #0a0d0f; padding: 8px 4px; text-align: center; }
 .tile b { display: block; font-size: 24px; color: var(--accent); line-height: 1; } .tile span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
 @media (max-width: 420px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+
+/* full-screen TV (real fullscreen where the browser allows it, a page-filling overlay on iPhone) */
+.tv.fs, .tv:fullscreen { position: fixed; inset: 0; z-index: 99; width: 100vw; height: 100vh; margin: 0; padding: 0; border-radius: 0; border: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tv.fs .tvglass, .tv:fullscreen .tvglass { padding: 0; box-shadow: none; }
+.tv.fs #screen, .tv:fullscreen #screen { width: min(100vw, calc((100vh - 46px) * 320 / 224)); }
+.tv.fs .tvfoot, .tv:fullscreen .tvfoot { width: 100%; background: #111; }

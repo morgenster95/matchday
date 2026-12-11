@@ -87,6 +87,16 @@ const sndPaint = () => { const b = $('#snd'); b.textContent = sndOn() ? 'SOUND O
 const sndSend = () => $('#screen').contentWindow?.postMessage({ pkSound: sndOn() }, '*');
 $('#snd').onclick = () => { localStorage.setItem('pk_sound', sndOn() ? '0' : '1'); sndPaint(); sndSend(); };
 $('#screen').addEventListener('load', sndSend); sndPaint();
+// a tap anywhere on the page (or coming back to the tab) re-sends the switch, which also revives audio the browser has suspended
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (sndOn()) sndSend(); }, true);
+addEventListener('visibilitychange', () => { if (!document.hidden && sndOn()) sndSend(); });
+setInterval(() => { if (sndOn()) sndSend(); }, 20000);
+$('#fsb').onclick = () => {
+  const tv = document.querySelector('.tv');
+  if (document.fullscreenElement || tv.classList.contains('fs')) { tv.classList.remove('fs'); document.fullscreenElement && document.exitFullscreen(); return; }
+  if (tv.requestFullscreen) tv.requestFullscreen().catch(() => tv.classList.add('fs')); else tv.classList.add('fs');
+};
+addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.tv').classList.remove('fs'); });
 $('#chPrev').onclick = () => zap(-1);
 $('#chNext').onclick = () => zap(1);
 function matchRow(slot) {
