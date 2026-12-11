@@ -1,0 +1,36 @@
+# Day cut-down: the best moments of a finished matchday (data/archive/<date>.json) as one video, with crowd, kicks and the commentary voice.
+# fmt h = 16:9 for YouTube (about 4 minutes), v = 9:16 for reels (about a minute). The mp4 goes to the Release "media", never into git.
+# Nothing is published from here: the video is checked first (docs in CLAUDE.md), publishing needs the owner's approval.
+name: daycut
+on:
+  workflow_dispatch:
+    inputs:
+      date: { description: 'archived day (YYYY-MM-DD) or _demo', required: true, default: '_demo' }
+      fmt: { description: 'h = YouTube 16:9, v = reel 9:16', required: true, default: 'h' }
+      n: { description: 'number of moments (default 14 for h, 5 for v)', required: false, default: '' }
+permissions: { contents: write }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { GH_TOKEN: '${{ github.token }}', DATE: '${{ inputs.date }}', FMT: '${{ inputs.fmt }}', N: '${{ inputs.n }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1 && npx playwright install chromium && pip install numpy && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null))
+      - name: Record
+        run: |
+          python3 -m http.server 5190 > /dev/null 2>&1 &
+          sleep 2
+          node tools/record-day.cjs "$DATE" "$FMT" frames "$N"
+      - name: Audio and encode
+        run: |
+          OUT="pixkicker_day_${DATE}_${FMT}.mp4"
+          python3 promo/dayaudio.py frames.reel.json audio.wav audio/c
+          ffmpeg -y -loglevel error -framerate 30 -i frames/%05d.jpg -i audio.wav -c:v libx264 -preset medium -pix_fmt yuv420p -crf 20 -profile:v high -movflags +faststart -c:a aac -b:a 192k -shortest "$OUT"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"
+          # a contact sheet for a quick check (one frame every 6 s)
+          ffmpeg -y -loglevel error -i "$OUT" -vf "fps=1/6,scale=480:-1,tile=6x" -frames:v 1 contact.jpg || true
+          gh release upload media "$OUT" --clobber
+          gh release upload media contact.jpg --clobber || true

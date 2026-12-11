@@ -1,5 +1,7 @@
 // Stadium sound made in the browser (Web Audio, no files): crowd bed, kicks, net, whistles, crowd reactions.
 // Switched by the SOUND button on the TV (same switch as the spoken commentary). Everything here is called from game.js at the moment the thing happens on the pitch.
+let sink = null;   // recording (day cut-downs): effects are logged with their time instead of played; promo/dayaudio.py makes the sound
+export const setSink = (f) => { sink = f; };
 let ctx = null, master, ambG, noise, on = false, timer = 0;
 function mk() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -50,16 +52,22 @@ export function enable(v) {
 }
 // power 0..1: a soft pass is quiet and dull, a shot is loud and sharp
 export function kick(power) {
+  if (sink) return sink('kick', power);
   if (!on) return; const p = Math.max(0.1, Math.min(1, power)), at = 0.05;
   thump(170 + 90 * p, 55, 0.09 + 0.07 * p, 0.2 + 0.7 * p, at);
   burst(0.035 + 0.04 * p, 1500 + 1500 * p, 0.8, 0.06 + 0.55 * p, 'bandpass', at);
   if (p > 0.7) thump(90, 40, 0.22, 0.35, at);
 }
-export function net() { if (!on) return; burst(0.4, 700, 0.5, 0.35, 'lowpass', 0.12); thump(70, 35, 0.3, 0.3, 0.1); }
-export function goal() { if (!on) return; net(); swell(0.2, 0.4, 2.2, 3.4); setTimeout(() => on && clap(), 1800); }
-export function save() { if (!on) return; thump(110, 60, 0.1, 0.3); swell(0.085, 0.3, 0.7, 1.6); }
-export function miss() { if (!on) return; swell(0.07, 0.3, 0.5, 1.8); }
+export function net() {
+  if (sink) return sink('net'); if (!on) return; burst(0.4, 700, 0.5, 0.35, 'lowpass', 0.12); thump(70, 35, 0.3, 0.3, 0.1); }
+export function goal() {
+  if (sink) return sink('goal'); if (!on) return; net(); swell(0.2, 0.4, 2.2, 3.4); setTimeout(() => on && clap(), 1800); }
+export function save() {
+  if (sink) return sink('save'); if (!on) return; thump(110, 60, 0.1, 0.3); swell(0.085, 0.3, 0.7, 1.6); }
+export function miss() {
+  if (sink) return sink('miss'); if (!on) return; swell(0.07, 0.3, 0.5, 1.8); }
 export function whistle(n = 1) {
+  if (sink) return sink('whistle', n);
   if (!on) return;
   for (let i = 0; i < n; i++) {
     const t = ctx.currentTime + i * (n > 1 ? 0.55 : 0), o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();

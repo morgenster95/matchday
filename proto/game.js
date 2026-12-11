@@ -130,13 +130,14 @@ function buildSchedule(m, highlights, rng) {
   return out;
 }
 
-const REC = new URLSearchParams(location.search).has('rec');
+const REC = new URLSearchParams(location.search).has('rec'), CMT = new URLSearchParams(location.search).has('cmt');   // cmt=1: a recording that also logs the spoken commentary
+if (REC) sfx.setSink((n, a) => (window.__sfx = window.__sfx || []).push({ n, a: a ?? null, t: window.__vt || 0 }));   // a recording logs its sounds (promo/dayaudio.py mixes them)
 // ---------- steps (small scripted actions) ----------
 function launch(x, y, speed, arc = 0, z0 = 0) {
   const b = S.ball;
   b.fx = b.x; b.fy = b.y; b.tx = x; b.ty = y; b.t = 0; b.z0 = z0;
   b.dur = Math.hypot(x - b.x, y - b.y) / speed + 0.12; b.arc = arc; b.mode = 'fly'; b.holder = null;
-  if (!REC) sfx.kick(speed >= 28 ? 1 : speed >= 20 ? 0.3 : 0.2);   // a shot is hard and sharp, a pass is soft
+  sfx.kick(speed >= 28 ? 1 : speed >= 20 ? 0.3 : 0.2);   // a shot is hard and sharp, a pass is soft
 }
 
 // ---------- tricks in the match: the same pose animations as proto/tricks.html, played on the pitch ----------
@@ -227,10 +228,10 @@ const Step = {
       if (S.ball.mode === 'fly') return false;
       this.keeper.force = null;
       if (this.kind === 'goal') {
-        S.score[this.ti]++; S.netShake[dirOf(this.ti) === 1 ? 1 : 0] = 1.2; S.excite = 3; if (!REC) sfx.goal();
+        S.score[this.ti]++; S.netShake[dirOf(this.ti) === 1 ? 1 : 0] = 1.2; S.excite = 3; sfx.goal();
       }
-      if (this.kind === 'save' && !REC) sfx.save();
-      if (this.kind === 'miss' && !REC) sfx.miss();
+      if (this.kind === 'save') sfx.save();
+      if (this.kind === 'miss') sfx.miss();
       if (this.kind === 'save') {
         // parried out
         launch(clamp(S.ball.x - dirOf(this.ti) * 14, 2, 103), clamp(34 + (S.rng() - 0.5) * 36, 3, 65), 16, 2);
@@ -284,7 +285,7 @@ const Step = {
       }
       if (this.kicked && !this.done && S.ball.mode !== 'fly') {
         this.done = true; this.keeper.force = null;
-        S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3; if (!REC) sfx.goal();
+        S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3; sfx.goal();
         bigText([`${T.name}!`, `${a.label} ${ev.minute}'`, ev.assist ? `ASSIST ${byHandle(ev.assist)?.label || ''}` : ''], 3);
         addLog(`${ev.minute}' GOAL ${NATIONS[ev.team ? S.a : S.h].name.toUpperCase()} - ${a.label} (${T.name.toLowerCase()})`);
         commentGoal(ev);
@@ -340,7 +341,7 @@ const Step = {
     },
   }),
   offside: (ev) => ({
-    start() { const a = byHandle(ev.player); this.t = 1.6; if (a) { a.force = null; toast(`OFFSIDE - ${a.label}`, '#ffd27a', 1.8); if (!REC) sfx.whistle(1); } },
+    start() { const a = byHandle(ev.player); this.t = 1.6; if (a) { a.force = null; toast(`OFFSIDE - ${a.label}`, '#ffd27a', 1.8); sfx.whistle(1); } },
     update(dt) { this.t -= dt; return this.t <= 0; },
   }),
   foul: (h, label = 'YELLOW CARD', color = '#f2d22e') => ({
@@ -354,7 +355,7 @@ const Step = {
       this.t -= dt;
       if (!this.hit && Math.hypot(this.a.x - this.v.x, this.a.y - this.v.y) < 1.6) {
         this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
-        toast(`${label} - ${this.a.label}`, color, 2.2); if (!REC) sfx.whistle(1);
+        toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1);
       }
       if (this.t <= 0) { this.a.force = null; return true; }
       return false;
@@ -377,13 +378,14 @@ let SND = localStorage.getItem('pk_sound') === '1', curAud = null, curPrio = 0; 
 if (SND && !REC) { /* the page tells us when sound is on; autoplay needs a tap */ }
 addEventListener('message', (e) => { if (e.data && e.data.pkSound !== undefined) { SND = !!e.data.pkSound; if (!SND && curAud) curAud.pause(); if (!REC) sfx.enable(SND); } });
 function speakLine(id, prio) {
-  if (!SND || REC || !id) return;
+  if (REC) { if (CMT && id) (window.__sfx = window.__sfx || []).push({ n: 'say', a: id, p: prio, t: window.__vt || 0 }); return; }
+  if (!SND || !id) return;
   if (curAud && !curAud.ended && !curAud.paused && prio <= curPrio) return;   // never talk over a more important line
   if (curAud) curAud.pause();
   curAud = new Audio(`../audio/c/${id}.mp3`); curPrio = prio; curAud.volume = 0.95; curAud.play().catch(() => {});
 }
 function comment(kind, ev, extra = {}) {
-  if (REC || !S) return;
+  if (!S || (REC && !CMT)) return;
   if (kind === 'kickoff' || kind === 'second') sfx.whistle(1); else if (kind === 'halftime') sfx.whistle(2); else if (/^full/.test(kind)) sfx.whistle(3); else if (kind === 'injury') sfx.miss();
   const min = ev ? ev.minute : Math.floor(S.minute || 0), l = speak(kind, { min, p: ev ? ev.player : '' }, `${S.idx}:${ev ? ev.minute : S.minute}`);
   // a real player involved (scorer, shooter, keeper, booked, hurt): his Instagram name goes in front of the line

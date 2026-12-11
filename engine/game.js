@@ -322,6 +322,12 @@ export function applyOrders(state, handle, uid, list) {
   return n;
 }
 
+// a finished day for good: seed, frozen squads, level and the FULL event list of each match (see bot/poll.mjs archiveDay)
+export function archiveOf(state) {
+  const T = state.today, h = state.history.at(-1);
+  return { date: T.date, day: T.day, season: T.season, hl: h?.hl || [], slots: T.slots.map((s) => { const m = s.lock ? replay(s) : null; return { h: s.h, a: s.a, seed: s.seed, lock: s.lock, result: s.result, score: m?.score, events: m?.events }; }) };
+}
+
 // ---------- public data for the web (data/world.json) ----------
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
