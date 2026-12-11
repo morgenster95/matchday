@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0c1a10}canvas{display:block}</style></head><body><canvas id="c" width="1200" height="630"></canvas>
+<script type="module">
+import { NATIONS } from '../sim/match.js'; import { VARIANTS, buildSprite } from '../proto/styles.js';
+await document.fonts.load('64px Silkscreen'); const g = document.getElementById('c').getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#0c1a10'; g.fillRect(0, 0, 1200, 630); for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.12)'; g.fillRect(i * 86, 0, 86, 630); }
+const codes = Object.keys(NATIONS);
+function jersey(x, y, s, k) { const p = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * s, y + b * s, w * s, h * s); }; p(-1, -1, 12, 11, '#000'); p(0, 0, 10, 4, k.shirt); p(-1, 0, 1, 3, k.shirt); p(10, 0, 1, 3, k.shirt); p(0, 4, 10, 3, k.shirt); p(0, 7, 4, 2, k.shorts); p(6, 7, 4, 2, k.shorts); p(0, 9, 4, 1, k.socks); p(6, 9, 4, 1, k.socks); }
+for (let i = 0; i < 24; i++) jersey(30 + i * 49, 560, 3, NATIONS[codes[(i * 7) % codes.length]].kit);
+function text(s, x, y, size, c, a = 'left') { g.font = `${size}px Silkscreen`; g.textAlign = a; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(s, x, y); }
+g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(70, 90, 700, 340); g.fillStyle = '#000'; g.fillRect(56, 76, 700, 340); g.fillStyle = '#0d1410'; g.fillRect(62, 82, 688, 328); g.fillStyle = '#f2b53f'; g.fillRect(56, 416, 700, 12);
+text('PIXKICKER', 90, 150, 96, '#f4f1e4'); text('PICK YOUR COUNTRY.', 90, 250, 44, '#f2b53f'); text('200 nations. One match a day.', 90, 320, 30, '#f4f1e4'); text('Live. Played on Instagram.', 90, 372, 30, '#f4f1e4');
+const kits = [NATIONS.BRA.kit, NATIONS.JPN.kit, NATIONS.NGA.kit], skins = ['#8a5634', '#d9a577', '#6b4226'], hairs = ['#111', '#111', '#111'], poses = ['cheer', 'idle', 'cheer'];
+kits.forEach((k, i) => { const S = 10, cx = 835 + i * 100, base = 470 - (i === 1 ? 14 : 0); for (const q of buildSprite(VARIANTS.G, { kit: k, skin: skins[i], hair: hairs[i], hairStyle: 'short', number: true }, poses[i])) { g.fillStyle = q.c; g.fillRect(cx + q.x * S, base + q.y * S, S, S); } });
+window.__ready = true;
+</script></body></html>
