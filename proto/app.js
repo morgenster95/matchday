@@ -154,6 +154,15 @@ function tableView() {
 }
 
 // another player's public card: stats, form, latest diary lines (opened from a squad or a lineup)
+function statTiles(p) {   // real statistics, counted after every match
+  const t = p.st || {}, n = (k) => t[k] || 0, per = p.apps ? (p.goals / p.apps).toFixed(2) : '0.00';
+  const base = [['Apps', p.apps], ['Goals', p.goals], ['Assists', p.assists], ['Player of match', p.motm || 0]];
+  let more;
+  if (p.pos === 'GK') more = [['Saves', n('saves')], ['Save %', n('saves') + n('conceded') ? Math.round(100 * n('saves') / (n('saves') + n('conceded'))) + '%' : '-'], ['Clean sheets', n('cs')], ['Conceded', n('conceded')]];
+  else if (p.pos === 'DEF') more = [['Clean sheets', n('cs')], ['Shots', n('shots')], ['Yellow cards', n('yellow')], ['Goals / game', per]];
+  else more = [['Shots', n('shots')], ['On target', n('onTarget')], ['Goals / game', per], ['Yellow cards', n('yellow')]];
+  return `<div class="tiles">${[...base, ...more].map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+}
 function playerView(handle) {
   const p = allPlayers.find((x) => x.handle === handle);
   if (!p) { view.innerHTML = `<a class="kbtn" href="#nations">◀ Back</a><p class="muted">Player not found.</p>`; return; }
@@ -162,7 +171,7 @@ function playerView(handle) {
     <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
 </div></div>`;
-  h += `<h2>Stats</h2><div class="card">`;
+  h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
   for (const k of trainable(p.pos)) h += `<div class="stat"><span>${STATN[k]}${k === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[k]}%"></i></div><b>${p.stats[k]}</b></div>`;
   h += `</div><h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
@@ -374,7 +383,7 @@ function liveMe() {
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
       <div class="coins">${p.coins} <small class="dim">coins</small></div>
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
-  h += inAppNote() + claimBox() + oh;
+  h += inAppNote() + claimBox() + `<h2>Season statistics</h2>${statTiles(p)}` + oh;
   if (!owner) {
     h += `<h2>Stats</h2><div class="card">`;
     for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div><b>${p.stats[s]}</b></div>`;
@@ -428,6 +437,7 @@ function meView() {
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
       <div class="coins">${p.coins} <small class="dim">coins</small></div>
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
+  h += `<h2>Season statistics</h2>${statTiles(p)}`;
   h += `<h2>Train · spend coins</h2><div class="card">`;
   for (const s of stats) {
     const cost = upgradeCost(p.stats[s]);

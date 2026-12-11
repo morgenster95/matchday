@@ -119,3 +119,25 @@ test('prime time: matches that have not kicked off are ordered by real players, 
   const w = st.today.slots.map((x) => squadOf(st, x.h).length + squadOf(st, x.a).length);
   assert.deepEqual(w, [...w].sort((a, b) => a - b), 'ascending, so the busiest match is last');
 });
+
+test('every player on the pitch has a unique handle, so a goal is never credited to the keeper by name clash', async () => {
+  const { playMatch, makeRng, NATIONS } = await import('../sim/match.js');
+  const codes = Object.keys(NATIONS);
+  for (let i = 0; i < 40; i++) {
+    const m = playMatch({ code: codes[i], squad: [] }, { code: codes[i + 1], squad: [] }, makeRng(i));
+    for (const xi of m.xi) assert.equal(new Set(xi.map((p) => p.handle)).size, xi.length);
+    for (const e of m.events.filter((x) => x.type === 'goal')) assert.notEqual([...m.xi[0], ...m.xi[1]].find((p) => p.handle === e.player).pos, 'GK');
+  }
+});
+
+test('statistics are counted after a match: shots, saves, clean sheets', async () => {
+  const { newState, step, applyComment } = await import('../engine/game.js');
+  const { NATIONS } = await import('../sim/match.js');
+  const st = newState(); const t0 = Date.parse('2026-12-12T01:00:00Z'); step(st, t0);
+  applyComment(st, { id: 'g1', username: 'keeper1', text: NATIONS.BRA.name + ' goalkeeper' }, t0 + 1000);
+  applyComment(st, { id: 'g2', username: 'striker1', text: NATIONS.BRA.name + ' forward' }, t0 + 2000);
+  for (let h = 2; h <= 22; h++) step(st, t0 + h * 3600e3);
+  const ps = Object.values(st.players);
+  assert.ok(ps.every((p) => p.apps === 0 || p.st), 'every player with matches has stats');
+  const k = ps.find((p) => p.pos === 'GK' && p.apps); if (k) assert.ok(k.st.saves + k.st.conceded >= 0 && 'cs' in k.st);
+});

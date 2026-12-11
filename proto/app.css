@@ -147,3 +147,8 @@ em.minus { left: 70px; top: 0; color: #ff6b5a; }
 @keyframes coinshake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 
 #panel { overflow-x: hidden; } #panel .card.nation { min-width: 0; } #panel .card.nation b { overflow-wrap: anywhere; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.tile { background: #11171b; border: 2px solid #0a0d0f; padding: 8px 4px; text-align: center; }
+.tile b { display: block; font-size: 24px; color: var(--accent); line-height: 1; } .tile span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 420px) { .tiles { grid-template-columns: repeat(3, 1fr); } }

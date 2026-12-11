@@ -176,6 +176,17 @@ export function settle(state) {
       p.form = [...(p.form || []), d.res].slice(-10);
       for (const e of r.events) if (e.type === 'goal') { if (e.player === p.handle) p.goals++; if (e.assist === p.handle) p.assists++; }
       if (r.motm === p.handle) p.motm = (p.motm || 0) + 1;
+      if (d.played) {   // real statistics, counted after every match
+        const t = p.st = p.st || { shots: 0, onTarget: 0, saves: 0, conceded: 0, cs: 0, yellow: 0, goalsFor: 0 };
+        const against = r.score[ti ? 0 : 1];
+        for (const e of r.events) {
+          if (e.player === p.handle && (e.type === 'goal' || e.type === 'save' || e.type === 'miss')) { t.shots++; if (e.type !== 'miss') t.onTarget++; }
+          if (e.player === p.handle && e.type === 'yellow') t.yellow++;
+          if (p.pos === 'GK' && e.keeper === p.handle && e.type === 'save') t.saves++;
+        }
+        if (p.pos === 'GK') t.conceded += against;
+        if ((p.pos === 'GK' || p.pos === 'DEF') && against === 0) t.cs++;
+      }
       const coins = pay.get(p.handle) || 0;
       p.coins += coins;
       let text = `${d.s} +${coins} coins.`;
@@ -303,7 +314,7 @@ export function applyOrders(state, handle, uid, list) {
 // ---------- public data for the web (data/world.json) ----------
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
-  const pl = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0,
+  const pl = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
     injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,

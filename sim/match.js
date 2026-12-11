@@ -110,7 +110,7 @@ export function setWorldLevel(avgMain) {
 function stand_in(nation, pos, i, level) {
   const s = { pace: BASE - 6, shoot: BASE - 6, pass: BASE - 6, def: BASE - 6, gk: 20 }; // same shape as a real player
   s[MAIN[pos]] = level;
-  return { handle: `${nation} reserve ${i}`, nation, pos, stats: s, ai: true, fatigue: 0, injured: 0 };
+  return { handle: `${nation} reserve ${pos}${i}`, nation, pos, stats: s, ai: true, fatigue: 0, injured: 0 };
 }
 
 export function overall(p) {
