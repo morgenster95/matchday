@@ -226,6 +226,12 @@ async function doSignIn() {
   }
   try { const u = await acc.signIn(); if (!u) return null; acct.user = u; await loadAcct(); return acct.user; } catch (e) { say('Sign-in failed. Try again.', true); return null; }
 }
+function inAppNote() {
+  if (!acc.inApp()) return '';
+  const android = /android/i.test(navigator.userAgent);
+  return `<div class="card" style="border-color:#f2d22e"><b>Open in your browser to sign in</b><p class="dim" style="margin:6px 0">Google does not allow sign-in inside Instagram. Tap ••• (top right) and choose "Open in browser" or "Open in Safari/Chrome".</p>
+    ${android ? `<a class="kbtn red" style="display:block;text-align:center" href="intent://${location.host}/#Intent;scheme=https;end">Open in Chrome</a>` : `<button class="kbtn red" id="cpLink" style="width:100%">Copy link</button>`}</div>`;
+}
 function claimBox() {
   if (!ME) return `<h2>Already claimed?</h2><div class="card"><p class="dim" style="margin:0 0 8px">Sign in with the Google account you used to claim your player.</p><button class="kbtn" id="accIn" style="width:100%">Sign in with Google</button><p id="accMsg" class="pending"></p></div>`;
   if (isOwner()) return '';
@@ -270,8 +276,9 @@ function liveMe() {
   if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
   if (!ME) {
     view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name. No player yet? Comment your country under any post of @pixkicker.</p>
-      <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${claimBox()}`;
+      <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${inAppNote()}${claimBox()}`;
     const go = () => { const v = $('#meIn').value.trim().toLowerCase().replace('@', ''); if (!allPlayers.some((p) => p.handle === v)) { $('#meErr').textContent = 'Not found yet. New players show up within 10 minutes.'; return; } localStorage.setItem('pk_me', v); location.hash = 'me'; location.reload(); };
+    $('#cpLink') && ($('#cpLink').onclick = () => { navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {}); $('#cpLink').textContent = 'Copied. Paste it in Safari'; });
     $('#meGo').onclick = go; $('#meIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
     $('#accIn') && ($('#accIn').onclick = async () => { const u = await doSignIn(); if (u && !acct.claim) say('No claimed player on this Google account yet. Find your player and tap Claim.'); });
     return;
@@ -284,7 +291,7 @@ function liveMe() {
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
       <div class="coins">${p.coins} <small class="dim">coins</small></div>
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
-  h += claimBox() + oh;
+  h += inAppNote() + claimBox() + oh;
   if (!owner) {
     h += `<h2>Stats</h2><div class="card">`;
     for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div><b>${p.stats[s]}</b></div>`;
@@ -295,6 +302,7 @@ function liveMe() {
   view.innerHTML = h + `</div><p class="muted small">Not you? <a href="#me" id="meOut" style="color:#f2d22e">Switch player</a>${acct.user ? ' · <a href="#me" id="accOut" style="color:#f2d22e">Sign out</a>' : ''}</p>`;
   paintCards(view, () => p, lookOf);
   view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, isHat(it.id) ? 'idle' : 'kick', 1, 24, 34); });
+  $('#cpLink') && ($('#cpLink').onclick = () => { navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {}); $('#cpLink').textContent = 'Copied. Paste it in Safari'; });
   $('#meOut').onclick = () => { localStorage.removeItem('pk_me'); location.reload(); };
   if ($('#cpy') && waitingClaim()) $('#cpy').onclick = () => { navigator.clipboard?.writeText(acct.claim.code).catch(() => {}); $('#cpy').textContent = 'Copied'; };
   $('#accOut') && ($('#accOut').onclick = async () => { await acc.signOut(); acct = { known: true, user: null, claim: null, orders: [] }; liveMe(); });
