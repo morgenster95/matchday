@@ -60,6 +60,7 @@ function show(slot) {
   const x = matches[i];
   $('#onair').innerHTML = `${PRESEASON || fm ? 'FRIENDLY' : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
+  renderLineup();
   const ch = channels(), k = ch.indexOf(slot);
   $('#chName').textContent = `${st === 'live' ? 'LIVE' : 'REPLAY'} ${x.h}-${x.a} · ${k + 1}/${ch.length}`;
 }
@@ -97,7 +98,8 @@ function matchesView() {
   h += `<h3>${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of 16`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
   h += `<p class="muted small">Matches with the most real players kick off last, in prime time.</p>
     <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
-  view.innerHTML = h;
+  view.innerHTML = h + '<div id="lineup"></div>';
+  renderLineup();
   $('#wClaim') && ($('#wClaim').onclick = () => claim());
   $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
   view.querySelectorAll('.row[data-s]').forEach((r) => r.onclick = () => { if (statusOf(+r.dataset.s) !== 'next') show(+r.dataset.s); });
@@ -140,6 +142,30 @@ function tableView() {
   view.innerHTML = h + '</table></div>';
 }
 
+// another player's public card: stats, form, latest diary lines (opened from a squad or a lineup)
+function playerView(handle) {
+  const p = allPlayers.find((x) => x.handle === handle);
+  if (!p) { view.innerHTML = `<a class="kbtn" href="#nations">◀ Back</a><p class="muted">Player not found.</p>`; return; }
+  let h = `<a class="kbtn" href="#nations/${p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
+    <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
+    ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
+    ${p === ME ? '<a class="kbtn" href="#me" style="display:inline-block;margin-top:8px">This is you</a>' : ''}</div></div>`;
+  h += `<h2>Stats</h2><div class="card">`;
+  for (const k of trainable(p.pos)) h += `<div class="stat"><span>${STATN[k]}${k === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[k]}%"></i></div><b>${p.stats[k]}</b></div>`;
+  h += `</div><h2>Diary</h2><div class="card diary">`;
+  for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
+  view.innerHTML = h + '</div>';
+  paintCards(view, () => p, lookOf);
+}
+// lineups of the match on the TV: the real players of both nations, click one to open the card
+function renderLineup() {
+  const el = $('#lineup'); if (!el || onScreen == null) return;
+  const x = matches[slots[onScreen]], order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  const col = (c) => { const sq = [...team(c).squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps);
+    return `<div class="lcol"><div class="lh">${kit(c)}<b>${nm(c)}</b></div>${sq.map((p) => `<div class="lp ${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}"><span class="dim">${p.pos}</span> ${esc(p.handle)}${p.injured ? ' <span class="ai">INJ</span>' : ''}</div>`).join('') || '<div class="dim small">No real players. Computer team.</div>'}</div>`; };
+  el.innerHTML = `<h3>Lineups · ${x.h} v ${x.a}</h3><div class="card lineup">${col(x.h)}${col(x.a)}</div><p class="muted small">Tap a player to see the card. The rest of each team is played by the computer.</p>`;
+  el.querySelectorAll('.lp[data-h]').forEach((d) => d.onclick = () => (location.hash = `player/${d.dataset.h}`));
+}
 function nationsView(code) {
   if (!code) {
     let h = `<h2>Nations</h2><div class="grid2">`;
@@ -159,12 +185,14 @@ function nationsView(code) {
   h += `<h2>Squad · ${t.squad.length} players</h2><div class="card"><table><tr><th class="n">Player</th><th>Pos</th><th>Apps</th><th>Goals</th><th>Form</th></tr>`;
   const order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
   for (const p of [...t.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps)) {
-    h += `<tr class="${p === ME ? 'mine' : ''}"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
+    h += `<tr class="${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}" style="cursor:pointer"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
       <td>${p.pos}</td><td>${p.apps}</td><td>${p.goals}</td><td>${formHtml(p.form)}</td></tr>`;
   }
   if (!t.squad.length) h += `<tr><td class="n dim" colspan="5">Nobody yet. Be the first footballer of ${nm(code)}!</td></tr>`;
-  view.innerHTML = h + `</table></div><button class="btn" id="join" style="width:100%">Play for ${nm(code)}</button>`;
-  $('#join').onclick = () => claim(code);
+  const join = LIVE ? (ME && ME.nation === code ? '' : `<a class="kbtn red" id="join" href="${IG}" target="_blank" rel="noopener" style="display:block;text-align:center">Comment "${nm(code)}" on Instagram to join</a>`) : `<button class="btn" id="join" style="width:100%">Play for ${nm(code)}</button>`;
+  view.innerHTML = h + `</table></div>${join}`;
+  if (!LIVE) $('#join').onclick = () => claim(code);
+  view.querySelectorAll('tr[data-h]').forEach((r) => r.onclick = () => (location.hash = `player/${r.dataset.h}`));
   view.querySelectorAll('[data-av]').forEach((cv) => { const p = t.squad.find((x) => x.handle === cv.dataset.av); paint(cv, lookOf(p), 'idle', 1, 20, 30); });
 }
 
@@ -448,7 +476,7 @@ function route() {
   const [tab, arg] = (location.hash.slice(1) || 'matches').split('/');
   curTab = tab;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
   view.scrollTop = 0;
   document.body.classList.toggle('sheet', tab !== 'matches');
 }

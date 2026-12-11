@@ -101,3 +101,7 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 @keyframes bob { 50% { transform: translateY(-3px); } }
 @media (max-width: 860px) { .lg .badge { width: 62px; height: 62px; } }
 .row .who:empty { display: none; }
+.lineup { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lcol .lh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.lp { padding: 7px 4px; border-top: 1px solid #1f2a30; cursor: pointer; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp.mine { color: #f2d22e; } .lp:active { background: #1c2a22; }
