@@ -505,7 +505,7 @@ function route() {
   if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
-  view.scrollTop = 0;
+  view.scrollTop = 0; if (tab !== 'matches') scrollTo(0, 0);
   document.body.classList.toggle('sheet', tab !== 'matches');
 }
 addEventListener('hashchange', route);
