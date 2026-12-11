@@ -37,3 +37,4 @@ Nové zámky mají `v3: true` (`engine/game.js`); zápasy zamčené jako v2 se p
 - **Střídání:** 11 oken (10, 15, 22, 30, 38, 46, 53, 60, 67, 75, 82), až 11 výměn v okně, takže při 80 rezervách nastoupí skoro všichni (test ≥ 70 z 80). Brankář se mění jen v 46.
 - **Cena skillu:** `upgradeCost` = 10 + 0,6 × (úroveň − 50) (10 na 50, 39 na 99), protože odměny neškálují.
 - **Odměny:** výhra/remíza/prohra se platí celému kádru i těm, kdo nehráli (`rewards`), `finishSlot` je přidělí hned po zápase.
+**Ekonomika (11. 12.):** `upgradeCost` = 10 mincí pro prvních 10 úrovní (50–60), pak +0,8 za úroveň (80 ≈ 26, 99 ≈ 41); výhra 25 = 2 body, prohra 10 = 1 bod. Odměny násobí liga `LEAGUE_PAY` (cup 1, two 1,5, one 2, elite 3; hráč má do spuštění lig `league` prázdné = cup). Tempo: 4 skilly na 99 ≈ 4 450 mincí = ~7 měsíců jen v poháru, ~4–5 měsíců s ligovými bonusy.

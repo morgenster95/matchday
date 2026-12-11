@@ -335,12 +335,12 @@ export function playMatch(home, away, rng, tune = TUNE) {
 export const PAY = { win: 25, draw: 15, loss: 10, goal: 8, assist: 5, clean: 6, motm: 10 };
 
 export function rewards(match, squads) {
-  const out = new Map();
+  const out = new Map(), mult = new Map();
   const [g0, g1] = match.score;
   for (const ti of [0, 1]) {
     const mine = ti === 0 ? g0 : g1, theirs = ti === 0 ? g1 : g0;
     const base = mine > theirs ? PAY.win : mine === theirs ? PAY.draw : PAY.loss;
-    for (const p of squads[ti]) out.set(p.handle, base);
+    for (const p of squads[ti]) { out.set(p.handle, base); mult.set(p.handle, LEAGUE_PAY[p.league] ?? 1); }
     for (const p of match.xi[ti]) {
       if (p.ai) continue;
       if (theirs === 0 && (p.pos === 'GK' || p.pos === 'DEF')) out.set(p.handle, out.get(p.handle) + PAY.clean);
@@ -352,12 +352,16 @@ export function rewards(match, squads) {
     if (e.assist && out.has(e.assist)) out.set(e.assist, out.get(e.assist) + PAY.assist);
   }
   if (match.motm && out.has(match.motm)) out.set(match.motm, out.get(match.motm) + PAY.motm);
+  for (const [h, v] of out) out.set(h, Math.round(v * mult.get(h)));   // the league pays more for everything
   return out;
 }
 
-// A point costs a little more than the last (10 at level 50, about 25 at 75, 39 at 99). The sim values a point the same at every level (engine v3),
-// and the rewards do not grow, so the price must not explode either.
-export const upgradeCost = (level) => Math.round(10 + 0.6 * Math.max(0, level - BASE));
+// Price of the next point of a skill: 10 coins for the first levels (50 to 60), then it rises by 0.8 coin per level (about 25 at 80, 41 at 99).
+// The sim values a point the same at every level (engine v3) and a match pays the same in every game, so the price grows gently; the better leagues
+// pay more (LEAGUE_PAY), so the dearer points come with a bigger income. Pace (4 skills from the start to 99, cup income only): about 7 months,
+// with the league bonuses about 4 to 5 months.
+export const upgradeCost = (level) => level <= 60 ? 10 : Math.round(10 + 0.8 * (level - 60));
+export const LEAGUE_PAY = { cup: 1, two: 1.5, one: 2, elite: 3 };   // multiplier of every reward; a player is in the cup until the leagues start
 
 export function spend(p) {
   const k = MAIN[p.pos];
