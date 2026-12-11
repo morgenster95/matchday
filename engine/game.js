@@ -70,7 +70,9 @@ export const sortedTable = (state) => CODES.map((code) => ({ code, ...state.team
   .sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF || x.code.localeCompare(y.code));
 
 // what playMatch needs, nothing else (the web gets exactly this)
-export const snap = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])], style: { ...(p.style || {}) } });
+// activity: who claimed the player and keeps training and playing starts before an equally good inactive one (read by pickXI, frozen in the lock)
+export const activity = (p) => (p.ownerUid ? 8 : 0) + Math.min(6, p.trainings || 0) + Math.min(6, p.apps || 0);
+export const snap = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])], style: { ...(p.style || {}) } });
 
 export function worldLevel(state) {
   const all = Object.values(state.players);
@@ -331,7 +333,7 @@ export function archiveOf(state) {
 // ---------- public data for the web (data/world.json) ----------
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
-  const pl = (p) => ({ handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
+  const pl = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
     injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
