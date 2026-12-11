@@ -99,8 +99,8 @@
       ],
       "publishAt": "2026-12-11T21:51:00Z",
       "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)",
-      "fails": 3,
-      "lastError": "2026-12-11T22:10:42.872Z IG POST 17841448181851575/media_publish: Fatal"
+      "fails": 4,
+      "lastError": "2026-12-11T22:17:10.246Z IG POST 17841448181851575/media_publish: Fatal"
     }
   ]
 }
