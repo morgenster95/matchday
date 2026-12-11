@@ -351,11 +351,19 @@ const Step = {
 // ---- live commentary: a phrase from proto/commentary.js tied to what just happened (not in recorded promos)
 const REC = new URLSearchParams(location.search).has('rec');
 const who = (a) => (!a ? '' : a.p.ai || ANON ? a.label : '@' + a.p.handle);
+let SND = localStorage.getItem('pk_sound') === '1', curAud = null, curPrio = 0;   // spoken commentary: switched on by the button on the TV (message from the page)
+addEventListener('message', (e) => { if (e.data && e.data.pkSound !== undefined) { SND = !!e.data.pkSound; if (!SND && curAud) curAud.pause(); } });
+function speakLine(id, prio) {
+  if (!SND || REC || !id) return;
+  if (curAud && !curAud.ended && !curAud.paused && prio <= curPrio) return;   // never talk over a more important line
+  if (curAud) curAud.pause();
+  curAud = new Audio(`../audio/c/${id}.mp3`); curPrio = prio; curAud.volume = 0.95; curAud.play().catch(() => {});
+}
 function comment(kind, ev, extra = {}) {
   if (REC || !S) return;
-  const tm = ev ? NATIONS[ev.team ? S.a : S.h].name : '', opp = ev ? NATIONS[ev.team ? S.h : S.a].name : '';
-  const c = { tm, opp, min: ev ? ev.minute : Math.floor(S.minute || 0), p: ev ? who(byHandle(ev.player)) : '', a: ev && ev.assist ? who(byHandle(ev.assist)) : '', k: ev && ev.keeper ? who(byHandle(ev.keeper)) : (ev ? who(S.actors.find((x) => x.p.pos === 'GK' && x.ti === (ev.team ? 0 : 1))) : ''), sc: `${S.score[0]}-${S.score[1]}`, ...extra };
-  S.say = { text: speak(kind, c, `${S.idx}:${ev ? ev.minute : S.minute}`), t: 3.6 };
+  const min = ev ? ev.minute : Math.floor(S.minute || 0), l = speak(kind, { min, p: ev ? ev.player : '' }, `${S.idx}:${ev ? ev.minute : S.minute}`);
+  S.say = { text: l.text, t: 3.6 };
+  speakLine(l.id, /^(goal|bicycle|header|chip)/.test(kind) ? 3 : kind === 'filler' ? 1 : 2);
 }
 function commentGoal(ev) {
   const a = byHandle(ev.player), d = S.score[ev.team] - S.score[ev.team ? 0 : 1];

@@ -11,6 +11,7 @@ cp -r proto/sprites dist/proto/ 2>/dev/null || true
 cp sim/*.js dist/sim/
 mkdir -p dist/engine dist/web && cp engine/shop.js dist/engine/ && cp web/firebase-config.js dist/web/
 cp brand/pixkicker_avatar_A.jpg brand/og.jpg dist/brand/
+cp -r audio dist/audio 2>/dev/null || true   # spoken commentary lines
 cp -r media dist/media   # images and videos for IG publishing (Firebase until assets.pixkicker.app works)
 # videos waiting in the IG queue are not in git: take them from the GitHub Release "media" (only in Actions, gh + GH_TOKEN)
 if [ -n "${GH_TOKEN:-}" ] && [ -f marketing/queue.json ]; then

@@ -1,0 +1,23 @@
+# Spoken commentary lines with ElevenLabs -> audio/c/*.mp3 committed to main (small files, ~0.5 MB in total). Re-run is safe: existing files are skipped.
+name: commentary_voice
+on:
+  workflow_dispatch:
+    inputs:
+      voice: { description: 'ElevenLabs voice name (part of it)', required: true, default: 'adam' }
+permissions: { contents: write }
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    env: { ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null)
+      - run: python3 tools/gen_commentary.py "${{ inputs.voice }}"
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "pixkicker-bot"; git config user.email "pixkicker-bot@users.noreply.github.com"
+          git add audio && (git diff --cached --quiet || git commit -m "commentary voice lines (ElevenLabs)") 
+          git pull -q --rebase origin main && git push -q origin HEAD:main

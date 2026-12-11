@@ -72,6 +72,12 @@ function channels() {
   return [...live, ...ft.reverse()];
 }
 function zap(d) { const ch = channels(); if (!ch.length) return; const k = ch.indexOf(onScreen); show(ch[(k + d + ch.length) % ch.length]); }
+// spoken commentary (ElevenLabs voice) is off until the viewer taps SOUND; the viewer iframe gets the switch by message
+const sndOn = () => localStorage.getItem('pk_sound') === '1';
+const sndPaint = () => { const b = $('#snd'); b.textContent = sndOn() ? 'SOUND ON' : 'SOUND OFF'; b.style.color = sndOn() ? '#f2d22e' : ''; };
+const sndSend = () => $('#screen').contentWindow?.postMessage({ pkSound: sndOn() }, '*');
+$('#snd').onclick = () => { localStorage.setItem('pk_sound', sndOn() ? '0' : '1'); sndPaint(); sndSend(); };
+$('#screen').addEventListener('load', sndSend); sndPaint();
 $('#chPrev').onclick = () => zap(-1);
 $('#chNext').onclick = () => zap(1);
 function matchRow(slot) {
