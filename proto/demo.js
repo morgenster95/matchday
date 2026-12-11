@@ -121,7 +121,20 @@ function liveWorld() {
   }
   // before a match is locked the TV shows a friendly of the same pairing (nobody's players), so the screen is never black
   const friendly = (s, i) => { WORLD.reserve = 46; WORLD.aiOnly = 41; return playMatch({ code: s.h, squad: [] }, { code: s.a, squad: [] }, makeRng(900 + i)); };
-  const M = today.slots.map((s, i) => ({ h: s.h, a: s.a, m: s.lock ? replay(s) : null, fm: s.lock ? null : friendly(s, i) }));
+  // before a match is locked the TV shows a recording: the last meeting of the two teams, else a recent match of one of them, else a friendly
+  const recs = W?.rec || [], teamReal = (c) => (W?.players || []).filter((p) => p.nation === c).length;
+  const recFor = (s, i) => {
+    if (!recs.length) return null;
+    const score = (r) => (((r.h === s.h && r.a === s.a) || (r.h === s.a && r.a === s.h)) ? 100 : 0) + [s.h, s.a].reduce((t, c) => t + (c === r.h || c === r.a ? 10 + teamReal(c) : 0), 0) + r.lock.squads.flat().length + ((i * 7 + recs.indexOf(r) * 3) % 5) * 0.1;
+    return [...recs].sort((x, y) => score(y) - score(x))[0];
+  };
+  const M = today.slots.map((s, i) => {
+    if (s.lock) return { h: s.h, a: s.a, m: replay(s), fm: null };
+    const r = recFor(s, i);
+    if (!r) return { h: s.h, a: s.a, m: null, fm: friendly(s, i), fmTag: 'FRIENDLY' };
+    const h2h = (r.h === s.h && r.a === s.a) || (r.h === s.a && r.a === s.h);
+    return { h: s.h, a: s.a, m: null, fm: replay(r), fmH: r.h, fmA: r.a, fmTag: h2h ? 'LAST MEETING' : 'RECORDING' };
+  });
   return { players, T, M, start: Date.parse(`${today.date}T00:00:00Z`), preseason };
 }
 const LW = LIVE ? liveWorld() : null;

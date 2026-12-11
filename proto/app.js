@@ -54,17 +54,21 @@ let onScreen = null;   // slot shown on the big screen
 function show(slot) {
   const i = slots[slot], st = statusOf(slot);
   onScreen = slot;
-  const fm = st === 'next' && matches[i].fm;
+  const x = matches[i], fm = st === 'next' && x.fm, th = fm && x.fmH ? x.fmH : x.h, ta = fm && x.fmA ? x.fmA : x.a;   // a recording shows the teams that really played it
   const src = (st === 'ft' || fm) ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
   $('#screen').src = src;
-  const x = matches[i];
-  $('#onair').innerHTML = `${PRESEASON || fm ? 'FRIENDLY' : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
+  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : fm ? esc(x.fmTag || 'RECORDING') : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(th)} v ${nm(ta)}${fm && x.fmTag !== 'FRIENDLY' ? ` <span class="dim">· up next: ${x.h} v ${x.a} at ${hhmm(ko(slot))}</span>` : ''}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
-  renderLineup();
+  renderLineup(); badge();
   const ch = channels(), k = ch.indexOf(slot);
-  $('#chName').textContent = `${st === 'live' ? 'LIVE' : 'REPLAY'} ${x.h}-${x.a} · ${k + 1}/${ch.length}`;
+  $('#chName').textContent = `${st === 'live' ? 'LIVE' : 'REPLAY'} ${th}-${ta} · ${k + 1}/${ch.length}`;
 }
-// TV channels: live matches first, then finished ones from the latest back
+// corner icon on the TV: red LIVE while the match on screen is on, grey RECORDING otherwise
+function badge() {
+  const b = $('#tvbadge'); if (!b || onScreen == null) return;
+  const st = statusOf(onScreen), live = st === 'live';
+  b.className = live ? 'live' : ''; b.textContent = live ? '● LIVE' : '▶ ' + (matches[slots[onScreen]].fm && st === 'next' ? (matches[slots[onScreen]].fmTag || 'RECORDING') : 'REPLAY');
+}
 function channels() {
   const live = [], ft = [];
   slots.forEach((i, slot) => { const st = statusOf(slot); if (st === 'live') live.push(slot); else if (st === 'ft') ft.push(slot); });
@@ -113,6 +117,7 @@ function matchesView() {
   tick();
 }
 function tick() {
+  badge();
   const n = slots.findIndex((i, slot) => statusOf(slot) === 'next');
   if (PRESEASON) { $('#nextko').textContent = FIRSTDAY; return; }
   if (n < 0) { $('#nextko').textContent = 'Evening edition at 21:00 UTC'; return; }

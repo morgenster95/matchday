@@ -185,7 +185,9 @@ export function settle(state) {
   }
   // players who joined after their nation's match was locked
   for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, T.slots.some((x) => x.h === p.nation || x.a === p.nation) ? 'Watched the match from the stands. My first match is coming up.' : `Rest day. ${nationName(p.nation)} was not drawn today. Nations take turns, so our match is coming up.`);
-  state.history.push({ day: T.day, date: T.date, season: T.season, results });
+  // the last two days stay replayable (seed + frozen squads): the web shows them as recordings before a match goes live
+  state.history.push({ day: T.day, date: T.date, season: T.season, results, rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads } })) });
+  for (const h of state.history.slice(0, -2)) delete h.rec;
   T.settled = true;
   return results;
 }
@@ -302,6 +304,7 @@ export function publicWorld(state, nowMs = Date.now()) {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
     teams: sortedTable(state), players: Object.values(state.players).map(pl),
     today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads } : null })) } : null,
-    last: state.history.slice(-3), seasons: state.seasons, news: state.news.slice(-10),
+    last: state.history.slice(-3).map(({ rec, ...h }) => h),
+    rec: state.history.slice(-2).flatMap((h) => (h.rec || []).map((r) => ({ ...r, day: h.day, date: h.date }))), seasons: state.seasons, news: state.news.slice(-10),
   };
 }

@@ -105,3 +105,6 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 .lcol .lh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .lp { padding: 7px 4px; border-top: 1px solid #1f2a30; cursor: pointer; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp.mine { color: #f2d22e; } .lp:active { background: #1c2a22; }
+#tvbadge { position: absolute; top: 12px; right: 12px; z-index: 3; padding: 4px 8px; font-size: 12px; letter-spacing: .12em; background: rgba(16,20,26,.85); color: #c9d2cb; border: 2px solid #000; pointer-events: none; }
+#tvbadge.live { background: #d8442c; color: #fff; animation: pkpulse 1.2s steps(2) infinite; }
+@keyframes pkpulse { 50% { background: #8e2a1a; } }
