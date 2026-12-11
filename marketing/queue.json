@@ -75,6 +75,25 @@
         "permalink": "https://www.instagram.com/stories/pixkicker/4049657566910153978",
         "at": "2026-12-11T08:14:14.305Z"
       }
+    },
+    {
+      "id": "reel-first-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_first_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T21:41:00Z",
+      "approved": "user 11. 12. 2026: 'Nahraj to hned' (first matchday reel v4, Adam)",
+      "caption": "Our first matchday. 16 matches, real players, real goals. ⚽\n\nTwo diving headers and a hat-trick, all scored by real people from Instagram: haw_haw126, stanfwk and _ivketata_.\n\nWant your own pixel footballer? Comment your country below. Your nation plays a real match every day. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    },
+    {
+      "id": "story-reel-first-1",
+      "type": "story",
+      "files": [
+        "pixkicker_first_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T21:51:00Z",
+      "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)"
     }
   ]
 }
