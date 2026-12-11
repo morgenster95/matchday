@@ -32,5 +32,7 @@ jobs:
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"
           # a contact sheet for a quick check (one frame every 6 s)
           ffmpeg -y -loglevel error -i "$OUT" -vf "fps=1/6,scale=480:-1,tile=6x" -frames:v 1 contact.jpg || true
+          node tools/day-text.mjs "$DATE" frames.reel.json > "description_${DATE}_${FMT}.txt" || true
           gh release upload media "$OUT" --clobber
+          gh release upload media "description_${DATE}_${FMT}.txt" --clobber || true
           gh release upload media contact.jpg --clobber || true
