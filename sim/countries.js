@@ -156,7 +156,7 @@ UZB uz Uzbekistan|uzbek W B G
 VUT vu Vanuatu|ni vanuatu R G Y
 VAT va Vatican City|vatican|holy see Y W Y
 VEN ve Venezuela|venezuelan M M M
-VNM vn Vietnam|vietnamese R R Y
+VNM vn Vietnam|viet nam|vietnamese R R Y
 WAL gb Wales|welsh R W R
 YEM ye Yemen|yemeni R W K
 ZMB zm Zambia|zambian G O K
