@@ -69,11 +69,11 @@ window.REEL = { dur: DUR, fmt: 'v', date: DATE, clips: clips.map((c) => ({ from:
 const snd = (n, t, a) => window.REEL.sfx.push({ n, t, a });
 
 // ---- intro: the first results ----
-const rows = A.slots.slice(0, 4);
-$('#s_intro').innerHTML = `<div class="mid" style="top:250px"><h2>OUR FIRST EVER</h2><h1 style="margin-top:20px">MATCHES</h1><h2 style="margin-top:28px;font-size:40px;color:#c9d2cb">REAL PLAYERS · REAL GOALS</h2></div>` +
+const rows = A.slots.map((s, i) => ({ s, i, n: s.result.xi.flat().length })).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, 4).sort((x, y) => x.i - y.i).map((o) => o.s);   // the four matches with the most real players
+$('#s_intro').innerHTML = `<div class="mid" style="top:250px"><h2>OUR FIRST</h2><h1 style="margin-top:20px">MATCHDAY</h1><h2 style="margin-top:28px;font-size:40px;color:#c9d2cb">REAL PLAYERS · REAL GOALS</h2></div>` +
   `<div style="position:absolute;left:0;right:0;top:760px">${rows.map((s, i) => `<div class="row plate" id="ir${i}"><span>${s.h}</span><span class="sc" id="is${i}">0-0</span><span>${s.a}</span></div>`).join('')}</div>` +
   `<div class="mid vt" style="top:1700px;font-size:54px;color:#38d27a" id="inote"></div>`;
-$('#chip').textContent = 'PIXKICKER · FIRST MATCHES';
+$('#chip').textContent = 'PIXKICKER · FIRST MATCHDAY';
 
 // ---- claim ----
 $('#s_claim').innerHTML = `<div class="mid" style="top:90px"><h1 style="font-size:84px">HOW TO <span class="gold">CLAIM</span></h1></div><div class="steps" id="cst"><span>1 COMMENT</span><span>2 FIND YOU</span><span>3 CLAIM</span></div>
@@ -96,7 +96,7 @@ function pumpAt(t) {   // deterministic: the state of the card at segment time t
 // ---- leagues ----
 const LGS = ['elite', 'one', 'two', 'cup'];
 $('#s_lg').innerHTML = `<div class="mid" style="top:90px"><h1 style="font-size:78px">CLIMB THE<br><span class="gold">LEAGUES</span></h1></div>` + LGS.map((k, i) => `<div class="lg" id="lg_${k}" style="top:${420 + i * 300}px">${badgeSvg(k, { size: 200 })}<span class="nm">${TIERS[k].name}</span></div>`).join('') + `<div class="promo" id="prm" style="top:1650px;opacity:0">PROMOTED!</div><div id="pl" style="position:absolute;left:44px;top:0;width:132px;transform:scale(1.6);transform-origin:0 0"></div>`;
-$('#s_cta').innerHTML = `<div class="mid" style="top:330px"><h2 style="font-size:60px">THIS WAS MATCH ONE</h2><h1 style="margin-top:50px;font-size:120px">BE IN<br><span class="gold">THE NEXT</span></h1></div><div class="mid" style="top:1030px"><div class="plate" style="display:inline-block;padding:30px 54px 24px;font-size:64px">COMMENT YOUR<br><span class="gold">COUNTRY</span></div></div><div class="mid" style="top:1420px;font-size:52px">@pixkicker · <span class="gold">pixkicker.app</span></div><div class="mid vt" style="top:1560px;font-size:56px;color:#c9d2cb">200 nations · free · one match a day</div>`;
+$('#s_cta').innerHTML = `<div class="mid" style="top:330px"><h2 style="font-size:60px">THIS WAS MATCHDAY ONE</h2><h1 style="margin-top:50px;font-size:120px">BE IN<br><span class="gold">THE NEXT</span></h1></div><div class="mid" style="top:1030px"><div class="plate" style="display:inline-block;padding:30px 54px 24px;font-size:64px">COMMENT YOUR<br><span class="gold">COUNTRY</span></div></div><div class="mid" style="top:1420px;font-size:52px">@pixkicker · <span class="gold">pixkicker.app</span></div><div class="mid vt" style="top:1560px;font-size:56px;color:#c9d2cb">200 nations · free · one match a day</div>`;
 
 // ---- clips ----
 let cur = null, w = null;
