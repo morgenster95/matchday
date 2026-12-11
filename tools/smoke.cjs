@@ -1,9 +1,9 @@
 // Smoke test of the BUILT site (dist/): fails the deploy if the page throws, the match list is empty or the TV stays black.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
-const port = 5191;
+const port = 5191, LIVE = process.env.SMOKE_URL;
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', String(port), '-d', 'dist'], { stdio: 'ignore' });
+  const srv = LIVE ? { kill() {} } : spawn('python3', ['-m', 'http.server', String(port), '-d', 'dist'], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1500));
   const b = await chromium.launch(); let bad = 0;
   for (const now of ['', '08:00', '13:10', '17:00', '22:00']) {
@@ -12,7 +12,7 @@ const port = 5191;
     p.on('pageerror', (e) => errs.push(e.message)); p.on('requestfailed', (r) => errs.push('request failed ' + r.url()));
     p.on('response', (r) => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
     p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-    await p.goto(`http://localhost:${port}/index.html${now ? '?now=' + now : ''}`); await p.waitForTimeout(4500);
+    await p.goto(`${LIVE || 'http://localhost:' + port}/index.html${now ? '?now=' + now : ''}`); await p.waitForTimeout(4500);
     const rows = await p.locator('.row[data-s]').count();
     const fr = p.frames().find((f) => f !== p.mainFrame());
     let px = 0;

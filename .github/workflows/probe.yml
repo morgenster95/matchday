@@ -5,10 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
-          for f in proto/app.js proto/demo.js proto/game.js engine/game.js proto/app.html; do
-            a=$(curl -s "https://pixkicker.app/$f" | sha1sum | cut -c1-8); b=$(sha1sum $f | cut -c1-8); echo "$f live=$a repo=$b"; done
-          curl -s https://pixkicker.app/data/world.json | head -c 300; echo
-          curl -sI https://pixkicker.app/data/world.json | grep -iE "HTTP|cache|age|last-mod"
-          curl -sI https://pixkicker.app/proto/app.js | grep -iE "HTTP|cache|age|last-mod"
-          curl -sI https://pixkicker.app/proto/demo.js | grep -iE "HTTP|cache|age|last-mod"
+          npm i --no-save playwright@1 >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          SMOKE_URL=https://pixkicker.app node tools/smoke.cjs
