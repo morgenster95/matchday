@@ -4,6 +4,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          curl -s https://pixkicker.app/ | grep -E "og:image|og:title|twitter:card" 
-          curl -sI https://pixkicker.app/brand/og.jpg | grep -iE "HTTP|content-type|content-length"
+          for f in proto/commentary.js proto/game.js sim/countries.js; do echo "$f live=$(curl -s https://pixkicker.app/$f | md5sum | cut -c1-8) repo=$(md5sum < $f | cut -c1-8)"; done
+          curl -s https://pixkicker.app/data/world.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const w=JSON.parse(s);console.log(w.updated,w.today.slots.map(x=>x.h+'-'+x.a).join(' '))})"
