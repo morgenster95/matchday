@@ -168,6 +168,28 @@
     20.4,
     "[shouting] So... which country are YOU playing for? Comment it now!"
    ]
+  ],
+  "e": [
+   [
+    0.3,
+    "[excited] Pick your country. Any country."
+   ],
+   [
+    3.4,
+    "There are two hundred. And every single one can play."
+   ],
+   [
+    8.4,
+    "Your nation plays a real match every day. Live."
+   ],
+   [
+    12.2,
+    "Comment your country... and your pixel footballer is on the pitch."
+   ],
+   [
+    17.8,
+    "[shouting] Be the first from your country! Comment it now!"
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
