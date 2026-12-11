@@ -97,7 +97,7 @@ async function main() {
           if (!r) continue;
           if (r.type === 'claim') r.reply = await checkClaim(db, state, r).catch((e) => { console.warn(`claim: ${e.message}`); return null; });
           n++;
-          console.log(`${{ enlist: '⚽', position: '🧤', claim: '🔑', ask: '?', train: '💪', trained: '·', switch: '🔁' }[r.type] || '•'} @${c.username}: ${r.type}${r.player ? ` ${r.player.nation} ${r.player.pos}` : ''}`);
+          console.log(`${{ enlist: '⚽', claim: '🔑', ask: '?', train: '💪', trained: '·', switch: '🔁' }[r.type] || '•'} @${c.username}: ${r.type}${r.player ? ` ${r.player.nation} ${r.player.pos}` : ''}`);
           if (r.reply) await reply(c, r.reply).catch((e) => console.warn(`reply: ${e.message}`));
         }
         state.mediaCounts[m.id] = m.count;

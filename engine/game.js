@@ -226,7 +226,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
     state.players[handle] = np;
     const nm = nextMatch(state, nation, nowMs);
     addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. First match ${nm.when}${vsOpp(nm)}.`);
-    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to pick your position, train and shop. Want another role? Comment it (goalkeeper, defender, midfielder, striker). Wrong country? Comment another one within ${SWITCH_HOURS} hours.` };
+    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to pick your position, train and shop. Claim your player on ${SITE} to change the role, train and shop. Wrong country? Comment another one within ${SWITCH_HOURS} hours.` };
   }
   if (!p.igId && c.userId) p.igId = c.userId;
   // TRAIN counts only under our training posts (queue items with train: true, user 10. 12.); elsewhere it is ignored
@@ -236,13 +236,6 @@ export function applyComment(state, c, nowMs = Date.now()) {
     p.lastTrain = today; p.trainings = (p.trainings || 0) + 1; p.coins += TRAIN_COINS;
     addEntry(p, state.day, `Extra training on my own. +${TRAIN_COINS} coins.`);
     return { type: 'train', player: p, reply: `💪 Training done, @${handle}! +${TRAIN_COINS} coins (${p.coins} now). Trainings: ${p.trainings}. See you tomorrow.` };
-  }
-  // only a position ("goalkeeper"): free change in the first 24 hours (later: on the web after claiming, once a day)
-  const wantPos = positionIn(text);
-  if (!nations.length && wantPos && wantPos !== p.pos && !p.posUsed && nowMs - Date.parse(p.joinedAt) < SWITCH_HOURS * 3600e3) {
-    const from = p.pos; p.pos = wantPos; p.posUsed = true;
-    addEntry(p, state.day, `Asked the coach for a new role: ${POSN[wantPos]} instead of ${POSN[from]}.`);
-    return { type: 'position', player: p, reply: `✅ Done, @${handle}: you play as a ${POSN[wantPos]} now. That was your free role change. After you claim your player on ${SITE} you can change the role there once a day.` };
   }
   if (nations.length === 1 && nations[0] !== p.nation && !p.switchUsed && nowMs - Date.parse(p.joinedAt) < SWITCH_HOURS * 3600e3) {
     const from = p.nation; p.nation = nations[0]; p.switchUsed = true;
