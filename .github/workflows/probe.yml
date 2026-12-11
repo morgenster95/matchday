@@ -4,13 +4,6 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          for h in pixkicker.app pixkicker.web.app; do
-            echo "== $h"
-            curl -s -o /dev/null -w "index %{http_code} ssl=%{ssl_verify_result}\n" https://$h/
-            curl -sI https://$h/ | grep -iE "cache-control|last-modified|etag"
-            curl -s https://$h/data/world.json | head -c 200; echo
-            for f in proto/demo.js proto/game.js proto/app.js engine/game.js sim/match.js sim/countries.js; do
-              a=$(curl -s https://$h/$f | md5sum | cut -c1-8); b=$(md5sum < $f | cut -c1-8); echo "$f live=$a repo=$b"; done
-          done
+          curl -s https://pixkicker.app/ | grep -E "og:image|og:title|twitter:card" 
+          curl -sI https://pixkicker.app/brand/og.jpg | grep -iE "HTTP|content-type|content-length"
