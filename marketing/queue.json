@@ -46,6 +46,25 @@
         "permalink": "https://www.instagram.com/stories/pixkicker/4049417247977617406",
         "at": "2026-12-11T00:16:54.322Z"
       }
+    },
+    {
+      "id": "reel-pick-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_reel_pick_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T08:00:00Z",
+      "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now",
+      "caption": "Pick your country. Any of 200. 🌍⚽\n\nComment it below and your pixel footballer plays for it, live, every single day.\n\nBe the first from your country. Which one are you? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    },
+    {
+      "id": "story-reel-pick-1",
+      "type": "story",
+      "files": [
+        "pixkicker_reel_pick_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T08:10:00Z",
+      "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now"
     }
   ]
 }
