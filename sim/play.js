@@ -35,7 +35,7 @@ export function simulatePlay({ lineup, rng, form = [1, 1], fans = [1, 1], tune =
     const ev = events.at(-1);
     if (goal) { score[team]++; newPoss(1 - team, 2, null, false); return; }
     if (ev.type === 'save') { const r = rng(); if (r < 0.22) { newPoss(team, 4, 'corner', false); return; } if (r < 0.4) { newPoss(team, 4, null, false); rebound = true; return; }
-      if (rng() < clamp((kst(keeper.stats, 'dist') - 40) / 80, 0, 0.5)) { newPoss(1 - team, 2, null, true); return; } }
+      if (rng() < clamp(0.12 + (kst(keeper.stats, 'dist') - 50) * 0.014, 0, 0.75)) { newPoss(1 - team, 2, null, true); return; } }
     newPoss(1 - team, 0, null, false);
   };
   let guard = 0;

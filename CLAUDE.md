@@ -25,3 +25,4 @@ Fotbalová hra přes Instagram, sestra hry MUD AND IRON (repo `morgenster95/fron
 
 ## Brankářské skilly (11. 12.)
 `ref` (Reflexes: zákroky ze střel zblízka, hlavou a dorážek, 40 % váhy proti `gk`) a `dist` (Distribution: šance, že po zákroku brankář rychle rozehraje protiútok). Trénují se jen na pozici GK, uloží se při přepnutí. Nevyškolený brankář je má na úrovni `gk` (`kst`), takže staré hráče a zápasy to nemění. `overall` brankáře = .6 gk + .2 ref + .2 dist. Při změně: `reflexes +30` ≈ −0,28 gólů na zápas, `gk +30` ≈ −0,5.
+Změřeno (3000 zápasů, rozdíl gólů na zápas oproti základu): Distribution +10 → +0,05, +20 → +0,09, +30 → +0,10; Reflexes +10 → +0,10, +20 → +0,19, +30 → +0,27. Šance na rychlou rozehru po zákroku = 0,12 + (dist − 50) × 0,014. Síla týmu celkově (všechny staty o N výš): rozdíl 10 → 68/19/13 % V/R/P, 20 → 90/7/3, 30 → 97/2/1.
