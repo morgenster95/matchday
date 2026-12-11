@@ -54,10 +54,11 @@ let onScreen = null;   // slot shown on the big screen
 function show(slot) {
   const i = slots[slot], st = statusOf(slot);
   onScreen = slot;
-  const src = st === 'ft' ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
+  const fm = st === 'next' && matches[i].fm;
+  const src = (st === 'ft' || fm) ? `${VIEWER}${EMB}&m=${i}&style=cute20` : `${VIEWER}${EMB}&m=${i}&live=${ko(slot) - offset}&ko=${hhmm(ko(slot))}&style=cute20`;
   $('#screen').src = src;
   const x = matches[i];
-  $('#onair').innerHTML = `${PRESEASON ? 'FRIENDLY' : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
+  $('#onair').innerHTML = `${PRESEASON || fm ? 'FRIENDLY' : st === 'live' ? '<span class="live">● LIVE</span>' : st === 'ft' ? 'REPLAY' : 'NEXT'} · ${nm(x.h)} v ${nm(x.a)}`;
   document.querySelectorAll('.row[data-s]').forEach((r) => r.classList.toggle('on', +r.dataset.s === slot));
   const ch = channels(), k = ch.indexOf(slot);
   $('#chName').textContent = `${st === 'live' ? 'LIVE' : 'REPLAY'} ${x.h}-${x.a} · ${k + 1}/${ch.length}`;
@@ -66,6 +67,7 @@ function show(slot) {
 function channels() {
   const live = [], ft = [];
   slots.forEach((i, slot) => { const st = statusOf(slot); if (st === 'live') live.push(slot); else if (st === 'ft') ft.push(slot); });
+  if (!live.length && !ft.length) return slots.map((i, slot) => slot).filter((slot) => matches[slots[slot]].fm); // nothing locked yet: friendlies keep the TV running
   return [...live, ...ft.reverse()];
 }
 function zap(d) { const ch = channels(); if (!ch.length) return; const k = ch.indexOf(onScreen); show(ch[(k + d + ch.length) % ch.length]); }
@@ -207,7 +209,8 @@ async function loadAcct() {
   // signed in owner on a new device: open the own player straight away
   if (acct.claim?.status === 'done' && !ME && allPlayers.some((p) => p.handle === acct.claim.handle)) { localStorage.setItem('pk_me', acct.claim.handle); location.reload(); }
 }
-const isOwner = () => !!(ME && ME.claimed && acct.claim?.status === 'done' && acct.claim.handle === ME.handle);
+const isOwner = () => !!(ME && acct.claim?.status === 'done' && acct.claim.handle === ME.handle);
+const waitingClaim = () => !!(ME && acct.claim?.status === 'pending' && acct.claim.handle === ME.handle);
 // my player as it will be after the coach handles the waiting orders
 function withOrders(p) {
   const v = JSON.parse(JSON.stringify(p)); v.owned = v.owned || []; v.style = v.style || {};
@@ -226,6 +229,8 @@ async function doSignIn() {
 function claimBox() {
   if (!ME) return `<h2>Already claimed?</h2><div class="card"><p class="dim" style="margin:0 0 8px">Sign in with the Google account you used to claim your player.</p><button class="kbtn" id="accIn" style="width:100%">Sign in with Google</button><p id="accMsg" class="pending"></p></div>`;
   if (isOwner()) return '';
+  if (waitingClaim()) return `<div class="card"><p class="dim" style="margin:0 0 6px">Almost there. Comment this code under any post of @pixkicker from <b>@${esc(ME.handle)}</b>. The bot confirms within 10 minutes.</p><div class="code">${esc(acct.claim.code)}</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="kbtn" id="cpy" style="flex:1">Copy code</button><a class="kbtn red" style="flex:1;text-align:center" href="${IG}" target="_blank" rel="noopener">Open Instagram</a></div></div>`;
   if (ME.claimed) return `<div class="card"><p class="dim" style="margin:0">This player is claimed. Is it yours? <a href="#me" id="accIn" style="color:#f2d22e">Sign in with Google</a></p><p id="accMsg" class="pending"></p></div>`;
   return `<h2>Is this you? Claim your player</h2><div class="card">
     <div class="step"><span class="n">1</span><div>Sign in with Google <span class="dim">(so only you can control your player)</span></div></div>
@@ -265,7 +270,7 @@ function liveMe() {
   if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
   if (!ME) {
     view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name. No player yet? Comment your country under any post of @pixkicker.</p>
-      <input id="meIn" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${claimBox()}`;
+      <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${claimBox()}`;
     const go = () => { const v = $('#meIn').value.trim().toLowerCase().replace('@', ''); if (!allPlayers.some((p) => p.handle === v)) { $('#meErr').textContent = 'Not found yet. New players show up within 10 minutes.'; return; } localStorage.setItem('pk_me', v); location.hash = 'me'; location.reload(); };
     $('#meGo').onclick = go; $('#meIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
     $('#accIn') && ($('#accIn').onclick = async () => { const u = await doSignIn(); if (u && !acct.claim) say('No claimed player on this Google account yet. Find your player and tap Claim.'); });
@@ -291,6 +296,7 @@ function liveMe() {
   paintCards(view, () => p, lookOf);
   view.querySelectorAll('[data-it]').forEach((cv) => { const it = SHOP.find((x) => x.id === cv.dataset.it); paint(cv, { ...lookOf(p), ...it.look }, isHat(it.id) ? 'idle' : 'kick', 1, 24, 34); });
   $('#meOut').onclick = () => { localStorage.removeItem('pk_me'); location.reload(); };
+  if ($('#cpy') && waitingClaim()) $('#cpy').onclick = () => { navigator.clipboard?.writeText(acct.claim.code).catch(() => {}); $('#cpy').textContent = 'Copied'; };
   $('#accOut') && ($('#accOut').onclick = async () => { await acc.signOut(); acct = { known: true, user: null, claim: null, orders: [] }; liveMe(); });
   $('#accIn') && ($('#accIn').onclick = async () => { const u = await doSignIn(); if (u) { if (isOwner()) liveMe(); else say(acct.claim?.status === 'done' ? `This Google account owns @${acct.claim.handle}.` : 'This Google account has not claimed this player.', true); } });
   $('#claimGo') && ($('#claimGo').onclick = async () => {
@@ -381,7 +387,7 @@ function leaguesView() {
   const p = ME || { handle: 'you', nation: 'BRA', pos: 'FWD', apps: 0, stats: { pace: 44, shoot: 50, pass: 44, def: 44, gk: 20 } };
   const steps = [['Train 7 days', LIVE ? (ME?.trainings || 0) : EMPTY ? 0 : 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];
   const done = steps.reduce((a, [, v, m]) => a + Math.min(1, v / m), 0) / steps.length;
-  let h = `<h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
+  let h = `<a class="kbtn" href="#me" id="backBtn" style="display:inline-block;margin-bottom:8px">◀ Back</a><h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
   for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
   h += `<p class="muted">${Math.round(done * 100)}% done. Then a League Two club picks you up.</p></div></div>`;
   // live game: only coins that really exist (paid every evening after the matches); the demo keeps its sample tasks

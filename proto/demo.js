@@ -119,7 +119,9 @@ function liveWorld() {
     const d = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
     today = { date: d, slots: fixtures[0].map(([h, a], i) => ({ h, a, seed: 900 + i, lock: { level: { reserve: 46, aiOnly: 41 }, squads: [[], []] } })) };
   }
-  const M = today.slots.map((s) => ({ h: s.h, a: s.a, m: s.lock ? replay(s) : null }));
+  // before a match is locked the TV shows a friendly of the same pairing (nobody's players), so the screen is never black
+  const friendly = (s, i) => { WORLD.reserve = 46; WORLD.aiOnly = 41; return playMatch({ code: s.h, squad: [] }, { code: s.a, squad: [] }, makeRng(900 + i)); };
+  const M = today.slots.map((s, i) => ({ h: s.h, a: s.a, m: s.lock ? replay(s) : null, fm: s.lock ? null : friendly(s, i) }));
   return { players, T, M, start: Date.parse(`${today.date}T00:00:00Z`), preseason };
 }
 const LW = LIVE ? liveWorld() : null;

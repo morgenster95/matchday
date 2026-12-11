@@ -62,7 +62,7 @@ function awayKit(home, away) {
   return { shirt: '#f2f2f2', shorts: cdist(home.shirt, "#1b1f3a") > 90 ? '#1b1f3a' : away.shirt, socks: '#f2f2f2' };
 }
 function startMatch(idx, highlights, liveStart = null) {
-  const { h, a, m } = matches[idx];
+  const { h, a } = matches[idx], m = matches[idx].m || matches[idx].fm;
   const rng = makeRng(900 + idx);
   const actors = [];
   for (const ti of [0, 1]) {
@@ -886,7 +886,7 @@ function renderList() {
   el.innerHTML = '';
   matches.forEach((mm, i) => {
     const done = S && S.idx === i && S.done;
-    const sc = hide && !done ? '? - ?' : `${mm.m.score[0]} - ${mm.m.score[1]}`;
+    const sc = hide && !done ? '? - ?' : `${(mm.m || mm.fm).score[0]} - ${(mm.m || mm.fm).score[1]}`;
     const real = (c) => `${team(c).squad.length}`;
     const b = document.createElement('button');
     b.className = S && S.idx === i ? 'on' : '';

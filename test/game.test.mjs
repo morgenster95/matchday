@@ -20,10 +20,8 @@ test('comments: enlist, ask, train, switch', () => {
   st.trainPosts.push('trainpost');
   assert.equal(applyComment(st, com('anna', 'TRAIN', T0, 'trainpost')).type, 'train');
   assert.equal(applyComment(st, com('anna', 'train', T0, 'trainpost')).type, 'trained');
-  assert.equal(applyComment(st, com('anna', 'actually Czechia striker')).type, 'switch');
-  assert.equal(st.players.anna.nation, 'CZE');
-  assert.notEqual(st.players.anna.pos, 'FWD', 'role does not change by comment');
-  assert.equal(applyComment(st, com('anna', 'no, Spain')), null, 'only one free switch');
+  assert.equal(applyComment(st, com('anna', 'actually Czechia striker')), null, 'the nation is permanent');
+  assert.equal(st.players.anna.nation, 'BRA');
   const c = com('dan', 'England'); applyComment(st, c);
   assert.equal(applyComment(st, c), null, 'same comment twice is ignored');
 });
@@ -77,6 +75,6 @@ test('role: chosen in the enlist comment, changed only on the web card (orders)'
   const a = applyComment(st, { id: 'p1', username: 'keeper.kid', text: 'Brazil goalkeeper' }, now); assert.equal(a.player.pos, 'GK');
   assert.equal(applyComment(st, { id: 'p2', username: 'keeper.kid', text: 'striker' }, now + 3600e3), null, 'a role comment changes nothing');
   assert.equal(st.players['keeper.kid'].pos, 'GK');
-  applyComment(st, { id: 'p3', username: 'keeper.kid', text: 'Japan striker' }, now + 7200e3); // country switch with a role in the text
-  assert.equal(st.players['keeper.kid'].nation, 'JPN'); assert.equal(st.players['keeper.kid'].pos, 'GK', 'the role stays: only the web card changes it');
+  applyComment(st, { id: 'p3', username: 'keeper.kid', text: 'Japan striker' }, now + 7200e3); // no switching, nation and role stay
+  assert.equal(st.players['keeper.kid'].nation, 'BRA'); assert.equal(st.players['keeper.kid'].pos, 'GK', 'the role stays: only the web card changes it');
 });
