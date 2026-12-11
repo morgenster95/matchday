@@ -16,6 +16,7 @@ import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from
 // params come from ?query or, inside an artifact frame, from #hash
 const QS = location.search || (location.hash.includes('=') ? '?' + location.hash.slice(1) : '');
 const ANON = new URLSearchParams(QS).has('anon');
+const ME_H = (new URLSearchParams(QS).get('me') || '').toLowerCase().replace('@', '');   // the signed-in player: marked on the pitch
 const YOU = new URLSearchParams(QS).has('you'); // promo videos: the scorer of the first goal is called YOU
 const SPRITE = (location.search + location.hash).match(/sprite[=-](p[12])/)?.[1] || null;
 const CUTE = /cute20/.test(location.search + location.hash);          // code-drawn style F (CUTE 20) from proto/styles.html
@@ -873,6 +874,15 @@ function draw(t) {
   drawBall();
   const h = S.ball.holder;
   const star = S.actors.find((q) => q.trick);
+  const mine = ME_H && !NOHUD && S.actors.find((q) => q.p.handle === ME_H);
+  if (mine) {   // a gold ring at the feet, a bobbing arrow and YOU above the head, always visible
+    const X = Math.round(px(mine.x)), Y = Math.round(py(mine.y)), bob = Math.round(Math.sin(S.t * 6) * 1.5 * G);
+    ctx.fillStyle = Math.floor(S.t * 3) % 2 ? '#f2d22e' : '#ffe98a';
+    for (let i = 0; i < 28; i++) { const an = i / 28 * Math.PI * 2; ctx.fillRect(Math.round(X + Math.cos(an) * 8 * G), Math.round(Y + Math.sin(an) * 3.2 * G), Math.max(1, G), Math.max(1, G)); }
+    const ay = Y - 31 * G + bob; for (let r = 0; r < 4; r++) ctx.fillRect(X - (3 - r) * G, ay + r * G, (3 - r) * 2 * G + G, G);
+    const t = 'YOU', tx = Math.round(X - textWidth(t) / 2), ty = Y - 25 * G;
+    drawText(ctx, t, tx, ty, '#f2d22e', 1, '#10141a');
+  }
   if (NOHUD) {} else if (star) label(star, '#f2d22e'); else if (h && !S.big) label(h, h.p.ai ? '#bbbbbb' : '#ffffff');
   // camera: whole pitch, or a 2x close-up that follows the trick
   const z = S.cam.z, vw = W / z, vh = H / z;

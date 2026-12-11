@@ -16,7 +16,7 @@ const view = $('#panel');
 const q = new URLSearchParams(location.search);
 const meHandle = (q.get('me') || (LIVE ? localStorage.getItem('pk_me') : '') || '').toLowerCase().replace('@', '');
 const ME = LIVE ? allPlayers.find((p) => p.handle === meHandle) || null : EMPTY ? null : allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
-const EMB = LIVE ? `#embed=1&world=1${EMPTY ? '&anon=1' : ''}` : EMPTY ? '#embed=1&empty=1&anon=1' : '#embed=1';
+const EMB = LIVE ? `#embed=1&world=1${EMPTY ? '&anon=1' : ''}${meHandle ? '&me=' + encodeURIComponent(meHandle) : ''}` : EMPTY ? '#embed=1&empty=1&anon=1' : '#embed=1';
 const IG = 'https://www.instagram.com/pixkicker';
 const SOON = `<div class="welcome"><b>KICK-OFF SOON</b><p>Comment your country under any post on our Instagram. You get your own footballer and play for your nation every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
 const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
@@ -82,7 +82,7 @@ function matchRow(slot) {
   const real = realN(x);
   return `<div class="row ${st} ${slot === onScreen ? 'on' : ''}" data-s="${slot}">
     <span class="tm">${kit(x.h)} ${x.h}</span><span class="sc">${mid}</span><span class="tm r">${x.a} ${kit(x.a)}</span>
-    <span class="who">${real ? real + ' players' : ''}</span></div>`;
+    <span class="who">${ME && (x.h === ME.nation || x.a === ME.nation) ? '<b style="color:#f2d22e">★ YOUR MATCH</b>' : real ? real + ' players' : ''}</span></div>`;
 }
 function matchesView() {
   const live = [], next = [], ft = [];
@@ -453,7 +453,9 @@ function route() {
   document.body.classList.toggle('sheet', tab !== 'matches');
 }
 addEventListener('hashchange', route);
-{ const st = slots.map((i, slot) => statusOf(slot)); const l = st.indexOf('live'); show(l >= 0 ? l : Math.max(0, st.indexOf('next'))); }
+{ const st = slots.map((i, slot) => statusOf(slot)); const l = st.indexOf('live');
+  const mine = ME ? slots.findIndex((i) => matches[i].h === ME.nation || matches[i].a === ME.nation) : -1;   // your own match first (live, or its replay)
+  show(mine >= 0 && st[mine] !== 'next' ? mine : l >= 0 ? l : Math.max(0, st.indexOf('next'))); }
 // search: a player handle or a nation; jumps to the nation and puts its match of the day on the TV
 $('#handles').innerHTML = [...Object.values(NATIONS).map((n) => n.name), ...allPlayers.map((p) => '@' + p.handle)].map((v) => `<option value="${v}">`).join('');
 function find() {
