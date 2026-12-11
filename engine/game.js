@@ -85,15 +85,22 @@ export function replay(slot) {
     { code: slot.a, squad: L.squads[1].map((p) => ({ ...p, stats: { ...p.stats } })) }, makeRng(slot.seed));
 }
 
-// nations whose first player joined after today's draw still get a match today: they take the place of a nation without players in a slot that is not locked yet
+// Real players come first. A nation with players that is not in today's draw (its first player joined later) takes the place of
+// a nation without players in a slot that is not locked yet. Only if every free slot already holds nations with players, the one
+// that has waited least for its turn (waiting days x players) gives way, and only to a nation that has waited longer.
+const priority = (state, c) => (state.day - (state.teams[c].last || 0)) * (1 + Math.min(squadOf(state, c).length, 5));
 export function ensurePlayers(state) {
   const T = state.today; if (!T || T.settled) return [];
-  const real = (c) => squadOf(state, c).length, playing = new Set(T.slots.flatMap((x) => [x.h, x.a])), log = [];
-  const waiting = CODES.filter((c) => real(c) && !playing.has(c)).sort((x, y) => real(y) - real(x) || x.localeCompare(y));
+  const real = (c) => squadOf(state, c).length, log = [];
+  const playing = () => new Set(T.slots.flatMap((x) => [x.h, x.a]));
+  const waiting = CODES.filter((c) => real(c) && !playing().has(c)).sort((x, y) => priority(state, y) - priority(state, x) || real(y) - real(x) || x.localeCompare(y));
   for (const c of waiting) {
-    const slot = T.slots.filter((x) => !x.lock).sort((x, y) => real(x.h) + real(x.a) - (real(y.h) + real(y.a)))[0];
-    if (!slot || real(slot.h) + real(slot.a) > 0) break;           // every free slot already has players
-    const old = slot.a; slot.a = c; log.push(`${c} joins today's match (${slot.h}-${slot.a}, replaces ${old})`);
+    const free = T.slots.filter((x) => !x.lock).flatMap((x) => [[x, 'h'], [x, 'a']]);
+    const empty = free.filter(([x, k]) => !real(x[k]));
+    const pool = empty.length ? empty : free.filter(([x, k]) => priority(state, x[k]) < priority(state, c)).sort((m, n) => priority(state, m[0][m[1]]) - priority(state, n[0][n[1]]));
+    const pick = empty.length ? empty.sort((m, n) => real(m[0].h) + real(m[0].a) - (real(n[0].h) + real(n[0].a)))[0] : pool[0];
+    if (!pick) continue;
+    const [slot, k] = pick, old = slot[k]; slot[k] = c; log.push(`${c} joins today's match (${slot.h}-${slot.a}, replaces ${old})`);
   }
   return log;
 }

@@ -96,3 +96,16 @@ test('a nation whose player joins after the draw still plays today', async () =>
   assert.ok(st.today.slots.some((x) => x.h === idle || x.a === idle), 'now in a match today');
   assert.equal(new Set(st.today.slots.flatMap((x) => [x.h, x.a])).size, 32);
 });
+
+test('real players first: with more nations with players than slots, the one that waited longest gets in', async () => {
+  const { newState, step, applyComment, CODES } = await import('../engine/game.js');
+  const { NATIONS } = await import('../sim/match.js');
+  const st = newState(); const t0 = Date.parse('2026-12-12T01:00:00Z'); step(st, t0);
+  CODES.slice(0, 33).forEach((c, i) => applyComment(st, { id: 'm' + i, username: 'p' + i, text: NATIONS[c].name }, t0 + 1000 * (i + 1)));
+  step(st, t0 + 3600e3);
+  const playing = new Set(st.today.slots.flatMap((x) => [x.h, x.a]));
+  assert.equal(playing.size, 32);
+  assert.equal(CODES.slice(0, 33).filter((c) => playing.has(c)).length, 32, 'all but one of the nations with players play');
+  const left = CODES.slice(0, 33).find((c) => !playing.has(c)); st.today.settled = false;
+  assert.ok(left, 'one nation with players rests today and plays first tomorrow');
+});
