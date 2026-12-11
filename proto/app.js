@@ -157,10 +157,11 @@ function tableView() {
 function playerView(handle) {
   const p = allPlayers.find((x) => x.handle === handle);
   if (!p) { view.innerHTML = `<a class="kbtn" href="#nations">◀ Back</a><p class="muted">Player not found.</p>`; return; }
+  if (ME && p.handle === ME.handle) { location.replace('#me'); return; }   // your own player: straight to your card with training and shop
   let h = `<a class="kbtn" href="${fromMatch != null ? '#match/' + fromMatch : '#nations/' + p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${fromMatch != null ? 'Back to match' : esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
     <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
-    ${p === ME ? '<a class="kbtn" href="#me" style="display:inline-block;margin-top:8px">This is you</a>' : ''}</div></div>`;
+</div></div>`;
   h += `<h2>Stats</h2><div class="card">`;
   for (const k of trainable(p.pos)) h += `<div class="stat"><span>${STATN[k]}${k === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[k]}%"></i></div><b>${p.stats[k]}</b></div>`;
   h += `</div><h2>Diary</h2><div class="card diary">`;
@@ -329,16 +330,18 @@ function showCode(code) {
     <div style="display:flex;gap:8px;margin-top:8px"><button class="kbtn" id="cpy" style="flex:1">Copy code</button><a class="kbtn red" style="flex:1;text-align:center" href="${IG}" target="_blank" rel="noopener">Open Instagram</a></div>`;
   $('#cpy').onclick = () => { navigator.clipboard?.writeText(code).catch(() => {}); $('#cpy').textContent = 'Copied'; };
 }
+let bump = null;   // last order, to animate it after the page is redrawn
 function ownerHtml(p) {
   const { v, waiting } = withOrders(p);
   let h = `<h2>Position</h2><div class="card"><div class="posrow">`;
   const changedToday = v.posDay === DAY;
   for (const k of POSITIONS) h += `<button class="btn ${k === v.pos ? '' : 'ghost'}" data-pos="${k}" ${k === v.pos || changedToday ? 'disabled' : ''}>${POS_NAME[k]}</button>`;
   h += `</div><p class="dim" style="margin:6px 0 0">${changedToday ? 'Position changed today. You can change it again tomorrow.' : 'One change a day. It counts from your next match that has not kicked off yet.'}</p></div>`;
-  h += `<h2>Train · spend coins</h2><div class="card"><div class="coins">${v.coins} <small class="dim">coins</small></div>`;
+  const bp = bump; bump = null;
+  h += `<h2>Train · spend coins</h2><div class="card"><div class="coins ${bp?.cost ? 'spent' : ''}">${v.coins} <small class="dim">coins</small>${bp?.cost ? `<em class="minus">−${bp.cost}</em>` : ''}</div>`;
   for (const s of trainable(v.pos)) {
-    const cost = upgradeCost(v.stats[s]);
-    h += `<div class="stat"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${v.stats[s]}%"></i></div><b>${v.stats[s]}</b><button class="btn" data-up="${s}" ${v.coins < cost || v.stats[s] >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+    const cost = upgradeCost(v.stats[s]), hit = bp?.op === 'up' && bp.k === s;
+    h += `<div class="stat ${hit ? 'bump' : ''}"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${v.stats[s]}%"></i></div><b>${v.stats[s]}${hit ? '<em class="plus">+1</em>' : ''}</b><button class="btn" data-up="${s}" ${v.coins < cost || v.stats[s] >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
   }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last. Coins come from matches: playing, winning, goals and assists.</p></div>`;
   h += `<h2>Locker · looks only</h2><div class="card"><div class="shop">`;
@@ -396,16 +399,23 @@ function liveMe() {
       else showCode(r.code);
     } catch (e) { console.warn(e); say('Could not start the claim. Try again.', true); }
   });
-  const order = async (op, k) => {
-    try { const o = await acc.sendOrder(acct.user.uid, ME.handle, op, k, ME.ordersDone || []); acct.orders = [...acct.orders.filter((x) => !(ME.ordersDone || []).includes(x.id)), o]; liveMe(); }
-    catch (e) { alert(e.message || 'Order failed. Try again.'); }
+  let busy = false;
+  const order = async (op, k, btn) => {
+    if (busy) return; busy = true;
+    view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = true));   // no double clicks while the order is on its way
+    if (btn) { btn.dataset.t = btn.textContent; btn.textContent = '…'; btn.classList.add('sending'); }
+    try {
+      const cost = op === 'up' ? upgradeCost(v.stats[k]) : op === 'buy' ? SHOP.find((x) => x.id === k)?.price : 0;
+      const o = await acc.sendOrder(acct.user.uid, ME.handle, op, k, ME.ordersDone || []); acct.orders = [...acct.orders.filter((x) => !(ME.ordersDone || []).includes(x.id)), o];
+      bump = { op, k, cost }; liveMe();
+    } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
   };
-  view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up));
+  view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up, b));
   view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match? You can change it once a day.`)) order('pos', b.dataset.pos); });
   view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.id === b.dataset.buy);
     const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;
-    if (worn) order('off', isHat(it.id) ? 'hat' : 'boot'); else if (v.owned.includes(it.id)) order('wear', it.id); else order('buy', it.id);
+    if (worn) order('off', isHat(it.id) ? 'hat' : 'boot'); else if (v.owned.includes(it.id)) order('wear', it.id); else order('buy', it.id, b);
   });
 }
 function meView() {

@@ -132,3 +132,16 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
 .pp.mine .nm { background: #f2d22e; color: #111; border-color: #fff; }
 @media (max-width: 420px) { .pp canvas { width: 40px; height: 57px; } .pp .nm { font-size: 11px; } }
 .bench { display: flex; flex-wrap: wrap; gap: 6px; } .lp2 { padding: 3px 8px; background: #11171b; border: 1px solid #1f2a30; cursor: pointer; font-size: 15px; } .lp2:hover { border-color: var(--accent); }
+
+/* feedback when coins are spent */
+.stat.bump .bar i { animation: barflash .9s ease-out; }
+.stat.bump b { position: relative; animation: statpop .7s ease-out; color: #f2d22e; }
+em.plus, em.minus { position: absolute; font-style: normal; pointer-events: none; animation: floatup 1.1s ease-out forwards; }
+em.plus { right: -2px; top: -4px; color: #6dff7a; }
+.coins { position: relative; } .coins.spent { animation: coinshake .5s; color: #f2d22e; }
+em.minus { left: 70px; top: 0; color: #ff6b5a; }
+.btn.sending { opacity: .6; }
+@keyframes barflash { 0% { filter: brightness(2.4); box-shadow: 0 0 10px #f2d22e; } 100% { filter: none; box-shadow: none; } }
+@keyframes statpop { 0% { transform: scale(1); } 35% { transform: scale(1.6); } 100% { transform: scale(1); } }
+@keyframes floatup { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+@keyframes coinshake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
