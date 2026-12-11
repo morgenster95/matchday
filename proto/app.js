@@ -115,7 +115,7 @@ function matchesView() {
   slots.forEach((i, slot) => ({ live, next, ft })[statusOf(slot)].push(slot));
   let h = '';
   if (EMPTY) h += SOON;
-  else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p>Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a> <a class="kbtn" href="#me">Find my player</a></div>`;
+  else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p><b>New?</b> Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><p><b>Already commented?</b> Find your player and tap <b>Claim</b> to train and shop. Claiming happens here on the site, not on Instagram.</p><a class="kbtn red" href="#me">Claim my player</a> <a class="kbtn" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
   else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from ${atUTC(13)} (your local time). Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
   h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
@@ -383,7 +383,7 @@ function ownerHtml(p) {
 function liveMe() {
   if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
   if (!ME) {
-    view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name. No player yet? Comment your country under any post of @pixkicker.</p>
+    view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name, open your player, then tap Claim. No player yet? Comment your country under any post of @pixkicker.</p>
       <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${inAppNote()}${claimBox()}`;
     const go = () => { const v = $('#meIn').value.trim().toLowerCase().replace('@', ''); if (!allPlayers.some((p) => p.handle === v)) { $('#meErr').textContent = 'Not found yet. New players show up within 10 minutes.'; return; } localStorage.setItem('pk_me', v); location.hash = 'me'; location.reload(); };
     $('#cpLink') && ($('#cpLink').onclick = () => { navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {}); $('#cpLink').textContent = 'Copied. Paste it in Safari'; });
@@ -544,6 +544,7 @@ function leaguesView() {
 }
 
 function claim(code = '') {
+  if (LIVE && !EMPTY) { location.hash = 'me'; return; }   // live: the claim happens on the player's own page (find player, Google, code)
   if (EMPTY || LIVE) { window.open(IG, '_blank', 'noopener'); return; }
   const m = $('#modal');
   const opts = Object.entries(NATIONS).map(([c, n]) => `<option value="${c}" ${c === code ? 'selected' : ''}>${n.name}</option>`).join('');
@@ -556,6 +557,7 @@ function claim(code = '') {
   m.hidden = false;
   $('#closeM').onclick = () => (m.hidden = true);
 }
+if (LIVE && !EMPTY) { $('#claimBtn').textContent = 'Claim my player'; $('#claimBtn2') && ($('#claimBtn2').textContent = 'Claim my player'); }
 $('#claimBtn').onclick = () => claim();
 $('#claimBtn2') && ($('#claimBtn2').onclick = () => claim());
 
