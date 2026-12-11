@@ -109,3 +109,13 @@ test('real players first: with more nations with players than slots, the one tha
   const left = CODES.slice(0, 33).find((c) => !playing.has(c)); st.today.settled = false;
   assert.ok(left, 'one nation with players rests today and plays first tomorrow');
 });
+
+test('prime time: matches that have not kicked off are ordered by real players, most last', async () => {
+  const { newState, step, applyComment, squadOf, CODES } = await import('../engine/game.js');
+  const { NATIONS } = await import('../sim/match.js');
+  const st = newState(); const t0 = Date.parse('2026-12-12T01:00:00Z'); step(st, t0);
+  CODES.slice(0, 20).forEach((c, i) => { for (let k = 0; k < (i % 4) + 1; k++) applyComment(st, { id: `o${i}-${k}`, username: `q${i}x${k}`, text: NATIONS[c].name }, t0 + 1000 * (i * 5 + k + 1)); });
+  step(st, t0 + 3600e3);
+  const w = st.today.slots.map((x) => squadOf(st, x.h).length + squadOf(st, x.a).length);
+  assert.deepEqual(w, [...w].sort((a, b) => a - b), 'ascending, so the busiest match is last');
+});

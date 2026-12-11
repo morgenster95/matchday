@@ -103,6 +103,10 @@ export function ensurePlayers(state) {
     if (!pick) continue;
     const [slot, k] = pick, old = slot[k]; slot[k] = c; log.push(`${c} joins today's match (${slot.h}-${slot.a}, replaces ${old})`);
   }
+  // prime time: matches that are not locked yet are re-sorted, the ones with the most real players kick off last
+  const idx = T.slots.map((x, i) => i).filter((i) => !T.slots[i].lock), pool = idx.map((i) => T.slots[i]);
+  const w = (x) => real(x.h) + real(x.a), sorted = pool.map((x, i) => ({ x, i })).sort((m, n) => w(m.x) - w(n.x) || m.i - n.i).map((o) => o.x);
+  idx.forEach((i, k) => { T.slots[i] = sorted[k]; });
   return log;
 }
 
