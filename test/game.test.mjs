@@ -85,3 +85,14 @@ test('unknown country gets an answer, random text does not', () => {
   assert.equal(st.players.zed, undefined);
   assert.equal(applyComment(st, com('yan', 'this is a really long comment about nothing at all')), null);
 });
+
+test('a nation whose player joins after the draw still plays today', async () => {
+  const { newState, step, applyComment } = await import('../engine/game.js');
+  const st = newState(); const t0 = Date.parse('2026-12-12T01:00:00Z'); step(st, t0);
+  const playing = new Set(st.today.slots.flatMap((x) => [x.h, x.a]));
+  const idle = Object.keys(st.teams).find((c) => !playing.has(c)); const name = (await import('../sim/match.js')).NATIONS[idle].name;
+  assert.equal(applyComment(st, { id: 'late1', username: 'latejoiner', text: name }, t0 + 60e3).type, 'enlist');
+  step(st, t0 + 120e3);
+  assert.ok(st.today.slots.some((x) => x.h === idle || x.a === idle), 'now in a match today');
+  assert.equal(new Set(st.today.slots.flatMap((x) => [x.h, x.a])).size, 32);
+});

@@ -85,6 +85,19 @@ export function replay(slot) {
     { code: slot.a, squad: L.squads[1].map((p) => ({ ...p, stats: { ...p.stats } })) }, makeRng(slot.seed));
 }
 
+// nations whose first player joined after today's draw still get a match today: they take the place of a nation without players in a slot that is not locked yet
+export function ensurePlayers(state) {
+  const T = state.today; if (!T || T.settled) return [];
+  const real = (c) => squadOf(state, c).length, playing = new Set(T.slots.flatMap((x) => [x.h, x.a])), log = [];
+  const waiting = CODES.filter((c) => real(c) && !playing.has(c)).sort((x, y) => real(y) - real(x) || x.localeCompare(y));
+  for (const c of waiting) {
+    const slot = T.slots.filter((x) => !x.lock).sort((x, y) => real(x.h) + real(x.a) - (real(y.h) + real(y.a)))[0];
+    if (!slot || real(slot.h) + real(slot.a) > 0) break;           // every free slot already has players
+    const old = slot.a; slot.a = c; log.push(`${c} joins today's match (${slot.h}-${slot.a}, replaces ${old})`);
+  }
+  return log;
+}
+
 export function lockDue(state, nowMs) {
   const T = state.today; if (!T) return [];
   const out = [];
@@ -184,6 +197,7 @@ export function step(state, nowMs) {
   const late = !state.today && nowMs - dayStartMs(date) > (FIRST_KO - LOCK_MIN) * 60000;
   if (late) log.push('preseason: the first matchday starts at 00:00 UTC');
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
+  log.push(...ensurePlayers(state));
   for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
   return log;
 }

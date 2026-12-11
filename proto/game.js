@@ -5,6 +5,7 @@ import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
+import { say as speak } from './commentary.js';
 import { poseAt, drawPose, joints } from './pose.js';
 import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
 import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from './styles.js';
@@ -280,6 +281,7 @@ const Step = {
         S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3;
         bigText([`${T.name}!`, `${a.label} ${ev.minute}'`, ev.assist ? `ASSIST ${byHandle(ev.assist)?.label || ''}` : ''], 3);
         addLog(`${ev.minute}' GOAL ${NATIONS[ev.team ? S.a : S.h].name.toUpperCase()} - ${a.label} (${T.name.toLowerCase()})`);
+        commentGoal(ev);
       }
       if (this.done && (!a.trick || a.trick.t >= T.end)) { if (a.trick) endTrick(a); return true; }
       return false;
@@ -345,6 +347,20 @@ const Step = {
   call: (fn) => ({ start() { fn(); }, update() { return true; } }),
 };
 
+// ---- live commentary: a phrase from proto/commentary.js tied to what just happened (not in recorded promos)
+const REC = new URLSearchParams(location.search).has('rec');
+const who = (a) => (!a ? '' : a.p.ai || ANON ? a.label : '@' + a.p.handle);
+function comment(kind, ev, extra = {}) {
+  if (REC || !S) return;
+  const tm = ev ? NATIONS[ev.team ? S.a : S.h].name : '', opp = ev ? NATIONS[ev.team ? S.h : S.a].name : '';
+  const c = { tm, opp, min: ev ? ev.minute : Math.floor(S.minute || 0), p: ev ? who(byHandle(ev.player)) : '', a: ev && ev.assist ? who(byHandle(ev.assist)) : '', k: ev && ev.keeper ? who(byHandle(ev.keeper)) : (ev ? who(S.actors.find((x) => x.p.pos === 'GK' && x.ti === (ev.team ? 0 : 1))) : ''), sc: `${S.score[0]}-${S.score[1]}`, ...extra };
+  S.say = { text: speak(kind, c, `${S.idx}:${ev ? ev.minute : S.minute}`), t: 3.6 };
+}
+function commentGoal(ev) {
+  const a = byHandle(ev.player), d = S.score[ev.team] - S.score[ev.team ? 0 : 1];
+  const kind = ev.trick === 'bicycle' ? 'bicycle' : ev.trick === 'header' ? 'header' : ev.trick === 'chip' ? 'chip' : a && !a.p.ai && !ANON ? 'goalReal' : ev.minute >= 85 ? 'goalLate' : d === 0 ? 'goalEqualiser' : d >= 3 ? 'goalRout' : d === 1 ? 'goalLead' : ev.assist ? 'goalAssist' : 'goal';
+  comment(kind, ev);
+}
 function toast(text, color = '#fff', t = 2) { S.toast = { text, color, t }; }
 function bigText(lines, t = 2.6) { S.big = { lines, t }; }
 
@@ -360,12 +376,13 @@ function nextLivePhase() {
 
 function phaseSteps(ph) {
   if (ph.kind === 'liveHT') {
-    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); S.resetting = true; }),
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: S.h, opp: S.a }); S.resetting = true; }),
       { update() { return S.el >= HALF + HTL - 2.6; } },
-      Step.call(() => { S.big = null; S.resetting = false; S.half = 2; }), Step.reset(1)];
+      Step.call(() => { S.big = null; S.resetting = false; S.half = 2; comment('second', null); }), Step.reset(1)];
   }
   const st = [];
   if (ph.kind === 'filler') {
+    if (!S.say && ((S.fillN = (S.fillN || 0) + 1) % 3 === 0)) comment('filler', null, { tm: NATIONS[ph.team ? S.a : S.h].name, opp: NATIONS[ph.team ? S.h : S.a].name });
     st.push(Step.intercept(ph.team));
     const n = ph.short ? 1 : 2 + S.rng.int(2);
     for (let i = 0; i < n; i++) {
@@ -415,6 +432,7 @@ function phaseSteps(ph) {
       st.push(Step.call(() => {
         bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']);
         addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`);
+        commentGoal(e);
       }));
       st.push(Step.celebrate(e.player, e.celebrate === 'backflip'));
       st.push(Step.reset(e.team ? 0 : 1));
@@ -423,22 +441,24 @@ function phaseSteps(ph) {
       st.push(Step.call(() => {
         toast(e.type === 'save' ? `SAVE - ${byHandle(e.keeper)?.label}` : `WIDE - ${byHandle(e.player).label}`, '#cfe8ff', 1.6);
         addLog(`${e.minute}' ${e.type === 'save' ? 'save by ' + byHandle(e.keeper)?.label : 'chance for ' + byHandle(e.player).label}`);
+        comment(e.type === 'save' ? 'save' : 'miss', e);
       }));
       st.push(Step.wait(0.4));
       if (e.type === 'miss') st.push(Step.goalKick(e.team ? 0 : 1));
     }
     return st;
   }
-  if (ph.kind === 'yellow') { addLog(`${ph.ev.minute}' yellow card ${byHandle(ph.ev.player).label}`); return [Step.foul(ph.ev.player), Step.wait(0.3)]; }
-  if (ph.kind === 'injury') { addLog(`${ph.ev.minute}' injury ${byHandle(ph.ev.player).label}`); return [Step.injury(ph.ev)]; }
+  if (ph.kind === 'yellow') { addLog(`${ph.ev.minute}' yellow card ${byHandle(ph.ev.player).label}`); comment('yellow', ph.ev); return [Step.foul(ph.ev.player), Step.wait(0.3)]; }
+  if (ph.kind === 'injury') { addLog(`${ph.ev.minute}' injury ${byHandle(ph.ev.player).label}`); comment('injury', ph.ev); return [Step.injury(ph.ev)]; }
   if (ph.kind === 'ht') {
-    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`]); addLog(`half time ${S.score[0]}-${S.score[1]}`); }),
-      Step.wait(1.2), Step.call(() => { S.half = 2; }), Step.reset(1)];
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`]); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: S.h, opp: S.a }); }),
+      Step.wait(1.2), Step.call(() => { S.half = 2; comment('second', null); }), Step.reset(1)];
   }
   if (ph.kind === 'ft') {
     return [Step.call(() => {
       bigText(['FULL TIME', `${S.h} ${S.score[0]} - ${S.score[1]} ${S.a}`], 99);
       addLog(`full time ${S.score[0]}-${S.score[1]}` + (S.m.motm ? `, player of the match ${byHandle(S.m.motm)?.label || S.m.motm}` : ''));
+      { const w = S.score[0] === S.score[1] ? null : S.score[0] > S.score[1] ? 0 : 1; comment(w === null ? 'fullDraw' : 'fullWin', null, { tm: NATIONS[w === 1 ? S.a : S.h].name, opp: NATIONS[w === 1 ? S.h : S.a].name }); }
       S.excite = 2; S.done = true; renderList();
     }), Step.wait(99)];
   }
@@ -523,6 +543,8 @@ function update(dt) {
     if (['kick', 'cheer', 'dive'].includes(a.anim)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; }
   }
 
+  if (!S.kicked && (!S.live || S.el >= 0)) { S.kicked = true; comment('kickoff', null, { tm: S.h, opp: S.a }); }
+  if (S.say) { S.say.t -= dt; if (S.say.t <= 0) S.say = null; }
   if (S.toast) { S.toast.t -= dt; if (S.toast.t <= 0) S.toast = null; }
   if (S.big) { S.big.t -= dt; if (S.big.t <= 0) S.big = null; }
   S.netShake = S.netShake.map((v) => Math.max(0, v - dt));
@@ -820,6 +842,13 @@ function drawHud() {
   }
   if (!new URLSearchParams(QS).has('embed') && (CUTE || SPRITE || G > 1 || new URLSearchParams(QS).has('size'))) { const s = CUTE ? 'STYLE F - CUTE 20' : SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
+  if (S.say && !S.done) {   // commentary strip: wrapped to the screen width
+    const words = S.say.text.split(' '), lines = []; let cur = '';
+    for (const w of words) { const n = cur ? `${cur} ${w}` : w; if (textWidth(n) > W - 16 && cur) { lines.push(cur); cur = w; } else cur = n; }
+    lines.push(cur);
+    const h = lines.length * 9 + 4; ctx.fillStyle = 'rgba(16,20,26,0.85)'; ctx.fillRect(4, H - 32 - h + 9, W - 8, h);
+    lines.forEach((l, i) => drawText(ctx, l, 8, H - 32 - h + 9 + 3 + i * 9, '#f4f1e4'));
+  }
   if (S.toast) {
     const w = textWidth(S.toast.text) + 8;
     ctx.fillStyle = 'rgba(16,20,26,0.85)'; ctx.fillRect((W - w) / 2, H - 46, w, 11);
