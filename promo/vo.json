@@ -190,6 +190,48 @@
     17.8,
     "[shouting] Be the first from your country! Comment it now!"
    ]
+  ],
+  "f": [
+   [
+    0.3,
+    "[excited] Our league just played its first ever matches. Real players. Real goals."
+   ],
+   [
+    24.4,
+    "Want in? Comment your country on Instagram."
+   ],
+   [
+    28.0,
+    "Then open the site, find your name, and tap Claim."
+   ],
+   [
+    33.1,
+    "[excited] One player. Your nation. Free."
+   ],
+   [
+    35.9,
+    "Play matches. Earn coins."
+   ],
+   [
+    38.3,
+    "Spend them to train. Watch your stats grow."
+   ],
+   [
+    43.0,
+    "Faster. Stronger. Better."
+   ],
+   [
+    49.4,
+    "Climb from the National Cup, all the way up to the Elite League."
+   ],
+   [
+    54.6,
+    "[softly] That was our first match. Will you be in the next one?"
+   ],
+   [
+    59.2,
+    "Comment your country. Pixkicker dot app."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."

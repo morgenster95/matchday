@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const vp = fmt === 'v' ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
   const b = await chromium.launch(); const p = await b.newPage({ viewport: vp, deviceScaleFactor: 1 });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-  await p.goto(`${process.env.BASE || 'http://localhost:5190'}/promo/day.html?date=${date}&fmt=${fmt}${n ? '&n=' + n : ''}`); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await p.goto(`${process.env.BASE || 'http://localhost:5190'}/promo/${process.env.PAGE || 'day'}.html?date=${date}&fmt=${fmt}${n ? '&n=' + n : ''}`); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
   const R = await p.evaluate(() => window.REEL), F = 30, total = Math.round(R.dur * F);
   const times = only ? only.split(',').map(Number) : null;
   for (let i = 0; i < total; i++) {

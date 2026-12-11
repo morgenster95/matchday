@@ -68,6 +68,11 @@ for s in R['sfx']:
     elif n == 'save': thump(t, 110, 60, 0.1, 0.3); swell(t, 0.085, 0.3, 0.7, 1.6)
     elif n == 'miss': swell(t, 0.07, 0.3, 0.5, 1.8)
     elif n == 'whistle': whistle(t, int(s['a'] or 1))
+    elif n == 'whoosh': burst(t, 0.35, 300, 3000, 0.22)
+    elif n == 'pop': thump(t, 520, 260, 0.1, 0.35); burst(t, 0.04, 2000, 4500, 0.12)
+    elif n == 'stamp': thump(t, 150, 50, 0.25, 0.8); burst(t, 0.12, 200, 2500, 0.35)
+    elif n == 'tick':   # a stat grows: a short rising blip + a coin clink
+        f = 440 * 2 ** ((60 + (int(s['a'] or 0) % 8) * 2 - 69) / 12); m = int(0.09 * SR); tt = np.arange(m) / SR; add(np.sin(2 * np.pi * f * tt) * np.exp(-tt * 28) * 0.16, t); burst(t + 0.02, 0.06, 3500, 7000, 0.1)
 chime(0.2); chime(DUR - 12.5 if R['fmt'] == 'h' else DUR - 7.5, (79, 84, 88))
 
 # ---- commentary: ElevenLabs lines, never over a more important one ----
@@ -92,6 +97,9 @@ for a, b, p in busy:   # cut lines get a short fade at the cut
 duck = 1 - 0.45 * np.clip(np.convolve(np.abs(voice) > 0.01, np.ones(int(0.25 * SR)) / (0.25 * SR), 'same') * 3, 0, 1)
 mix += bed * lvl * duck * 1.0
 mix += voice
+if len(sys.argv) > 4:   # a narration track (ElevenLabs) laid over the whole video
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[4], '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True); x = np.frombuffer(p.stdout, dtype=np.float32).astype(np.float64)
+    mix[: min(N, len(x))] += x[:N] * 1.0
 pk = np.max(np.abs(mix)); mix = np.tanh(mix * 0.95)   # soft limiter
 with wave.open(OUT, 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32000).astype('<i2').tobytes())

@@ -1,0 +1,36 @@
+# Acquisition reel "first matches" (9:16, ~65 s): real highlights of the first matches (data/archive/first.json), how to claim, stat pump, leagues, call to action.
+# Needs the narration vo_f_adam.mp3/json in the Release media (workflow vo_el, script f, voice adam). Nothing is published from here.
+name: first
+on:
+  workflow_dispatch:
+    inputs:
+      voice: { description: 'narration voice already in the Release media', required: false, default: 'adam' }
+permissions: { contents: write }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}', VOICE: '${{ inputs.voice }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1 && npx playwright install chromium && pip install numpy && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y ffmpeg > /dev/null))
+      - name: Narration
+        run: |
+          mkdir -p promo/vo
+          gh release download media -p "vo_f_${VOICE}.mp3" -D promo/vo --clobber
+      - name: Record
+        run: |
+          python3 -m http.server 5190 > /dev/null 2>&1 &
+          sleep 2
+          PAGE=first node tools/record-day.cjs first v frames
+      - name: Audio and encode
+        run: |
+          OUT="pixkicker_first_${VOICE}.mp4"
+          python3 promo/dayaudio.py frames.reel.json audio.wav audio/c "promo/vo/vo_f_${VOICE}.mp3"
+          ffmpeg -y -loglevel error -framerate 30 -i frames/%05d.jpg -i audio.wav -c:v libx264 -preset medium -pix_fmt yuv420p -crf 20 -profile:v high -movflags +faststart -c:a aac -b:a 192k -shortest "$OUT"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"
+          ffmpeg -y -loglevel error -i "$OUT" -vf "fps=1/4,scale=270:-1,tile=6x3" -frames:v 1 contact_first.jpg || true
+          gh release upload media "$OUT" --clobber
+          gh release upload media contact_first.jpg --clobber || true
