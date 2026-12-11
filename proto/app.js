@@ -86,7 +86,7 @@ const sndOn = () => localStorage.getItem('pk_sound') === '1';
 const sndPaint = () => { const b = $('#snd'); b.textContent = sndOn() ? 'SOUND ON' : 'SOUND OFF'; b.style.color = sndOn() ? '#f2d22e' : ''; };
 const sndSend = () => $('#screen').contentWindow?.postMessage({ pkSound: sndOn() }, '*');
 $('#snd').onclick = () => { localStorage.setItem('pk_sound', sndOn() ? '0' : '1'); sndPaint(); sndSend(); };
-$('#screen').addEventListener('load', sndSend); sndPaint();
+$('#screen').addEventListener('load', () => { sndSend(); setTimeout(sndSend, 400); setTimeout(sndSend, 1500); }); sndPaint();
 // a tap anywhere on the page (or coming back to the tab) re-sends the switch, which also revives audio the browser has suspended
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (sndOn()) sndSend(); }, true);
 addEventListener('visibilitychange', () => { if (!document.hidden && sndOn()) sndSend(); });

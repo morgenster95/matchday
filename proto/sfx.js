@@ -2,6 +2,8 @@
 // Switched by the SOUND button on the TV (same switch as the spoken commentary). Everything here is called from game.js at the moment the thing happens on the pitch.
 let sink = null;   // recording (day cut-downs): effects are logged with their time instead of played; promo/dayaudio.py makes the sound
 export const setSink = (f) => { sink = f; };
+let quiet = false;
+export const mute = (v) => { quiet = !!v; };   // silent while a match is fast-forwarded to 'now'
 let ctx = null, master, ambG, noise, on = false, timer = 0;
 function mk() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -35,16 +37,18 @@ function drift() { if (!on) return; const t = ctx.currentTime; for (const L of l
 function stopAmb() { clearInterval(timer); clearInterval(driftT); timer = 0; driftT = 0; }
 // crowd level: ramp up, hold, ramp down (and open the filter a bit for a roar)
 function swell(peak, up, hold, down) {
-  if (!on || !ambG) return; const t = ctx.currentTime, g = ambG.gain;
+  if (!on || quiet || !ambG) return; const t = ctx.currentTime, g = ambG.gain;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(peak, t + up); g.setValueAtTime(peak, t + up + hold); g.linearRampToValueAtTime(BASE, t + up + hold + down);
 }
 function murmur() { if (on && Math.random() < 0.5) swell(BASE * (1.5 + Math.random() * 0.8), 1.4, 0.8, 2.2); if (on && Math.random() < 0.12) clap(); }
 function burst(dur, fq, q, gain, type = 'bandpass', at = 0) {
+  if (quiet) return;
   const t = ctx.currentTime + at, s = src(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = type; f.frequency.value = fq; f.Q.value = q; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 2, dur + 0.05);
 }
 function thump(fa, fb, dur, gain, at = 0) {
+  if (quiet) return;
   const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(fa, t); o.frequency.exponentialRampToValueAtTime(fb, t + dur); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
@@ -57,7 +61,7 @@ export function enable(v) {
 // power 0..1: a soft pass is quiet and dull, a shot is loud and sharp
 export function kick(power) {
   if (sink) return sink('kick', power);
-  if (!on) return; const p = Math.max(0.1, Math.min(1, power)), at = 0.05;
+  if (!on || quiet) return; const p = Math.max(0.1, Math.min(1, power)), at = 0.05;
   thump(170 + 90 * p, 55, 0.09 + 0.07 * p, 0.2 + 0.7 * p, at);
   burst(0.035 + 0.04 * p, 1500 + 1500 * p, 0.8, 0.06 + 0.55 * p, 'bandpass', at);
   if (p > 0.7) thump(90, 40, 0.22, 0.35, at);

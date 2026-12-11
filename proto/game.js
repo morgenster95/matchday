@@ -377,9 +377,10 @@ const who = (a) => (!a ? '' : a.p.ai || ANON ? a.label : '@' + a.p.handle);
 let SND = localStorage.getItem('pk_sound') === '1', curAud = null, curPrio = 0;   // spoken commentary: switched on by the button on the TV (message from the page)
 if (SND && !REC) { /* the page tells us when sound is on; autoplay needs a tap */ }
 addEventListener('message', (e) => { if (e.data && e.data.pkSound !== undefined) { SND = !!e.data.pkSound; if (!SND && curAud) curAud.pause(); if (!REC) sfx.enable(SND); } });
+let catchingUp = false;   // joining a match in progress: the past is replayed silently, no old goal lines
 function speakLine(id, prio) {
   if (REC) { if (CMT && id) (window.__sfx = window.__sfx || []).push({ n: 'say', a: id, p: prio, t: window.__vt || 0 }); return; }
-  if (!SND || !id) return;
+  if (!SND || !id || catchingUp) return;
   if (curAud && !curAud.ended && !curAud.paused && prio <= curPrio) return;   // never talk over a more important line
   if (curAud) curAud.pause();
   curAud = new Audio(`../audio/c/${id}.mp3`); curPrio = prio; curAud.volume = 0.95; curAud.play().catch(() => {});
@@ -986,7 +987,7 @@ if (q.get('embed')) { document.body.classList.add('embed'); addEventListener('ha
 // ?live=<kick-off ms> or ?liveAt=<seconds since kick-off> joins the match where it is right now
 const liveStart = q.get('live') ? +q.get('live') : q.get('liveAt') ? Date.now() - +q.get('liveAt') * 1000 : null;
 startMatch(+(q.get('m') || 0), q.get('hl') === '1', liveStart);
-if (liveStart) { S.el = Math.min(0, (Date.now() - liveStart) / 1000); const target = (Date.now() - liveStart) / 1000; while (S.el < target) update(1 / 30); }
+if (liveStart) { S.el = Math.min(0, (Date.now() - liveStart) / 1000); const target = (Date.now() - liveStart) / 1000; catchingUp = true; sfx.mute(true); while (S.el < target) update(1 / 30); catchingUp = false; sfx.mute(false); }
 if (q.get('hl') === '1') document.getElementById('hl').checked = true;
 if (q.get('speed')) speed = +q.get('speed');
 renderList();
