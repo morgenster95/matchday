@@ -85,6 +85,7 @@ export const POS = ['GK', 'DEF', 'MID', 'FWD'];
 export const SHOT_TRICKS = ['bicycle', 'header', 'chip'];
 export const XI_SHAPE = { GK: 1, DEF: 4, MID: 4, FWD: 2 }; // 4-4-2
 export const STATS = ['pace', 'shoot', 'pass', 'def', 'gk'];
+export const LEAD = { a: 11, b: 11 };   // lead compression (see playMatch, engine v2)
 export const BASE = 50; // starting level, also the AI stand-in level
 
 // Main stat per position (what upgrades go into first).
@@ -239,7 +240,12 @@ export function playMatch(home, away, rng, tune = TUNE) {
   };
   if (home.v2) {   // engine v2: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
     const fans = [1 + Math.min(0.03, 0.006 * Math.log2(1 + (home.squad.length || 0))), 1 + Math.min(0.03, 0.006 * Math.log2(1 + (away.squad.length || 0)))];
-    const pl = simulatePlay({ lineup: lineupAt, rng, form: [formH, formA], fans });
+    // diminishing returns: the stronger side's lead counts less and less the bigger it is (rating gap 10 -> ~7, 20 -> ~11, 40 -> ~17 points),
+    // so a big lead is still very likely to win but a weaker team always keeps a real chance
+    const meanOv = (ti) => { const xi = lineupAt(ti, 1); return xi.reduce((t, p) => t + overall(p), 0) / xi.length; };
+    const gap = meanOv(0) - meanOv(1), big = Math.abs(gap), cut = big - LEAD.a * Math.log(1 + big / LEAD.b), strong = gap > 0 ? 0 : 1;
+    const lineupC = (ti, m) => { const xi = lineupAt(ti, m); if (ti !== strong || cut <= 0) return xi; return xi.map((p) => ({ ...p, stats: Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, k === 'gk' && p.pos !== 'GK' ? v : Math.max(1, v - cut)])) })); };
+    const pl = simulatePlay({ lineup: lineupC, rng, form: [formH, formA], fans });
     events.push(...pl.events); score[0] = pl.score[0]; score[1] = pl.score[1];
   } else {
     side(H, A, formH, shareH, 0);
