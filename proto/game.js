@@ -488,6 +488,14 @@ function phaseSteps(ph) {
     }
     return st;
   }
+  if (ph.kind === 'sub') {   // a substitution: the shirt on the pitch gets a new face and name
+    return [Step.call(() => {
+      const a = byHandle(ph.ev.player), on = S.m.played?.[ph.ev.team]?.find((q) => q.handle === ph.ev.on); if (!a || !on) return;
+      const off = a.label, hh = hash(on.handle);
+      a.p = on; a.label = on.ai || ANON ? `${a.ti ? S.a : S.h} ${a.slot + 1}` : on.handle; a.skin = SKIN[hh % SKIN.length]; a.hair = HAIR[(hh >>> 3) % HAIR.length];
+      toast(`SUB  ${off} > ${a.label}`, '#9fe3ff', 2); addLog(`${ph.ev.minute}' substitution: ${a.label} for ${off}`);
+    })];
+  }
   if (ph.kind === 'red') { addLog(`${ph.ev.minute}' RED CARD ${byHandle(ph.ev.player).label}`); comment('red', ph.ev); return [Step.foul(ph.ev.player, 'RED CARD', '#ff4a3a'), Step.wait(0.6)]; }
   if (ph.kind === 'offside') { addLog(`${ph.ev.minute}' offside ${byHandle(ph.ev.player).label}`); comment('offside', ph.ev); return [Step.offside(ph.ev), Step.intercept(ph.ev.team ? 0 : 1)]; }
   if (ph.kind === 'tackle') { addLog(`${ph.ev.minute}' tackle ${byHandle(ph.ev.player).label}`); comment('tackle', ph.ev); return [Step.intercept(ph.ev.team ? 0 : 1), Step.tackle(ph.ev), Step.wait(0.3)]; }

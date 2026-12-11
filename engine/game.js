@@ -83,8 +83,8 @@ export function worldLevel(state) {
 export function replay(slot) {
   const L = slot.lock;
   WORLD.reserve = L.level.reserve; WORLD.aiOnly = L.level.aiOnly;
-  return playMatch({ code: slot.h, squad: L.squads[0].map((p) => ({ ...p, stats: { ...p.stats } })) },
-    { code: slot.a, squad: L.squads[1].map((p) => ({ ...p, stats: { ...p.stats } })) }, makeRng(slot.seed));
+  return playMatch({ code: slot.h, subs: !!L.subs, squad: L.squads[0].map((p) => ({ ...p, stats: { ...p.stats } })) },
+    { code: slot.a, subs: !!L.subs, squad: L.squads[1].map((p) => ({ ...p, stats: { ...p.stats } })) }, makeRng(slot.seed));
 }
 
 // Real players come first. A nation with players that is not in today's draw (its first player joined later) takes the place of
@@ -113,9 +113,9 @@ export function ensurePlayers(state) {
 
 // what is kept of a played match: score, man of the match, who played, the events and the match statistics of the real players
 const resultOf = (m, strip) => {
-  const real = new Set(m.xi.flat().filter((p) => !p.ai).map((p) => p.handle)), stats = {};
+  const pl = m.played || m.xi, real = new Set(pl.flat().filter((p) => !p.ai).map((p) => p.handle)), stats = {};
   for (const h of real) if (m.stats?.[h]) stats[h] = m.stats[h];
-  return { score: m.score, motm: m.motm, xi: m.xi.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: strip ? m.events.map((e) => ({ ...e, chain: undefined, y: undefined })) : m.events, stats };
+  return { score: m.score, motm: m.motm, xi: pl.map((x) => x.filter((p) => !p.ai).map((p) => p.handle)), events: strip ? m.events.map((e) => ({ ...e, chain: undefined, y: undefined })) : m.events, stats };
 };
 
 export function lockDue(state, nowMs) {
@@ -123,7 +123,7 @@ export function lockDue(state, nowMs) {
   const out = [];
   T.slots.forEach((s, i) => {
     if (s.lock || nowMs < kickoff(dayStartMs(T.date), i) - LOCK_MIN * 60000) return;
-    s.lock = { at: new Date(nowMs).toISOString(), level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] };
+    s.lock = { at: new Date(nowMs).toISOString(), subs: true, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] };
     const m = replay(s);
     s.result = resultOf(m, true);
     out.push(s);
@@ -166,7 +166,7 @@ export function settle(state) {
   const rng = makeRng(hash(`settle:${T.date}`));
   const results = [];
   for (const s of T.slots) {
-    if (!s.lock) { s.lock = { at: null, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = resultOf(m, false); }
+    if (!s.lock) { s.lock = { at: null, subs: true, level: worldLevel(state), squads: [squadOf(state, s.h).map(snap), squadOf(state, s.a).map(snap)] }; const m = replay(s); s.result = resultOf(m, false); }
     const r = s.result, [g0, g1] = r.score;
     for (const [code, f, a] of [[s.h, g0, g1], [s.a, g1, g0]]) {
       const t = state.teams[code];
@@ -217,7 +217,7 @@ export function settle(state) {
   // players who joined after their nation's match was locked
   for (const p of Object.values(state.players)) if (!p.diary.some(([d]) => d === T.day)) addEntry(p, T.day, T.slots.some((x) => x.h === p.nation || x.a === p.nation) ? 'Watched the match from the stands. My first match is coming up.' : `Rest day. ${nationName(p.nation)} was not drawn today. Nations take turns, so our match is coming up.`);
   // the last two days stay replayable (seed + frozen squads): the web shows them as recordings before a match goes live
-  state.history.push({ day: T.day, date: T.date, season: T.season, results, hl: highlightsOf(T.slots), rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads } })) });
+  state.history.push({ day: T.day, date: T.date, season: T.season, results, hl: highlightsOf(T.slots), rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs } })) });
   for (const h of state.history.slice(0, -2)) delete h.rec;
   T.settled = true;
   return results;
@@ -336,7 +336,7 @@ export function publicWorld(state, nowMs = Date.now()) {
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
     teams: sortedTable(state), players: Object.values(state.players).map(pl),
-    today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads } : null })) } : null,
+    today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
     rec: state.history.slice(-2).flatMap((h) => (h.rec || []).map((r) => ({ ...r, day: h.day, date: h.date }))), seasons: state.seasons, news: state.news.slice(-10),
   };

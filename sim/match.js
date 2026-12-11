@@ -219,6 +219,51 @@ export function playMatch(home, away, rng, tune = TUNE) {
   }
   events.sort((a, b) => a.minute - b.minute);
 
+  // ---- substitutions (only when the lock says so): real players on the bench come on every 15 match minutes (about 5 real minutes),
+  // so as many real players as possible get on the pitch. The shots, goals and scores above are not changed: only WHO did it is,
+  // when the shooter has been replaced by then. A sub takes the shirt (position) of the player he replaces.
+  const played = [H.xi.slice(), A.xi.slice()], subEvents = [], occ = [[], []];
+  const slotOf = [new Map(), new Map()];
+  [H, A].forEach((T, ti) => T.xi.forEach((p, k) => { slotOf[ti].set(p.handle, k); occ[ti].push([{ m: 0, p }]); }));
+  if (home.subs) {
+    const WIN = [15, 30, 46, 60, 75], dist = (x, y) => Math.abs(POS.indexOf(x) - POS.indexOf(y));
+    [H, A].forEach((T, ti) => {
+      const inXI = new Set(T.xi.map((p) => p.handle));
+      const bench = T.squad.filter((p) => !p.ai && !p.injured && !inXI.has(p.handle)).sort((x, y) => overall(y) - overall(x));
+      WIN.forEach((minute, wi) => {
+        let n = Math.min(4, Math.ceil(bench.length / (WIN.length - wi)));
+        for (let tries = bench.length; n > 0 && tries > 0 && bench.length; tries--) {
+          const b = bench[0]; let best = -1, bk = null;
+          occ[ti].forEach((hist, k) => {
+            const cur = hist.at(-1), pos = T.xi[k].pos;
+            if (cur.p.ai || (pos === 'GK' && !(wi === 2 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
+            const key = dist(b.pos, pos) * 1000 + cur.m;   // closest position first, then who has been on the pitch longest
+            if (best < 0 || key < best) { best = key; bk = k; }
+          });
+          if (bk === null) { bench.push(bench.shift()); continue; }   // this one cannot go on now (a spare keeper): try the next
+          bench.shift(); n--;
+          const off = occ[ti][bk].at(-1).p, on = { ...b, pos: T.xi[bk].pos };
+          occ[ti][bk].push({ m: minute, p: on }); played[ti].push(on); slotOf[ti].set(on.handle, bk);
+          subEvents.push({ minute, team: ti, type: 'sub', player: off.handle, on: on.handle, pos: on.pos });
+        }
+      });
+    });
+    events.push(...subEvents);
+  }
+  const who = (ti, h, minute) => { const k = slotOf[ti].get(h); if (k === undefined || !h) return h; let cur = occ[ti][k][0].p; for (const c of occ[ti][k]) if (c.m <= minute) cur = c.p; return cur.handle; };
+  const doneFix = new Set();
+  const fix = () => { if (!subEvents.length) return; for (const e of events) {
+    if (e.type === 'sub' || doneFix.has(e)) continue; doneFix.add(e); const ti = e.team, oi = 1 - ti, m = e.minute;
+    if (e.player) e.player = who(ti, e.player, m);
+    if (e.assist) e.assist = who(ti, e.assist, m);
+    if (e.chain) e.chain = e.chain.map((h) => who(ti, h, m));
+    if (e.keeper) e.keeper = who(oi, e.keeper, m);
+    if (e.victim) e.victim = who(oi, e.victim, m);
+  } };
+  fix();
+  const order = (a, b) => a.minute - b.minute || (b.type === 'sub') - (a.type === 'sub');
+  events.sort(order);
+
   // Man of the match: goals, assists, saves, a bit of luck.
   const pts = new Map();
   const add = (h, v) => pts.set(h, (pts.get(h) || 0) + v);
@@ -226,13 +271,13 @@ export function playMatch(home, away, rng, tune = TUNE) {
     if (e.type === 'goal') { add(e.player, 3); if (e.assist) add(e.assist, 2); }
     if (e.type === 'save') add(e.keeper, 1);
   }
-  const ai = new Set([...H.xi, ...A.xi].filter((p) => p.ai).map((p) => p.handle));
+  const ai = new Set([...played[0], ...played[1]].filter((p) => p.ai).map((p) => p.handle));
   for (const h of ai) pts.delete(h);
-  for (const p of [...H.xi, ...A.xi]) if (!p.ai) add(p.handle, rng() * 1.5 + (score[H.xi.includes(p) ? 0 : 1] > score[H.xi.includes(p) ? 1 : 0] ? 1 : 0));
+  for (const p of [...played[0], ...played[1]]) if (!p.ai) add(p.handle, rng() * 1.5 + (score[played[0].includes(p) ? 0 : 1] > score[played[0].includes(p) ? 1 : 0] ? 1 : 0));
   const motm = [...pts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 
   // Tricks are looks only (for now): a goal by a player who learned a shooting trick is sometimes scored with it.
-  const byH = new Map([...H.xi, ...A.xi].map((p) => [p.handle, p]));
+  const byH = new Map([...played[0], ...played[1]].map((p) => [p.handle, p]));
   for (const e of events) {
     if (e.type !== 'goal') continue;
     const p = byH.get(e.player), known = (p?.tricks || []).filter((t) => SHOT_TRICKS.includes(t));
@@ -254,13 +299,13 @@ export function playMatch(home, away, rng, tune = TUNE) {
       events.push({ minute: minute(), team: ti, type: 'tackle', player: p.handle, victim: v.handle }); tk.set(p.handle, (tk.get(p.handle) || 0) + 1);
     }
   }
-  events.sort((a, b) => a.minute - b.minute);
+  fix(); events.sort(order);
   const stats = {};
-  for (const p of [...H.xi, ...A.xi]) {
+  for (const p of [...played[0], ...played[1]]) {
     const base = { GK: [0, 18], DEF: [3.2, 40], MID: [2.4, 55], FWD: [0.8, 28] }[p.pos], passes = Math.round(base[1] * (0.8 + 0.4 * x2()));
     stats[p.handle] = { tackles: x2.poisson(base[0] * p.stats.def / 50) + (tk.get(p.handle) || 0), passes, passOk: Math.round(passes * Math.min(0.96, Math.max(0.4, 0.5 + p.stats.pass / 220 + (x2() - 0.5) * 0.1))) };
   }
-  return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], rating: [H.str.rating, A.str.rating], stats };
+  return { home: H.code, away: A.code, score, events, motm, xi: [H.xi, A.xi], played, subs: subEvents, rating: [H.str.rating, A.str.rating], stats };
 }
 
 // Coins after a match (per player of the nation).

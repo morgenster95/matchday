@@ -236,7 +236,7 @@ function matchView(slot) {
     ${st === 'next' ? '' : '<button class="kbtn red" id="watch" style="width:100%;margin-bottom:8px">▶ Watch on TV</button>'}
     ${pitchHtml(xi[0], xi[1], x)}
     <p class="muted small">Players with a name are real. Tap one to see the card. The rest are played by the computer.</p>
-    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${q.pos}</i></span>`).join('')}</div>` : ''}`;
+    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => { const sm = (x.m?.subs || []).find((e) => e.on === q.handle), came = sm && (st === 'ft' || (st === 'live' && clockMinute(el) >= sm.minute)); return `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${came ? `on ${sm.minute}'` : q.pos}</i></span>`; }).join('')}</div><p class="muted small">Real players on the bench come on during the match (a change every 15 match minutes), so everyone gets a game.</p>` : ''}`;
   view.querySelectorAll('canvas[data-pp]').forEach((cv) => {
     const real = allPlayers.find((pl) => pl.handle === cv.dataset.pp);
     paint(cv, lookOf(real || { handle: 'cpu' + cv.dataset.n + cv.dataset.pos + (cv.offsetLeft || ''), nation: cv.dataset.n, pos: cv.dataset.pos }));

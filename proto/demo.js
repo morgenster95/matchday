@@ -115,7 +115,7 @@ function liveWorld() {
   const T = (W?.teams || codes.map((code) => ({ code, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] })))
     .map((t) => ({ ...t, form: [...(t.form || [])], squad: players.filter((p) => p.nation === t.code) }));
   const replay = (s) => { WORLD.reserve = s.lock.level.reserve; WORLD.aiOnly = s.lock.level.aiOnly;
-    const m = playMatch({ code: s.h, squad: s.lock.squads[0] }, { code: s.a, squad: s.lock.squads[1] }, makeRng(s.seed));
+    const m = playMatch({ code: s.h, subs: !!s.lock.subs, squad: s.lock.squads[0] }, { code: s.a, subs: !!s.lock.subs, squad: s.lock.squads[1] }, makeRng(s.seed));
     if (s.events) { m.events = s.events; m.score = s.score; }   // an archived match plays its stored events, whatever the simulation code does later
     return m; };
   let today = W?.today, preseason = false;

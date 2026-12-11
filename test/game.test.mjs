@@ -168,3 +168,21 @@ test('real players always play: a leftover from another position fills a gap ins
   for (const h of 'abcdef') assert.ok(hs.includes(h), `${h} plays`);
   assert.equal(xi.length, 11); assert.equal(xi.filter((p) => p.pos === 'GK').length, 1);
 });
+
+test('substitutions: bench real players come on, the score and the goals do not change', async () => {
+  const { playMatch, makeRng, WORLD } = await import('../sim/match.js');
+  const { makePlayer } = await import('../sim/match.js');
+  WORLD.reserve = 46; WORLD.aiOnly = 41;
+  const sq = (code) => ['GK', 'GK', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'MID', 'MID', 'FWD', 'FWD', 'FWD', 'FWD'].map((pos, i) => ({ ...makePlayer(makeRng(i + 3), `${code}${i}`, code, pos), handle: `${code}${i}`, fatigue: 0, injured: 0, ai: false }));
+  for (let seed = 1; seed <= 20; seed++) {
+    const off = playMatch({ code: 'BRA', squad: sq('BRA') }, { code: 'ENG', squad: sq('ENG') }, makeRng(seed));
+    const on = playMatch({ code: 'BRA', subs: true, squad: sq('BRA') }, { code: 'ENG', subs: true, squad: sq('ENG') }, makeRng(seed));
+    assert.deepEqual(on.score, off.score, 'same score');
+    assert.deepEqual(on.events.filter((e) => e.type === 'goal').map((e) => e.minute), off.events.filter((e) => e.type === 'goal').map((e) => e.minute), 'same goal minutes');
+    assert.equal(on.xi[0].length, 11);
+    assert.ok(on.played[0].length > 11, 'bench players came on');
+    assert.ok(on.subs.length >= 4);
+    for (const e of on.events) { if (e.type === 'sub') continue; const side = e.team ? on.played[1] : on.played[0]; assert.ok(side.some((p) => p.handle === e.player), `scorer ${e.player} played`); }
+    const seen = new Set(); for (const e of on.events) if (e.type === 'sub') { assert.ok(!seen.has(e.on), 'a sub goes on once'); seen.add(e.on); }
+  }
+});
