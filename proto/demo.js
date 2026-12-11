@@ -133,7 +133,7 @@ function liveWorld() {
     const r = recFor(s, i);
     if (!r) return { h: s.h, a: s.a, m: null, fm: friendly(s, i), fmTag: 'FRIENDLY' };
     const h2h = (r.h === s.h && r.a === s.a) || (r.h === s.a && r.a === s.h);
-    return { h: s.h, a: s.a, m: null, fm: replay(r), fmH: r.h, fmA: r.a, fmTag: h2h ? 'LAST MEETING' : 'RECORDING' };
+    return { h: s.h, a: s.a, m: null, fm: replay(r), fmH: r.h, fmA: r.a, fmTag: h2h ? 'LAST MEETING' : 'REPLAY' };
   });
   return { players, T, M, start: Date.parse(`${today.date}T00:00:00Z`), preseason };
 }
