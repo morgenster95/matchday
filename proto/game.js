@@ -362,7 +362,9 @@ function speakLine(id, prio) {
 function comment(kind, ev, extra = {}) {
   if (REC || !S) return;
   const min = ev ? ev.minute : Math.floor(S.minute || 0), l = speak(kind, { min, p: ev ? ev.player : '' }, `${S.idx}:${ev ? ev.minute : S.minute}`);
-  S.say = { text: l.text, t: 3.6 };
+  // a real player involved (scorer, shooter, keeper, booked, hurt): his Instagram name goes in front of the line
+  const act = ev && [byHandle(ev.player), byHandle(ev.keeper)].find((x) => x && !x.p.ai && !ANON);
+  S.say = { text: (act ? `@${act.p.handle}: ` : '') + l.text, t: 3.6 };
   speakLine(l.id, /^(goal|bicycle|header|chip)/.test(kind) ? 3 : kind === 'filler' ? 1 : 2);
 }
 function commentGoal(ev) {
