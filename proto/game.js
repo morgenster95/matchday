@@ -5,6 +5,7 @@ import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
+import * as sfx from './sfx.js';
 import { say as speak } from './commentary.js';
 import { poseAt, drawPose, joints } from './pose.js';
 import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
@@ -129,11 +130,13 @@ function buildSchedule(m, highlights, rng) {
   return out;
 }
 
+const REC = new URLSearchParams(location.search).has('rec');
 // ---------- steps (small scripted actions) ----------
 function launch(x, y, speed, arc = 0, z0 = 0) {
   const b = S.ball;
   b.fx = b.x; b.fy = b.y; b.tx = x; b.ty = y; b.t = 0; b.z0 = z0;
   b.dur = Math.hypot(x - b.x, y - b.y) / speed + 0.12; b.arc = arc; b.mode = 'fly'; b.holder = null;
+  if (!REC) sfx.kick(speed >= 28 ? 1 : speed >= 20 ? 0.3 : 0.2);   // a shot is hard and sharp, a pass is soft
 }
 
 // ---------- tricks in the match: the same pose animations as proto/tricks.html, played on the pitch ----------
@@ -224,8 +227,10 @@ const Step = {
       if (S.ball.mode === 'fly') return false;
       this.keeper.force = null;
       if (this.kind === 'goal') {
-        S.score[this.ti]++; S.netShake[dirOf(this.ti) === 1 ? 1 : 0] = 1.2; S.excite = 3;
+        S.score[this.ti]++; S.netShake[dirOf(this.ti) === 1 ? 1 : 0] = 1.2; S.excite = 3; if (!REC) sfx.goal();
       }
+      if (this.kind === 'save' && !REC) sfx.save();
+      if (this.kind === 'miss' && !REC) sfx.miss();
       if (this.kind === 'save') {
         // parried out
         launch(clamp(S.ball.x - dirOf(this.ti) * 14, 2, 103), clamp(34 + (S.rng() - 0.5) * 36, 3, 65), 16, 2);
@@ -279,7 +284,7 @@ const Step = {
       }
       if (this.kicked && !this.done && S.ball.mode !== 'fly') {
         this.done = true; this.keeper.force = null;
-        S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3;
+        S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3; if (!REC) sfx.goal();
         bigText([`${T.name}!`, `${a.label} ${ev.minute}'`, ev.assist ? `ASSIST ${byHandle(ev.assist)?.label || ''}` : ''], 3);
         addLog(`${ev.minute}' GOAL ${NATIONS[ev.team ? S.a : S.h].name.toUpperCase()} - ${a.label} (${T.name.toLowerCase()})`);
         commentGoal(ev);
@@ -349,10 +354,10 @@ const Step = {
 };
 
 // ---- live commentary: a phrase from proto/commentary.js tied to what just happened (not in recorded promos)
-const REC = new URLSearchParams(location.search).has('rec');
 const who = (a) => (!a ? '' : a.p.ai || ANON ? a.label : '@' + a.p.handle);
 let SND = localStorage.getItem('pk_sound') === '1', curAud = null, curPrio = 0;   // spoken commentary: switched on by the button on the TV (message from the page)
-addEventListener('message', (e) => { if (e.data && e.data.pkSound !== undefined) { SND = !!e.data.pkSound; if (!SND && curAud) curAud.pause(); } });
+if (SND && !REC) { /* the page tells us when sound is on; autoplay needs a tap */ }
+addEventListener('message', (e) => { if (e.data && e.data.pkSound !== undefined) { SND = !!e.data.pkSound; if (!SND && curAud) curAud.pause(); if (!REC) sfx.enable(SND); } });
 function speakLine(id, prio) {
   if (!SND || REC || !id) return;
   if (curAud && !curAud.ended && !curAud.paused && prio <= curPrio) return;   // never talk over a more important line
@@ -361,6 +366,7 @@ function speakLine(id, prio) {
 }
 function comment(kind, ev, extra = {}) {
   if (REC || !S) return;
+  if (kind === 'kickoff' || kind === 'second') sfx.whistle(1); else if (kind === 'halftime') sfx.whistle(2); else if (kind === 'yellow') sfx.whistle(1); else if (/^full/.test(kind)) sfx.whistle(3); else if (kind === 'injury') sfx.miss();
   const min = ev ? ev.minute : Math.floor(S.minute || 0), l = speak(kind, { min, p: ev ? ev.player : '' }, `${S.idx}:${ev ? ev.minute : S.minute}`);
   // a real player involved (scorer, shooter, keeper, booked, hurt): his Instagram name goes in front of the line
   const act = ev && [byHandle(ev.player), byHandle(ev.keeper)].find((x) => x && !x.p.ai && !ANON);
