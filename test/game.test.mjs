@@ -159,3 +159,12 @@ test('extra events (red cards, penalties, offsides, tackles) do not change the g
   assert.ok(hl.length > 0 && hl.length <= 12 && hl.every((h) => h.t >= 0 && h.t <= 28 * 60));
   assert.equal(Math.round(elapsedAt(45)), 750); assert.equal(Math.round(elapsedAt(90)), 1680);
 });
+
+test('real players always play: a leftover from another position fills a gap instead of a computer stand-in', async () => {
+  const { pickXI, WORLD } = await import('../sim/match.js');
+  const mk = (handle, pos) => ({ handle, nation: 'BRA', pos, stats: { pace: 50, shoot: 50, pass: 50, def: 50, gk: pos === 'GK' ? 70 : 20 }, fatigue: 0, injured: 0, tricks: [], style: {} });
+  const squad = [mk('a', 'GK'), mk('b', 'GK'), mk('c', 'GK'), mk('d', 'DEF'), mk('e', 'MID'), mk('f', 'FWD')];
+  const xi = pickXI(squad, 'BRA'); const hs = xi.map((p) => p.handle);
+  for (const h of 'abcdef') assert.ok(hs.includes(h), `${h} plays`);
+  assert.equal(xi.length, 11); assert.equal(xi.filter((p) => p.pos === 'GK').length, 1);
+});

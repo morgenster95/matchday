@@ -127,13 +127,21 @@ export function overall(p) {
 // are filled by AI reserves (like the grey vacant posts in Fronta).
 export function pickXI(squad, nation = squad[0]?.nation || '???') {
   const level = squad.length ? WORLD.reserve : WORLD.aiOnly;
-  const xi = [];
+  const xi = [], used = new Set(), gaps = [];
   for (const pos of POS) {
     const fit = squad
       .filter((p) => p.pos === pos && !p.injured)
       .sort((a, b) => (overall(b) - b.fatigue * 8) - (overall(a) - a.fatigue * 8));
     const need = XI_SHAPE[pos];
-    for (let i = 0; i < need; i++) xi.push(fit[i] || stand_in(nation, pos, i + 1, level));
+    for (let i = 0; i < need; i++) { if (fit[i]) { xi.push(fit[i]); used.add(fit[i]); } else { gaps.push([xi.length, pos, i + 1]); xi.push(null); } }
+  }
+  // A real player always plays: when a position has too few players, a real player left over from another position fills the gap
+  // (out of position, the closest position first; a real keeper may play outfield, but only a real keeper plays in goal). Only a missing player is a computer stand-in.
+  const left = squad.filter((p) => !used.has(p) && !p.injured).sort((a, b) => (overall(b) - b.fatigue * 8) - (overall(a) - a.fatigue * 8));
+  for (const [k, pos, n] of gaps) {
+    let best = -1;
+    if (pos !== 'GK') left.forEach((p, i) => { const d = Math.abs(POS.indexOf(p.pos) - POS.indexOf(pos)); if (best < 0 || d < Math.abs(POS.indexOf(left[best].pos) - POS.indexOf(pos))) best = i; });
+    xi[k] = best >= 0 ? { ...left.splice(best, 1)[0], pos } : stand_in(nation, pos, n, level);
   }
   return xi;
 }
