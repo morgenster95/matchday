@@ -5,7 +5,7 @@ import { NATIONS, upgradeCost, MAIN, PAY, pickXI } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
-import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat } from '../engine/shop.js';
+import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos } from '../engine/shop.js';
 import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
@@ -436,7 +436,7 @@ function liveMe() {
     } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
   };
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up, b));
-  view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match? You can change it once a day.`)) order('pos', b.dataset.pos); });
+  view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match?\n\n${previewPos(ME, b.dataset.pos).text}`)) order('pos', b.dataset.pos); });
   view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.id === b.dataset.buy);
     const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;

@@ -186,3 +186,11 @@ test('substitutions: bench real players come on, the score and the goals do not 
     const seen = new Set(); for (const e of on.events) if (e.type === 'sub') { assert.ok(!seen.has(e.on), 'a sub goes on once'); seen.add(e.on); }
   }
 });
+
+test('position switch: warning text and the prepared conversion (off by default)', async () => {
+  const { previewPos, convertStats, POS_CONVERT } = await import('../engine/shop.js');
+  const p = { pos: 'FWD', stats: { pace: 50, shoot: 60, pass: 45, def: 44, gk: 20 } };
+  assert.equal(POS_CONVERT, false);
+  assert.deepEqual(convertStats(p, 'GK'), p.stats, 'nothing converts while the switch is off');
+  assert.match(previewPos(p, 'GK').text, /rating is 20/);
+});

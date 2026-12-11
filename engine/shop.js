@@ -1,6 +1,6 @@
 // Shop and player orders (shared by the web and the bot).
 // The web writes orders to Firestore orders/{uid}; the bot applies them once (p.ordersDone) and saves the result.
-import { upgradeCost, MAIN } from '../sim/match.js';
+import { upgradeCost, MAIN, overall } from '../sim/match.js';
 
 // looks only, no effect on the match
 export const SHOP = [
@@ -49,10 +49,25 @@ export function applyOrder(p, o, day) {
   if (o.op === 'off') { if (k === 'hat') { delete p.style.hat; delete p.style.hatCol; } else if (k === 'boot') { delete p.style.bootBody; delete p.style.boot; } return null; }
   if (o.op === 'pos') {
     if (!POSITIONS.includes(k) || k === p.pos || p.posDay === day) return null;
-    const from = p.pos; p.pos = k; p.posDay = day;
+    const from = p.pos; p.stats = convertStats(p, k); p.pos = k; p.posDay = day;
     return `Asked the coach to play me as a ${POS_NAME[k].toLowerCase()}, not a ${POS_NAME[from].toLowerCase()}.`;
   }
   return null;
+}
+// Changing position keeps every stat. With POS_CONVERT on (prepared, switched off) the main skill of the new position starts at 70 % of the main skill of the old
+// one when that is higher (a striker with shooting 60 who becomes a keeper starts with 42 instead of 20); nothing is ever taken away, so switching back loses nothing.
+export const POS_CONVERT = false, CONVERT_SHARE = 0.7;
+export function convertStats(p, to) {
+  const st = { ...p.stats };
+  if (!POS_CONVERT) return st;
+  const give = Math.round(CONVERT_SHARE * p.stats[MAIN[p.pos]]);
+  if (give > st[MAIN[to]]) st[MAIN[to]] = give;
+  return st;
+}
+// what the player sees before he confirms: his rating now and as the new position
+export function previewPos(p, to) {
+  const now = Math.round(overall(p)), after = Math.round(overall({ ...p, pos: to, stats: convertStats(p, to) }));
+  return { now, after, text: `As a ${POS_NAME[to].toLowerCase()} your rating is ${after} (now ${now} as a ${POS_NAME[p.pos].toLowerCase()}). ${to === 'GK' || p.pos === 'GK' ? 'A keeper plays only with the goalkeeping skill, an outfield player does not use it. ' : ''}Your other skills stay saved, so you can switch back any time (once a day).` };
 }
 function wear(p, it) {
   if (isHat(it.id)) { delete p.style.hat; delete p.style.hatCol; } else { delete p.style.bootBody; delete p.style.boot; }
