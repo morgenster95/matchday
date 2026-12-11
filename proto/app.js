@@ -23,7 +23,8 @@ const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};
 const nm = (c) => NATIONS[c].name;
 const cnt = (c) => (team(c).squad.length ? `<small>${team(c).squad.length} player${team(c).squad.length > 1 ? 's' : ''}</small>` : '<small>0 players</small>');
 const formHtml = (f) => f.slice(-5).map((r) => `<span class="f ${r}">${r}</span>`).join('');
-const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defending', gk: 'Goalkeeping' };
+const sv = (p, k) => p.stats[k] ?? p.stats.gk;
+const STATN = { pace: 'Pace', shoot: 'Shooting', pass: 'Passing', def: 'Defending', gk: 'Goalkeeping', ref: 'Reflexes', dist: 'Distribution' };
 
 // logo + header
 {
@@ -365,8 +366,8 @@ function ownerHtml(p) {
   const bp = bump; bump = null;
   h += `<h2>Train · spend coins</h2><div class="card"><div class="coins ${bp?.cost ? 'spent' : ''}">${v.coins} <small class="dim">coins</small>${bp?.cost ? `<em class="minus">−${bp.cost}</em>` : ''}</div>`;
   for (const s of trainable(v.pos)) {
-    const cost = upgradeCost(v.stats[s]), hit = bp?.op === 'up' && bp.k === s;
-    h += `<div class="stat ${hit ? 'bump' : ''}"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${v.stats[s]}%"></i></div><b>${v.stats[s]}${hit ? '<em class="plus">+1</em>' : ''}</b><button class="btn" data-up="${s}" ${v.coins < cost || v.stats[s] >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+    const cost = upgradeCost(sv(v,s)), hit = bp?.op === 'up' && bp.k === s;
+    h += `<div class="stat ${hit ? 'bump' : ''}"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(v,s)}%"></i></div><b>${sv(v,s)}${hit ? '<em class="plus">+1</em>' : ''}</b><button class="btn" data-up="${s}" ${v.coins < cost || sv(v,s) >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
   }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last. Coins come from matches: playing, winning, goals and assists.</p></div>`;
   h += `<h2>Locker · looks only</h2><div class="card"><div class="shop">`;
@@ -402,7 +403,7 @@ function liveMe() {
   h += inAppNote() + claimBox() + `<h2>Season statistics</h2>${statTiles(p)}` + oh;
   if (!owner) {
     h += `<h2>Stats</h2><div class="card">`;
-    for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div><b>${p.stats[s]}</b></div>`;
+    for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(p,s)}%"></i></div><b>${sv(p,s)}</b></div>`;
     h += `<p class="dim" style="margin:6px 0 0">${ME.claimed ? '★ main stat.' : '★ main stat. Your coins wait for you: claim your player to spend them on training, boots and hats.'}</p></div>`;
   }
   h += `<h2>Diary</h2><div class="card diary">`;
@@ -430,7 +431,7 @@ function liveMe() {
     view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = true));   // no double clicks while the order is on its way
     if (btn) { btn.dataset.t = btn.textContent; btn.textContent = '…'; btn.classList.add('sending'); }
     try {
-      const cost = op === 'up' ? upgradeCost(v.stats[k]) : op === 'buy' ? SHOP.find((x) => x.id === k)?.price : 0;
+      const cost = op === 'up' ? upgradeCost(sv(v,k)) : op === 'buy' ? SHOP.find((x) => x.id === k)?.price : 0;
       const o = await acc.sendOrder(acct.user.uid, ME.handle, op, k, ME.ordersDone || []); acct.orders = [...acct.orders.filter((x) => !(ME.ordersDone || []).includes(x.id)), o];
       bump = { op, k, cost }; liveMe();
     } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
@@ -447,7 +448,7 @@ function meView() {
   if (LIVE) return liveMe();
   if (!ME) { view.innerHTML = SOON + '<p class="muted small">Your player card, training, coins, boots and hats will be here.</p>'; return; }
   const p = ME, main = MAIN[p.pos];
-  const stats = p.pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
+  const stats = p.pos === 'GK' ? ['gk', 'ref', 'dist', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def'];
   let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
       <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.perk === 'boots' ? '<span>Golden boots</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
@@ -456,9 +457,9 @@ function meView() {
   h += `<h2>Season statistics</h2>${statTiles(p)}`;
   h += `<h2>Train · spend coins</h2><div class="card">`;
   for (const s of stats) {
-    const cost = upgradeCost(p.stats[s]);
-    h += `<div class="stat"><span>${STATN[s]}${s === main ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[s]}%"></i></div>
-      <b>${p.stats[s]}</b><button class="btn" data-up="${s}" ${p.coins < cost ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+    const cost = upgradeCost(sv(p,s));
+    h += `<div class="stat"><span>${STATN[s]}${s === main ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(p,s)}%"></i></div>
+      <b>${sv(p,s)}</b><button class="btn" data-up="${s}" ${p.coins < cost ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
   }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last.</p>${pending.length ? `<div class="pending">Orders sent: ${pending.join(', ')}. Your coach will confirm within 10 minutes.</div>` : ''}</div>`;
   const owned = p.owned || (p.owned = new Set(['hat:headband']));
@@ -484,9 +485,9 @@ function meView() {
     meView();
   });
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => {
-    const s = b.dataset.up; const c = upgradeCost(p.stats[s]);
+    const s = b.dataset.up; const c = upgradeCost(sv(p,s));
     if (p.coins < c) return;
-    p.coins -= c; p.stats[s]++; pending.push(`${STATN[s]} +1`); meView();
+    p.stats[s] = sv(p,s) + 1; p.coins -= c; pending.push(`${STATN[s]} +1`); meView();
   });
 }
 
@@ -506,7 +507,7 @@ const TASKS = [
   ['A friend claims a player with your link', '+50', 'both of you'],
 ];
 // example cards for the higher tiers: demo players with boosted stats (what you become)
-function sample(p, add) { const s = {}; for (const k in p.stats) s[k] = Math.min(99, p.stats[k] + (k === 'gk' && p.pos !== 'GK' ? 0 : add)); return { ...p, stats: s }; }
+function sample(p, add) { const s = {}; for (const k in p.stats) s[k] = Math.min(99, p.stats[k] + ((k === 'gk' || k === 'ref' || k === 'dist') && p.pos !== 'GK' ? 0 : add)); return { ...p, stats: s }; }
 function leaguesView() {
   const p = ME || { handle: 'you', nation: 'BRA', pos: 'FWD', apps: 0, stats: { pace: 44, shoot: 50, pass: 44, def: 44, gk: 20 } };
   const steps = [['Train 7 days', LIVE ? (ME?.trainings || 0) : EMPTY ? 0 : 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];

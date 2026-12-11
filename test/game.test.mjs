@@ -212,3 +212,19 @@ test('engine v2: played zone by zone, deterministic, sane goals, every actor was
   assert.ok(goals / N > 1.8 && goals / N < 3.6, `goals per match ${goals / N}`);
   assert.ok(diff / N > 0.3, `a stronger team (+6 on every skill) wins more goals: ${diff / N}`);
 });
+
+test('keeper skills: reflexes and distribution are trainable only as a keeper, saved when switching, and reflexes lower goals against', async () => {
+  const { trainable, applyOrder } = await import('../engine/shop.js');
+  const { playMatch, makeRng, makePlayer, WORLD, POS, XI_SHAPE, overall } = await import('../sim/match.js');
+  assert.ok(trainable('GK').includes('ref') && trainable('GK').includes('dist'));
+  assert.ok(!trainable('FWD').includes('ref'));
+  const k = makePlayer(makeRng(3), 'kee', 'BRA', 'GK'); k.coins = 999;
+  const gk0 = k.stats.gk;
+  assert.ok(applyOrder(k, { id: 'oabcd1', op: 'up', k: 'ref' }, 1)); assert.equal(k.stats.ref, gk0 + 1);
+  const keep = k.stats.ref; k.pos = 'DEF'; assert.equal(k.stats.ref, keep); assert.equal(applyOrder(k, { id: 'oabcd2', op: 'up', k: 'ref' }, 1), null);
+  k.pos = 'GK'; assert.ok(overall(k) > gk0 - 1);
+  WORLD.reserve = 46; WORLD.aiOnly = 41;
+  const sq = (code, f) => { const out = []; let i = 0; for (const pos of POS) for (let n = 0; n < XI_SHAPE[pos] + 2; n++) { const p = makePlayer(makeRng(++i + 5), code + i, code, pos); if (pos === 'GK' && f) f(p); out.push(p); } return out; };
+  const conc = (f) => { let g = 0; for (let s = 1; s <= 400; s++) g += playMatch({ code: 'BRA', v2: true, subs: true, squad: sq('BRA', f) }, { code: 'ENG', v2: true, subs: true, squad: sq('ENG') }, makeRng(s)).score[1]; return g; };
+  assert.ok(conc((p) => { p.stats.ref = p.stats.gk + 30; }) < conc(), 'good reflexes concede fewer');
+});

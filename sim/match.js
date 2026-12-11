@@ -88,6 +88,9 @@ export const STATS = ['pace', 'shoot', 'pass', 'def', 'gk'];
 export const BASE = 50; // starting level, also the AI stand-in level
 
 // Main stat per position (what upgrades go into first).
+// keeper-only skills: reflexes (close-range shots, headers, rebounds) and distribution (quick throw after a save starts a counter).
+// A keeper who never trained them has them at his goalkeeping level, so old players and old matches are unchanged.
+export const kst = (s, k) => s[k] ?? s.gk;
 export const MAIN = { GK: 'gk', DEF: 'def', MID: 'pass', FWD: 'shoot' };
 
 export function makePlayer(rng, handle, nation, pos) {
@@ -117,7 +120,7 @@ function stand_in(nation, pos, i, level) {
 export function overall(p) {
   const s = p.stats;
   switch (p.pos) {
-    case 'GK': return s.gk;
+    case 'GK': return 0.6 * s.gk + 0.2 * kst(s, 'ref') + 0.2 * kst(s, 'dist');
     case 'DEF': return 0.6 * s.def + 0.2 * s.pace + 0.2 * s.pass;
     case 'MID': return 0.5 * s.pass + 0.2 * s.shoot + 0.15 * s.pace + 0.15 * s.def;
     default: return 0.6 * s.shoot + 0.3 * s.pace + 0.1 * s.pass;

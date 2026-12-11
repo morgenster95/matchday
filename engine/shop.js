@@ -18,8 +18,8 @@ export const SHOP = [
 ];
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const POS_NAME = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Striker' };
-export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping' };
-export const trainable = (pos) => (pos === 'GK' ? ['gk', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def']);
+export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping', ref: 'reflexes', dist: 'distribution' };
+export const trainable = (pos) => (pos === 'GK' ? ['gk', 'ref', 'dist', 'pace', 'pass'] : ['shoot', 'pass', 'pace', 'def']);
 export const isHat = (id) => id.startsWith('hat:');
 export const ORDER_RE = /^o[0-9a-z]{4,20}$/;
 export const MAX_ORDERS = 40;
@@ -35,6 +35,7 @@ export function applyOrder(p, o, day) {
   const k = String(o.k || '');
   if (o.op === 'up') {
     if (!trainable(p.pos).includes(k) || p.stats[k] >= 99) return null;
+    if (p.stats[k] === undefined) p.stats[k] = p.stats.gk; // keeper skill never trained: starts at the goalkeeping level
     const c = upgradeCost(p.stats[k]); if (p.coins < c) return null;
     p.coins -= c; p.stats[k]++;
     return `Trained ${STAT_NAME[k]}: ${p.stats[k]} now.`;

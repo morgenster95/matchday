@@ -22,3 +22,6 @@ Fotbalová hra přes Instagram, sestra hry MUD AND IRON (repo `morgenster95/fron
 - Kalibrace proti v1 (`node /tmp/...bal2.mjs`-styl, viz `sim/balance.mjs`): vyrovnané týmy ~2,4 gólu, W/D/L ~37/27/36, střely ~19. Každý skill (+15) posouvá rozdíl gólů o 0,25–0,5.
 - Gól nese `how` (combo, counter, cross, corner, freekick, solo, onetwo, long, tap) a `chain` (skuteční nahrávači); viewer (`proto/game.js`) podle toho staví akci.
 - Při změně sim vždy: `npm test`, `node tools/smoke.cjs` po `tools/build-site.sh`, a zkontrolovat, že odehrané (zamčené) zápasy mají stejné skóre jako uložený výsledek.
+
+## Brankářské skilly (11. 12.)
+`ref` (Reflexes: zákroky ze střel zblízka, hlavou a dorážek, 40 % váhy proti `gk`) a `dist` (Distribution: šance, že po zákroku brankář rychle rozehraje protiútok). Trénují se jen na pozici GK, uloží se při přepnutí. Nevyškolený brankář je má na úrovni `gk` (`kst`), takže staré hráče a zápasy to nemění. `overall` brankáře = .6 gk + .2 ref + .2 dist. Při změně: `reflexes +30` ≈ −0,28 gólů na zápas, `gk +30` ≈ −0,5.

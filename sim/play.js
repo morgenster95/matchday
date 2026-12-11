@@ -2,6 +2,7 @@
 // (0 left, 1 centre, 2 right), one action at a time: a pass, a long ball, a dribble, a cross, a shot. Who has the ball, what he tries and whether it works
 // depends on the skills of the players who are on the pitch at that minute (pass, pace, defence of the opponents, shooting against the keeper's skill).
 // The goals, saves and misses (with the real build-up: who passed, which lane, which kind of chance) come out of the play. Deterministic from the seed.
+const kst = (s, k) => s[k] ?? s.gk;   // keeper-only skills default to the goalkeeping level
 const LANE = [1, 0, 1, 1, 2, 0, 1, 1, 2, 1, 1];       // lane of each XI slot (GK, 4 defenders, 4 midfielders, 2 strikers)
 const WPOS = [                                         // who gets the ball in which zone
   { GK: 1.3, DEF: 3, MID: 0.4, FWD: 0 }, { GK: 0.15, DEF: 3, MID: 2, FWD: 0.1 }, { GK: 0, DEF: 1.2, MID: 3, FWD: 1 },
@@ -23,7 +24,7 @@ export function simulatePlay({ lineup, rng, form = [1, 1], fans = [1, 1], tune =
   const newPoss = (tm, zz, how, turn) => { team = tm; z = zz; lane = rng.int(3); holder = null; chain = []; acts = 0; startZ = zz; viaTurn = !!turn; setPiece = how || null; lastAct = 'pass'; rebound = false; };
   const yOf = (l) => clamp((l - 1) * 0.65 + (rng() - 0.5) * 0.5, -1, 1);
   const shoot = (A, D, shooter, kind, assist) => {
-    const m = m0(), keeper = D.keeper, kf = (shooter.stats.shoot * A.fk / (keeper.stats.gk * D.fk)) ** 1.15, pf = (50 / clamp(press(D, 4), 25, 99)) ** 0.5;
+    const m = m0(), keeper = D.keeper, gkv = ['long', 'freekick'].includes(kind) ? keeper.stats.gk : keeper.stats.gk * 0.6 + kst(keeper.stats, 'ref') * 0.4, kf = (shooter.stats.shoot * A.fk / (gkv * D.fk)) ** 1.15, pf = (50 / clamp(press(D, 4), 25, 99)) ** 0.5;
     const base = { box: tune.goal, long: tune.longGoal, freekick: tune.freeGoal, header: tune.headGoal, counter: tune.goal * 1.25, tap: tune.goal * 1.3 }[kind] ?? tune.goal;
     const run = kind === 'counter' || lastAct === 'dribble' ? (shooter.stats.pace * A.fk / avg(D, 'DEF', 'pace')) ** 0.8 : 1;
     const goal = rng() < clamp(base * kf * pf * run, 0.01, 0.6);
@@ -33,7 +34,8 @@ export function simulatePlay({ lineup, rng, form = [1, 1], fans = [1, 1], tune =
     events.push({ minute: m, team, type: goal ? 'goal' : (rng() < 0.55 ? 'save' : 'miss'), player: shooter.handle, assist: goal && assist && rng() < 0.85 ? assist : null, keeper: keeper.handle, chain: ch, y: yOf(lane), how, zone: z });
     const ev = events.at(-1);
     if (goal) { score[team]++; newPoss(1 - team, 2, null, false); return; }
-    if (ev.type === 'save') { const r = rng(); if (r < 0.22) { newPoss(team, 4, 'corner', false); return; } if (r < 0.4) { newPoss(team, 4, null, false); rebound = true; return; } }
+    if (ev.type === 'save') { const r = rng(); if (r < 0.22) { newPoss(team, 4, 'corner', false); return; } if (r < 0.4) { newPoss(team, 4, null, false); rebound = true; return; }
+      if (rng() < clamp((kst(keeper.stats, 'dist') - 40) / 80, 0, 0.5)) { newPoss(1 - team, 2, null, true); return; } }
     newPoss(1 - team, 0, null, false);
   };
   let guard = 0;

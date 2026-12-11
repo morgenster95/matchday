@@ -9,12 +9,12 @@ export const TIERS = {
   one:   { name: 'LEAGUE ONE',   cls: 'gold' },
   elite: { name: 'ELITE LEAGUE', cls: 'elite' },
 };
-const ROWS = { GK: [['GK', 'gk'], ['SPD', 'pace'], ['PAS', 'pass']], else: [['SPD', 'pace'], ['SHO', 'shoot'], ['PAS', 'pass'], ['DEF', 'def']] };
+const ROWS = { GK: [['GK', 'gk'], ['REF', 'ref'], ['DIS', 'dist'], ['SPD', 'pace']], else: [['SPD', 'pace'], ['SHO', 'shoot'], ['PAS', 'pass'], ['DEF', 'def']] };
 export const rating = (p) => Math.round(overall(p));
 
 export function cardHtml(p, { tier = 'cup', club = '', big = false, id = '' } = {}) {
   const T = TIERS[tier], n = NATIONS[p.nation];
-  const rows = (ROWS[p.pos] || ROWS.else).map(([k, s]) => `<span><b>${p.stats[s]}</b>${k}</span>`).join('');
+  const rows = (ROWS[p.pos] || ROWS.else).map(([k, s]) => `<span><b>${p.stats[s] ?? p.stats.gk}</b>${k}</span>`).join('');
   return `<div class="pc ${T.cls} ${big ? 'big' : ''}" ${id ? `id="${id}"` : ''}>
     <div class="pc-top"><b class="pc-r">${rating(p)}</b><i class="pc-pos">${p.pos}</i>
       <span class="pc-flag" style="--a:${n.kit.shirt};--b:${n.kit.shorts}"></span></div>
