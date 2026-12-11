@@ -280,10 +280,12 @@ export function playMatch(home, away, rng, tune = TUNE) {
     if (e.player) e.player = who(ti, e.player, m);
     if (e.assist) e.assist = who(ti, e.assist, m);
     if (e.chain) e.chain = e.chain.map((h) => who(ti, h, m));
+    if (v3 && e.type === 'goal') { if (e.assist === e.player) e.assist = null; if (e.chain) e.chain = e.chain.filter((h) => h !== e.player); }   // a substitute can take two shirts of the same build-up
     if (e.keeper) e.keeper = who(oi, e.keeper, m);
     if (e.victim) e.victim = who(oi, e.victim, m);
   } };
   fix();
+  if (v3) for (const e of events) if (e.type === 'goal' && e.assist === e.player) e.assist = null;   // a one-two or a corner taken and headed by the same man: nobody assisted (no random numbers touched)
   const order = (a, b) => a.minute - b.minute || (b.type === 'sub') - (a.type === 'sub');
   events.sort(order);
 

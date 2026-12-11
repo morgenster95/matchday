@@ -38,6 +38,7 @@
 <div id="chip" class="plate"></div><div id="count"></div><div id="lt" class="plate"></div>
 <div id="intro" class="card"></div><div id="outro" class="card"></div><div id="fade"></div>
 <script type="module">
+import { sceneAt } from './scan.js';
 import { NATIONS } from '../sim/match.js';
 import { highlightsOf } from '../engine/highlights.js';
 const Q = new URLSearchParams(location.search), DATE = Q.get('date') || '_demo', FMT = Q.get('fmt') === 'v' ? 'v' : 'h', N = +(Q.get('n') || (FMT === 'v' ? 5 : 14));
@@ -50,7 +51,7 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // ---- the clips: the best moments of the day, in the order they were played (the day's story) ----
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 13, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
-const picks = highlightsOf(A.slots, N).sort((a, b) => a.slot - b.slot || a.minute - b.minute);
+const picks = highlightsOf(A.slots, N + 6).filter((h) => h.trick !== 'chip').slice(0, N).sort((a, b) => a.slot - b.slot || a.minute - b.minute);
 const clips = []; let T = 0;
 const INTRO = FMT === 'v' ? 3.2 : 4.5, OUTRO = FMT === 'v' ? 8 : 13;
 T += INTRO;
@@ -58,6 +59,7 @@ for (const h of picks) {
   const len = (LEN[h.type] || 10) + (h.trick ? 1.5 : 0) + (h.pen ? 3 : 0), start = Math.max(0, h.t - LEAD);
   clips.push({ h, from: T, to: T + len, start, len }); T += len;
 }
+for (const c of clips) if (c.h.type === 'goal') { const r = await sceneAt(DATE, c.h, { portrait: FMT === 'v' }); if (r) { c.origin = r.origin; c.start = Math.max(r.origin, r.at - (r.trick ? 0.6 : 4.5)); } }   // start where the goal scene really is
 const DUR = Math.round((T + OUTRO) * 10) / 10;
 window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [] };
 
@@ -75,8 +77,8 @@ function load(c) {
   return new Promise((ok) => {
     if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx);
     const f = ifr();
-    f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${c.start.toFixed(2)}&style=cute20&v=cute20${FMT === 'v' ? '&portrait=1' : ''}`;
-    f.onload = () => { const x = f.contentWindow; const wait = () => (x.__tick ? ((x.__sfx = []), ok(x)) : setTimeout(wait, 50)); wait(); };
+    f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20${FMT === 'v' ? '&portrait=1' : ''}`;
+    f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); if (c.origin !== undefined) { const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60); } x.__sfx = []; ok(x); }; wait(); };
     $('#stage').innerHTML = ''; $('#stage').appendChild(f);
   });
 }

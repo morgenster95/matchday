@@ -5,9 +5,9 @@ export const PARADE = { header: 0.12, bicycle: 0.03, chip: 0.05 };   // share of
 export function paradeOf(e) {
   if (e.type !== 'goal' || e.pen) return null;
   if (e.trick) return e.trick;
-  const r = (hashS(`${e.player}${e.minute}par`) % 1000) / 1000;
-  if (e.assist && r < PARADE.header) return 'header';
-  if (e.assist && r < PARADE.header + PARADE.bicycle) return 'bicycle';
+  const r = (hashS(`${e.player}${e.minute}par`) % 1000) / 1000, cross = !!e.assist && e.assist !== e.player;   // a header or a bicycle kick needs somebody else to cross
+  if (cross && r < PARADE.header) return 'header';
+  if (cross && r < PARADE.header + PARADE.bicycle) return 'bicycle';
   if (r >= 0.15 && r < 0.15 + PARADE.chip) return 'chip';
   return null;
 }
