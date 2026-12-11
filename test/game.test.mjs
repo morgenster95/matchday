@@ -77,4 +77,6 @@ test('role: chosen in the enlist comment, changed only on the web card (orders)'
   const a = applyComment(st, { id: 'p1', username: 'keeper.kid', text: 'Brazil goalkeeper' }, now); assert.equal(a.player.pos, 'GK');
   assert.equal(applyComment(st, { id: 'p2', username: 'keeper.kid', text: 'striker' }, now + 3600e3), null, 'a role comment changes nothing');
   assert.equal(st.players['keeper.kid'].pos, 'GK');
+  applyComment(st, { id: 'p3', username: 'keeper.kid', text: 'Japan striker' }, now + 7200e3); // country switch with a role in the text
+  assert.equal(st.players['keeper.kid'].nation, 'JPN'); assert.equal(st.players['keeper.kid'].pos, 'GK', 'the role stays: only the web card changes it');
 });

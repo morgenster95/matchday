@@ -239,7 +239,6 @@ export function applyComment(state, c, nowMs = Date.now()) {
   }
   if (nations.length === 1 && nations[0] !== p.nation && !p.switchUsed && nowMs - Date.parse(p.joinedAt) < SWITCH_HOURS * 3600e3) {
     const from = p.nation; p.nation = nations[0]; p.switchUsed = true;
-    const pos = positionIn(text); if (pos) p.pos = pos;
     const nm = nextMatch(state, p.nation, nowMs);
     addEntry(p, state.day, `Changed my mind: I play for ${nationName(p.nation)} now, not ${nationName(from)}.`);
     return { type: 'switch', player: p, reply: `🔁 Done, @${handle}: you play for ${nationName(p.nation)} now. First match ${nm.when}${vsOpp(nm)}. That was your free switch.` };
