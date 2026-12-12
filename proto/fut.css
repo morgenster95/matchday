@@ -115,3 +115,16 @@ h3.sub { font: 400 11px 'Silkscreen', monospace; color: var(--muted); letter-spa
 .fs .btn.up { white-space: nowrap; flex-wrap: nowrap; } .fs { grid-template-columns: 27px minmax(60px, 1fr) minmax(60px, 1.3fr) 24px auto; gap: 6px; }
 #panel .fut .card { background: #14336f; border-color: var(--line2); }
 #panel .fut .tile { background: linear-gradient(180deg, #1d3f86, #12275a); }
+
+/* calmer: the wallet no longer follows the scroll; panels, rows and bar segments clearly separated */
+.wbar, .fut .wbar { position: static; background: none; padding: 0; margin: 12px 0 0; justify-content: flex-start; }
+.wbar .minus { right: auto; left: 190px; }
+#panel .fut .card { background: #1a3d82; border-color: #5b86d8; }
+.fs { background: #0a1a40; border: 2px solid #3a62b8; }
+.fs .seg i { background: #050c20; box-shadow: inset 0 0 0 1px #1c3068; }
+.fs .seg i.on { background: #6cf26a; box-shadow: inset 0 0 0 1px #1d7a2a, inset 0 2px 0 rgba(255,255,255,.5); }
+.fs.hi .seg i.on { background: #ffd84a; box-shadow: inset 0 0 0 1px #a8760e, inset 0 2px 0 rgba(255,255,255,.5); }
+.fs.lo .seg i.on { background: #ff8a55; box-shadow: inset 0 0 0 1px #a8401a, inset 0 2px 0 rgba(255,255,255,.4); }
+.fs .lb { color: #fff; } .fs .v { color: #ffd84a; }
+.cell { background: #0a1a40; border-color: #3a62b8; }
+.fut { background: linear-gradient(180deg, rgba(18,48,106,0) 420px, #163472 640px), var(--stad) center top / 100% auto no-repeat, #163472; }
