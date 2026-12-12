@@ -6,7 +6,7 @@ import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../../proto/
 import { poseAt } from '../../proto/pose.js'; import { CELEBS } from '../../proto/perks.js'; import { stadiumCanvas } from '../../proto/fut.js'; import { NATIONS } from '../../sim/match.js';
 await document.fonts.load('40px Silkscreen');
 const IMG = new URLSearchParams(location.search).get('img') || 'cover';
-const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8] }[IMG], [LW, LH, S] = SPEC;
+const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], summary: [480, 270, 4] }[IMG], [LW, LH, S] = SPEC;
 const L = document.createElement('canvas'); L.width = LW; L.height = LH; const g = L.getContext('2d');
 const dot = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const stad = stadiumCanvas();
@@ -47,6 +47,19 @@ if (IMG === 'cover') {
   bg(78); trail('fire', 34, 44, 30); stand(NAT[2], 2, 38, 44, 'run1', { hat: 'tophat', hatCol: '#2a55c9', bootBody: '#ffd84a', boot: '#c8962a' }); cel('slide', NAT[3], 3, 70, 44, 1.5);
 } else if (IMG === 'tier3') {
   bg(78); trail('rainbow', 30, 44, 26); stand(NAT[4] || NAT[0], 1, 34, 44, 'run1', { hat: 'crown', boots: '#ffd84a' }); cel('heli', NAT[1], 1, 80, 44, 1.05); cel('salute', NAT[5] || NAT[2], 0, 100, 44, 1.2);
+} else if (IMG === 'summary') {
+  bg(0, true);
+  g.fillStyle = '#0a1330'; g.fillRect(190, 0, 290, 270);                                   // right panel
+  dot(190, 0, 1, 270, '#f6a826');
+  const BX = [['#ffd84a', 'halo', 'spark', 'idle', 'cheer'], ['#f6a826', 'tophat', 'fire'], ['#b56cff', 'crown', 'rainbow']];
+  BX.forEach((b, i) => {
+    const y0 = 43 + i * 65; g.fillStyle = '#0d1b3f'; g.fillRect(200, y0, 270, 62); dot(200, y0, 270, 1, b[0]); dot(200, y0 + 61, 270, 1, b[0]); dot(200, y0, 1, 62, b[0]); dot(469, y0, 1, 62, b[0]);
+    const ex = b[1] === 'halo' ? { hat: 'halo' } : b[1] === 'tophat' ? { hat: 'tophat', hatCol: '#2a55c9', bootBody: '#ffd84a', boot: '#c8962a' } : { hat: 'crown' };
+    trail(b[2], 226, y0 + 52, 18); stand(NAT[i % NAT.length], i, 230, y0 + 52, 'run1', { boots: '#ffd84a', ...ex });
+  });
+  g.fillStyle = '#000'; g.fillRect(0, 0, 190, 60);                                           // headline bar on the scene
+  trail('rainbow', 30, 236, 26); stand(NAT[0], 0, 34, 236, 'run1', { hat: 'crown', boots: '#ffd84a' });
+  cel('heli', NAT[1], 1, 90, 236, 1.05); cel('plane', NAT[2], 2, 148, 236, 1.3, { hat: 'halo' });
 } else {
   bg(65);
   trail('rainbow', 36, 118, 26); stand(NAT[0], 0, 40, 118, 'run1', { hat: 'crown', boots: '#ffd84a' });
@@ -68,6 +81,14 @@ if (IMG === 'cover') {
 } else if (IMG.startsWith('tier')) {
   const n = { tier1: ['SUPPORTER', '$4', '#ffd84a'], tier2: ['SPONSOR', '$6', '#fff3b8'], tier3: ['CHAIRMAN', '$10', '#e6a8ff'] }[IMG];
   panel(250, 18, 190, 78); T(n[0], 345, 44, 24, n[2], 'center'); T(n[1] + ' / MONTH', 345, 76, 18, '#fff', 'center');
+} else if (IMG === 'summary') {
+  T('BACK THE CLUB', 380, 110, 64, '#f4f1e4', 'center'); T('PERKS FOR EVERY FAN', 380, 190, 30, '#f6a826', 'center');
+  T('SUPPORT PIXKICKER', 800, 70, 40, '#f4f1e4'); T('ON PATREON', 800, 124, 40, '#f6a826');
+  const TX = [['SUPPORTER', '$4', '#ffd84a', ['HALO HAT AND GOLD CARD FRAME', 'AIRPLANE + POWER LANDING', 'SPARKS BOOT TRAIL', 'YOUR MESSAGE ON THE LED BOARDS']],
+    ['SPONSOR', '$6', '#f6a826', ['EVERYTHING IN SUPPORTER', 'TOP HAT + GOLD AND NEON BOOTS', 'KNEE SLIDE + STRONG MAN', 'FIRE + SPEED LINES TRAILS']],
+    ['CHAIRMAN', '$10', '#b56cff', ['EVERYTHING IN SPONSOR', 'HELICOPTER + THE GENERAL', 'RAINBOW + STARS TRAILS', 'PURPLE CARD FRAME']]];
+  TX.forEach(([n, pr, col, ls], i) => { const y = 172 + i * 260; T(n, 1000, y + 38, 40, col); T(pr + ' / MONTH', 1850, y + 38, 30, '#fff', 'right'); ls.forEach((l, k) => T((k || n === 'SUPPORTER' ? '+ ' : '') + l, 1000, y + 96 + k * 38, 24, k === 0 && n !== 'SUPPORTER' ? '#a9c0ea' : '#e8eefc')); });
+  led(0, 975, 1920, 85, 'LOOKS ONLY. NEVER CHANGES THE MATCH.  -  PLAY FREE AT PIXKICKER.APP  -  LOOKS ONLY. NEVER CHANGES THE MATCH.', 34);
 } else if (IMG === 'post') {
   panel(120, 50, 1000, 330); T('WELCOME TO', 170, 120, 56, '#f2b53f'); T('THE CLUB', 170, 220, 120, '#f4f1e4'); T('Thank you for backing PIXKICKER', 170, 322, 34, '#a9c0ea');
   led(0, 960, 1920, 120, 'PATRONS ON THE LED BOARDS  -  CELEBRATIONS  -  BOOT TRAILS', 44);

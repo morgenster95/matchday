@@ -30,6 +30,7 @@ The game is free for everyone, and it stays free. Patreon is how you help me kee
 - new leagues, cups and game modes
 
 ## Tiers
+Summary graphic of all perks: `summary.png` (1920 x 1080, use as the pinned post or tier overview).
 Images: `tier1.png`, `tier2.png`, `tier3.png` (460 x 200). Every tier includes everything below it.
 
 ### Supporter, $4 / month  (`tier1.png`)
