@@ -43,7 +43,7 @@ try { await Promise.all([document.fonts.load('60px Silkscreen'), document.fonts.
 const snd = (n, t, a) => window.REEL.sfx.push({ n, t, a });
 const bump = {}, cue = (id, t, at, n, a) => { if (t >= at && !bump[id]) { bump[id] = 1; snd(n, at, a); } };
 const A = [0, 5.4], B = [5.4, 16.4], C = [16.4, 28.6], D = [28.6, 38.4], DUR = D[1];
-window.REEL = { dur: DUR, clips: [], sfx: [] }; window.__reset = () => { for (const k in bump) delete bump[k]; window.REEL.sfx.length = 0; };
+window.REEL = { dur: DUR, fmt: 'v', clips: [], sfx: [] }; window.__reset = () => { for (const k in bump) delete bump[k]; window.REEL.sfx.length = 0; };
 const V = VARIANTS.G, look = { kit: { shirt: '#f2c21b', shorts: '#1c4fa3', socks: '#f2c21b', trim: '#1c4fa3' }, skin: '#b87a50', hair: '#111111', number: true, hairStyle: 'curly' };
 const SP = {}; for (const p of ['idle', 'run1', 'run3', 'kick', 'cheer']) { try { SP[p] = buildSprite(V, look, p); } catch (e) { SP[p] = buildSprite(V, look, 'idle'); } }
 const cv = $('#cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
