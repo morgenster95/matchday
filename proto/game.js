@@ -218,15 +218,16 @@ const Step = {
       this.kind = ev.type; this.ti = ti; this.keeper = keeper;
       if (ev.type === 'goal') {
         launch(gx + d * 1.6, ty, 34, 1.5);
-        keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; keeper.anim = 'dive'; keeper.animT = 1.4;
+        this.dive = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 12, T: 1.1 };   // the keeper goes down just before the ball arrives, not a second earlier
       } else if (ev.type === 'save') {
         launch(gx - d * 1.4, ty, 30, 1);
-        keeper.force = { x: gx - d * 1.4, y: ty, sp: 14 }; keeper.anim = 'dive'; keeper.animT = 1.4;
+        this.dive = { x: gx - d * 1.4, y: ty, sp: 14, T: 1.2 };
       } else {
         launch(gx + d * 3, 34 + Math.sign(ev.y || 1) * (5 + Math.abs(ev.y) * 4), 32, S.rng() < 0.5 ? 6 : 1);
       }
     },
     update() {
+      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.45) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
       if (S.ball.mode === 'fly') return false;
       this.keeper.force = null;
       if (this.kind === 'goal') {
@@ -282,9 +283,10 @@ const Step = {
         const gx = goalX(a.ti), ty = 34 + ev.y * 3;
         if (ev.trick === 'chip') launch(gx + d * 1.6, ty, 22, 9, 0);
         else launch(gx + d * 1.6, ty, 30, 0.5, (py(a.y) - j.y) / ZP);
-        this.keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; this.keeper.anim = 'dive'; this.keeper.animT = 1.4;
-        if (ev.trick === 'chip') { this.keeper.anim = 'cheer'; this.keeper.animT = 0.6; }
+        if (ev.trick === 'chip') { this.keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; this.keeper.anim = 'cheer'; this.keeper.animT = 0.6; }
+        else this.dive = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 12, T: 1.1 };
       }
+      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.45) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
       if (this.kicked && !this.done && S.ball.mode !== 'fly') {
         this.done = true; this.keeper.force = null;
         S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3; sfx.goal();
