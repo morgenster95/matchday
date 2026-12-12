@@ -9,7 +9,7 @@ Patreon allows images only; paste the texts below. All images are pixel art draw
 | Page URL | patreon.com/pixkicker (if taken: pixkickergame) |
 | Creating | "a free football game played on Instagram" (category: Games) |
 | Profile picture | `profile_1024.png` (the game avatar) |
-| Cover | `cover.png` (1600 x 400) |
+| Cover | `cover_2500x625.png` (2500 x 625, 4:1, the size Patreon asks for) |
 | Payment | monthly, charged up front |
 
 ## Headline (one line under the name)

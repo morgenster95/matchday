@@ -6,7 +6,7 @@ import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../../proto/
 import { poseAt } from '../../proto/pose.js'; import { CELEBS } from '../../proto/perks.js'; import { stadiumCanvas } from '../../proto/fut.js'; import { NATIONS } from '../../sim/match.js';
 await document.fonts.load('40px Silkscreen');
 const IMG = new URLSearchParams(location.search).get('img') || 'cover';
-const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], summary: [480, 270, 4] }[IMG], [LW, LH, S] = SPEC;
+const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], summary: [480, 270, 4], cover2500: [500, 125, 5] }[IMG], [LW, LH, S] = SPEC;
 const L = document.createElement('canvas'); L.width = LW; L.height = LH; const g = L.getContext('2d');
 const dot = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const stad = stadiumCanvas();
@@ -41,6 +41,10 @@ if (IMG === 'cover') {
   bg(62);
   trail('rainbow', 56, 66, 40); stand(NAT[0], 0, 60, 66, 'run1', { boots: '#ffd84a' });
   cel('heli', NAT[1], 1, 108, 66, 1.05); cel('plane', NAT[2], 2, 158, 66, 1.3); cel('flex', NAT[3], 3, 200, 66, 1.0, { hat: 'crown' });
+} else if (IMG === 'cover2500') {
+  bg(75);
+  trail('rainbow', 56, 104, 40); stand(NAT[0], 0, 60, 104, 'run1', { boots: '#ffd84a', hat: 'crown' });
+  cel('heli', NAT[1], 1, 130, 104, 1.05); cel('plane', NAT[2], 2, 200, 104, 1.3, { hat: 'halo' }); cel('flex', NAT[3], 3, 270, 104, 1.0, { hat: 'tophat', hatCol: '#2a55c9' });
 } else if (IMG === 'tier1') {
   bg(78); trail('spark', 38, 44, 30); stand(NAT[0], 0, 42, 44, 'run1', { hat: 'halo', boots: '#ffd84a' }); cel('plane', NAT[1], 1, 82, 44, 1.3);
 } else if (IMG === 'tier2') {
@@ -78,6 +82,9 @@ function led(x, y, w, h, txt, size) {
 if (IMG === 'cover') {
   panel(840, 70, 700, 190); T('PIXKICKER', 880, 130, 88, '#f4f1e4'); T('BACK THE CLUB', 880, 215, 40, '#f2b53f');
   led(0, 346, 1600, 54, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  CHAIRMEN ON THE LED BOARDS', 28);
+} else if (IMG === 'cover2500') {
+  panel(1760, 120, 680, 250); T('PIXKICKER', 1800, 190, 84, '#f4f1e4'); T('BACK THE CLUB', 1800, 290, 38, '#f2b53f'); T('CELEBRATIONS  -  TRAILS  -  LED BOARDS', 1800, 340, 20, '#a9c0ea');
+  led(0, 562, 2500, 63, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  CHAIRMEN ON THE LED BOARDS  -  PIXKICKER.APP', 28);
 } else if (IMG.startsWith('tier')) {
   const n = { tier1: ['SUPPORTER', '$4', '#ffd84a'], tier2: ['SPONSOR', '$6', '#fff3b8'], tier3: ['CHAIRMAN', '$10', '#e6a8ff'] }[IMG];
   panel(250, 18, 190, 78); T(n[0], 345, 44, 24, n[2], 'center'); T(n[1] + ' / MONTH', 345, 76, 18, '#fff', 'center');
