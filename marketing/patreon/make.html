@@ -1,0 +1,76 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+// Patreon page images for PIXKICKER, drawn with the game's own sprites. ?img=cover|tier1|tier2|tier3|post
+import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../../proto/styles.js';
+import { poseAt } from '../../proto/pose.js'; import { CELEBS } from '../../proto/perks.js'; import { stadiumCanvas } from '../../proto/fut.js'; import { NATIONS } from '../../sim/match.js';
+await document.fonts.load('40px Silkscreen');
+const IMG = new URLSearchParams(location.search).get('img') || 'cover';
+const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8] }[IMG], [LW, LH, S] = SPEC;
+const L = document.createElement('canvas'); L.width = LW; L.height = LH; const g = L.getContext('2d');
+const dot = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const stad = stadiumCanvas();
+function bg(y0, extend = false) {   // the night stadium tiled sideways (every second tile mirrored so it is seamless)
+  for (let x = 0, i = 0; x < LW; x += 120, i++) { g.save(); if (i % 2) { g.translate(x + 120, 0); g.scale(-1, 1); } else g.translate(x, 0); g.drawImage(stad, 0, y0, 120, Math.min(200 - y0, LH), 0, 0, 120, Math.min(200 - y0, LH)); g.restore(); }
+  if (extend) for (let y = 200 - y0, k = 0; y < LH; y += 12, k++) dot(0, y, LW, 12, k % 2 ? '#2f9a3a' : '#38a843');
+}
+const SK = ['#dba27a', '#8a5634', '#f0c9a0', '#6b4226'], HR = ['#2a1d14', '#111', '#c9a23a', '#7a3a1a'];
+const look = (code, i, extra = {}) => ({ kit: NATIONS[code].kit, skin: SK[i % 4], hair: HR[i % 4], hairStyle: ['short', 'curly', 'buzz', 'mohawk'][i % 4], number: true, ...extra });
+const feet = (px, y, c) => { dot(px - 5, y + 1, 11, 1, 'rgba(0,0,0,.3)'); };
+function stand(code, i, x, y, pose = 'idle', extra = {}) { feet(x, y); for (const q of buildSprite(VARIANTS.G, look(code, i, extra), pose)) dot(x + q.x, y + q.y, 1, 1, q.c); }
+function cel(id, code, i, x, y, t, extra = {}) {
+  const sc = CELEBS.find((c) => c.id === id), p = poseAt(sc.actors[0].keys, t); feet(x, y);
+  for (const q of (sc.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, look(code, i, { boots: '#ffd84a', ...extra }), { ...p, x: 0 })) dot(x + q.x, y + q.y, 1, 1, q.c);
+}
+const FIRE = ['#fff3b8', '#ffd84a', '#ff9a2a', '#e0402a', '#7a2a22'], RB = ['#e83a3a', '#ff9a2a', '#ffd84a', '#3fbf5a', '#2a9df4', '#9a5cf0'];
+function trail(kind, x, y, len = 40, dir = -1) {   // a still frame of the boot trail behind a runner at x
+  let n = 0;
+  for (let d = 2; d < len; d += 1) {
+    const px = x + dir * d, a = d / len;
+    if (kind === 'rainbow') for (let r = 0; r < 6; r++) { g.globalAlpha = 1 - a * a; dot(px, y - 6 + r, 1, 1, RB[r]); }
+    else if (kind === 'fire') { g.globalAlpha = 1 - a * a; const h = Math.round(Math.sin(d * 0.9) * 1.5), z = a < 0.5 ? 2 : 1; dot(px, y - 2 + h, z, z, FIRE[Math.min(4, Math.floor(a * 5))]); dot(px, y - 1, z, z, FIRE[Math.min(4, Math.floor(a * 5))]); }
+    else if (kind === 'spark' && d % 3 === 0) { g.globalAlpha = 1 - a; dot(px, y - 1 - (d * 7) % 6, 2, 2, ['#ffd84a', '#f29a2a', '#fff3b8'][n++ % 3]); }
+    else if (kind === 'stars' && d % 5 === 0) { g.globalAlpha = 1 - a; const yy = y - 2 - (d * 5) % 9, c = n++ % 2 ? '#fff' : '#ffd84a'; dot(px, yy - 1, 1, 3, c); dot(px - 1, yy, 3, 1, c); }
+    else if (kind === 'streak' && d % 4 === 0) { g.globalAlpha = 1 - a; dot(px, y - 2 - (d * 3) % 9, 6, 1, d % 8 ? '#fff' : '#ffd84a'); }
+  }
+  g.globalAlpha = 1;
+}
+// ---- scenes ----
+const NAT = ['BRA', 'JPN', 'NGA', 'ENG', 'ARG', 'FRA'].filter((c) => NATIONS[c]);
+if (IMG === 'cover') {
+  bg(62);
+  trail('rainbow', 56, 66, 40); stand(NAT[0], 0, 60, 66, 'run1', { boots: '#ffd84a' });
+  cel('heli', NAT[1], 1, 108, 66, 1.05); cel('plane', NAT[2], 2, 158, 66, 1.3); cel('flex', NAT[3], 3, 200, 66, 1.0, { hat: 'crown' });
+} else if (IMG === 'tier1') {
+  bg(78); trail('spark', 38, 44, 30); stand(NAT[0], 0, 42, 44, 'run1', { hat: 'halo', boots: '#ffd84a' }); cel('plane', NAT[1], 1, 82, 44, 1.3);
+} else if (IMG === 'tier2') {
+  bg(78); trail('fire', 34, 44, 30); stand(NAT[2], 2, 38, 44, 'run1', { hat: 'tophat', hatCol: '#2a55c9', bootBody: '#ffd84a', boot: '#c8962a' }); cel('slide', NAT[3], 3, 70, 44, 1.5);
+} else if (IMG === 'tier3') {
+  bg(78); trail('rainbow', 30, 44, 26); stand(NAT[4] || NAT[0], 1, 34, 44, 'run1', { hat: 'crown', boots: '#ffd84a' }); cel('heli', NAT[1], 1, 80, 44, 1.05); cel('salute', NAT[5] || NAT[2], 0, 100, 44, 1.2);
+} else {
+  bg(65);
+  trail('rainbow', 36, 118, 26); stand(NAT[0], 0, 40, 118, 'run1', { hat: 'crown', boots: '#ffd84a' });
+  trail('fire', 86, 118, 26); stand(NAT[2], 2, 90, 118, 'run1', { hat: 'tophat', hatCol: '#2a55c9', bootBody: '#ffd84a', boot: '#c8962a' });
+  cel('heli', NAT[1], 1, 135, 118, 1.05); cel('plane', NAT[3], 3, 182, 118, 1.3, { hat: 'halo' }); cel('flex', NAT[4] || NAT[1], 0, 224, 118, 1.0);
+}
+// ---- final canvas: upscale, then crisp pixel text and the LED board ----
+const C = document.getElementById('c'); C.width = LW * S; C.height = LH * S; const f = C.getContext('2d'); f.imageSmoothingEnabled = false; f.drawImage(L, 0, 0, C.width, C.height);
+const T = (s, x, y, size, col, al = 'left', sh = '#07122b') => { f.font = `${size}px Silkscreen`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = sh; f.fillText(s, x + size / 10, y + size / 10); f.fillStyle = col; f.fillText(s, x, y); };
+const panel = (x, y, w, h, fill = 'rgba(11,27,60,.9)') => { f.fillStyle = '#07122b'; f.fillRect(x - 6, y - 6, w + 12, h + 12); f.fillStyle = '#3a66b8'; f.fillRect(x - 3, y - 3, w + 6, h + 6); f.fillStyle = fill; f.fillRect(x, y, w, h); };
+function led(x, y, w, h, txt, size) {
+  f.fillStyle = '#05080f'; f.fillRect(x, y, w, h); f.fillStyle = '#ffb02a'; f.font = `${size}px Silkscreen`; f.textAlign = 'left'; f.textBaseline = 'middle'; f.fillText(txt, x + 24, y + h / 2 + 2);
+  f.fillStyle = 'rgba(5,8,15,.55)'; for (let i = 0; i < w; i += 6) f.fillRect(x + i, y, 2, h); for (let j = 0; j < h; j += 6) f.fillRect(x, y + j, w, 2);   // the dot grid of an LED board
+  f.strokeStyle = '#2a3a60'; f.lineWidth = 6; f.strokeRect(x, y, w, h);
+}
+if (IMG === 'cover') {
+  panel(840, 70, 700, 190); T('PIXKICKER', 880, 130, 88, '#f4f1e4'); T('BACK THE CLUB', 880, 215, 40, '#f2b53f');
+  led(0, 346, 1600, 54, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  LED BOARDS', 28);
+} else if (IMG.startsWith('tier')) {
+  const n = { tier1: ['SUPPORTER', '$4', '#ffd84a'], tier2: ['SPONSOR', '$6', '#fff3b8'], tier3: ['CHAIRMAN', '$10', '#e6a8ff'] }[IMG];
+  panel(250, 18, 190, 78); T(n[0], 345, 44, 24, n[2], 'center'); T(n[1] + ' / MONTH', 345, 76, 18, '#fff', 'center');
+} else if (IMG === 'post') {
+  panel(120, 50, 1000, 330); T('WELCOME TO', 170, 120, 56, '#f2b53f'); T('THE CLUB', 170, 220, 120, '#f4f1e4'); T('Thank you for backing PIXKICKER', 170, 322, 34, '#a9c0ea');
+  led(0, 960, 1920, 120, 'PATRONS ON THE LED BOARDS  -  CELEBRATIONS  -  BOOT TRAILS', 44);
+}
+window.__ready = true;
+</script></body></html>
