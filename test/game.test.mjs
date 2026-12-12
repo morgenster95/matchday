@@ -311,7 +311,7 @@ test('engine v4: from V4_FROM on, deterministic, sane goals, real build-up in ev
   const gpm = goals / 300; assert.ok(gpm > 1.8 && gpm < 3.6, `goals per match ${gpm}`);
   for (const k of ['first', 'cutback', 'oneone', 'header', 'volley', 'counter', 'box', 'tap', 'long']) assert.ok(kinds.has(k), `kind ${k} happens`);
   assert.ok(defence / 300 > 5, 'the defence wins balls and blocks shots');
-  assert.equal(V4_FROM, '2026-12-13');
-  const st = newState(); step(st, Date.parse('2026-12-12T01:00:00Z')); step(st, Date.parse('2026-12-12T22:00:00Z'));
+  assert.equal(V4_FROM, '2026-12-12');
+  const st = newState(); step(st, Date.parse('2026-12-11T01:00:00Z')); step(st, Date.parse('2026-12-11T22:00:00Z'));
   assert.ok(st.history.at(-1).rec.every((r) => r.lock.v3 && !r.lock.v4), 'a matchday before V4_FROM stays v3');
 });
