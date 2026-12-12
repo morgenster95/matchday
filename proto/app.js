@@ -418,7 +418,7 @@ const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', chairman: 'CHAIRMAN' }
 function patronBox(v) {
   const pat = v.patron, perks = v.perks || {};
   const first = (type) => perks[type] || PERKS[type][0].id;
-  const row = (type, title) => `<div class="prow"><b>${title}</b><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><div class="chips">` +
+  const row = (type, title) => `<div class="prow"><b>${title}</b><div class="pvbox"><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><span class="tag">PREVIEW</span><div class="who"><b>${(PERKS[type].find((x) => x.id === first(type)) || {}).name || ''}</b></div></div><div class="chips">` +
     `<button class="chip ${!perks[type] ? 'on' : ''} ${pat ? '' : 'lock'}" data-perk="${type}:" ${pat ? '' : 'data-lock="1"'}>None</button>` +
     PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with Patreon.'}</p></div>`;
   let h = `<h2>🎗 Patron perks</h2><div class="card">`;
@@ -485,7 +485,7 @@ function liveMe() {
     } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy],button[data-perk],#ledGo').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
   };
   view.querySelectorAll('canvas.pv').forEach((cv) => startPreview(cv, lookOf(v)));
-  view.querySelectorAll('[data-perk]:not([data-perk^=frame])').forEach((b) => b.addEventListener('click', () => { const cv = b.closest('.prow').querySelector('canvas.pv'); if (cv) cv.dataset.kind = b.dataset.perk; }));   // tap = preview
+  view.querySelectorAll('[data-perk]:not([data-perk^=frame])').forEach((b) => b.addEventListener('click', () => { const cv = b.closest('.prow').querySelector('canvas.pv'); if (cv) { cv.dataset.kind = b.dataset.perk; const w = b.closest('.prow').querySelector('.who b'); if (w) w.textContent = b.dataset.perk.endsWith(':') ? 'NO EFFECT' : b.textContent.replace(/^🎗\s*/, '').split(' · ')[0]; } }));   // tap = preview
   view.querySelectorAll('[data-perk]').forEach((b) => b.onclick = () => { if (!b.dataset.lock) order('perk', b.dataset.perk, b); });
   $('#ledGo') && ($('#ledGo').onclick = () => { const t = $('#ledIn').value.trim(); if (!MSG_RE.test(t)) { alert("Use up to 40 letters, numbers and . , ! ? ' - : only."); return; } order('msg', t, $('#ledGo')); });
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up, b));

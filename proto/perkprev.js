@@ -2,30 +2,34 @@
 import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from './styles.js';
 import { poseAt } from './pose.js';
 import { CELEBS } from './perks.js';
+import { stadiumCanvas } from './fut.js';
 
 const FIRE = ['#fff3b8', '#ffd84a', '#ff9a2a', '#e0402a', '#7a2a22'], RB = ['#e83a3a', '#ff9a2a', '#ffd84a', '#3fbf5a', '#2a9df4', '#9a5cf0'];
-const W = 76, H = 46, GY = 40;   // logical pixels, shown scaled up by CSS
+const W = 120, H = 72, GY = 60, CROP = 80;   // logical pixels, shown scaled up by CSS
 const dot = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
 
 // cv.dataset.kind = 'cel:slide' | 'trail:fire' | 'cel:' (none)
 export function startPreview(cv, look) {
   cv.width = W; cv.height = H; const c = cv.getContext('2d'); let t0 = performance.now(), last = '', parts = [], n = 0;
+  let shx = W / 2;
   const frame = (now) => {
     if (!cv.isConnected) return;
     const kind = cv.dataset.kind || '', [type, id] = kind.split(':');
     if (kind !== last) { last = kind; t0 = now; parts = []; }
     const t = (now - t0) / 1000; c.clearRect(0, 0, W, H);
-    dot(c, 0, GY + 1, W, H - GY - 1, '#2f8a3a'); dot(c, 0, GY + 1, W, 1, '#4fb858');
+    c.drawImage(stadiumCanvas(), 0, CROP, 120, 72, 0, 0, W, H);   // the night stadium behind the player
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Math.round(shx), GY + 1, 7, 1.6, 0, 0, 7); c.fill();
     if (type === 'cel' && id) {
       const sc = CELEBS.find((x) => x.id === id);
       if (sc) {
         const keys = sc.actors[0].keys, a = sc.t0 || 0, len = sc.len - a, tt = a + (t % (len + 0.7)), p = poseAt(keys, Math.min(tt, sc.len));
         const xs = keys.map((k) => k[1].x ?? 40), lo = Math.min(...xs), hi = Math.max(...xs);   // wide moves (slide, plane) fill the box
-        const wide = hi - lo > 20, sx = wide ? (W - 28) / (hi - lo) : 1, px = wide ? 14 + (p.x - lo) * sx : W / 2 + (p.x - 40);
+        const wide = hi - lo > 20, sx = wide ? (W - 40) / (hi - lo) : 1, px = wide ? 20 + (p.x - lo) * sx : W / 2 + (p.x - 40);
+        shx = px;
         for (const q of (sc.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, { ...look, boots: '#ffd84a' }, { ...p, x: 0 })) dot(c, px + q.x, GY + q.y, 1, 1, q.c);
       }
     } else {
-      const run = type === 'trail' && id, x = run ? 10 + ((t * 26) % (W + 10 - 10)) : W / 2;
+      const run = type === 'trail' && id, x = run ? 6 + ((t * 30) % (W - 10)) : W / 2; shx = x;
       const pose = run ? ['idle', 'run1', 'idle', 'run3'][Math.floor(t * 8) % 4] : 'idle';
       if (run && (n++ % 2 === 0)) {
         const bx = x - 2, y = GY, R = Math.random, k = id, i = n;

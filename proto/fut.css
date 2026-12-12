@@ -131,3 +131,8 @@ h3.sub { font: 400 11px 'Silkscreen', monospace; color: var(--muted); letter-spa
 
 canvas.pv { display: block; width: 100%; max-width: 380px; aspect-ratio: 76 / 46; margin: 6px 0; image-rendering: pixelated; border: 2px solid #07122b; background: #1c3a63; }
 .chip.lock { opacity: .85; border-style: dashed; }
+
+.pvbox { position: relative; margin: 8px 0; border: 3px solid var(--lime); box-shadow: 0 0 0 2px #07122b, 0 0 12px rgba(182,242,60,.35); background: #0b1b3c; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+.pvbox canvas.pv { display: block; width: 100%; max-width: none; aspect-ratio: 120 / 72; margin: 0; border: 0; background: none; }
+.pvbox .tag { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(11,27,60,.9); color: #fff; font: 400 10px 'Silkscreen', monospace; border: 2px solid var(--line2); }
+.pvbox .who { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 10px; background: rgba(11,27,60,.9); border-top: 2px solid var(--line2); font: italic 400 14px 'Silkscreen', monospace; color: #fff; text-transform: uppercase; }

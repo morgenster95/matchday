@@ -9,7 +9,9 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
 
 // night stadium: sky, floodlights with beams, stands full of fans, ad boards, striped pitch. 120 x 200, shown pixelated.
-export function stadiumUrl() {
+let stadiumCv = null;
+export function stadiumCanvas() {
+  if (stadiumCv) return stadiumCv;
   seed = 11; const [cv, c] = mk(120, 200);
   for (let y = 0; y < 64; y++) R(c, 0, y, 120, 1, `rgb(${10 + y * 0.35 | 0},${24 + y * 0.9 | 0},${70 + y * 1.4 | 0})`);
   for (let i = 0; i < 40; i++) R(c, rnd() * 120 | 0, rnd() * 28 | 0, 1, 1, '#cfe3ff');                       // stars
@@ -33,8 +35,9 @@ export function stadiumUrl() {
   R(c, 30, 118, 60, 1, 'rgba(255,255,255,.55)'); R(c, 30, 118, 1, 26, 'rgba(255,255,255,.55)'); R(c, 89, 118, 1, 26, 'rgba(255,255,255,.55)'); R(c, 30, 144, 60, 1, 'rgba(255,255,255,.55)');
   for (let a = 0; a < 3.2; a += 0.08) R(c, 60 + Math.cos(a) * 16 | 0, 144 + Math.sin(a) * 16 | 0, 1, 1, 'rgba(255,255,255,.55)');
   const g = c.createLinearGradient(0, 100, 0, 200); g.addColorStop(0, 'rgba(8,20,50,0)'); g.addColorStop(1, 'rgba(8,20,50,.45)'); c.fillStyle = g; c.fillRect(0, 100, 120, 100);
-  return cv.toDataURL();
+  return (stadiumCv = cv);
 }
+export const stadiumUrl = () => stadiumCanvas().toDataURL();
 
 // locker room: blue lockers, an open one with a red number 7 shirt, a wooden bench, a bag, a lamp with a cone of light. 120 x 84.
 export function lockerScene(cv) {
