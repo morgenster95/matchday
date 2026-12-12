@@ -15,7 +15,24 @@ export const SHOP = [
   { id: 'boot:neon', name: 'Neon boots', price: 120, look: { bootBody: '#c8ff2a', boot: '#1e1e1e' } },
   { id: 'boot:pink', name: 'Pink boots', price: 120, look: { bootBody: '#e83a9a', boot: '#f2f2f2' } },
   { id: 'boot:gold', name: 'Golden boots', price: 300, look: { bootBody: '#f2d22e', boot: '#c8962a' } },
+  // patron items: free for members of that level or higher (set by the owner with the `patron` command), looks only
+  { id: 'hat:halo', name: 'Halo', price: 0, patron: 'supporter', look: { hat: 'halo' } },
+  { id: 'hat:tophat', name: 'Top hat', price: 0, patron: 'captain', look: { hat: 'tophat', hatCol: '#2a55c9' } },
+  { id: 'boot:vipgold', name: 'Patron gold boots', price: 0, patron: 'captain', look: { bootBody: '#ffd84a', boot: '#c8962a' } },
+  { id: 'boot:vipneon', name: 'Patron neon boots', price: 0, patron: 'captain', look: { bootBody: '#5fe0ff', boot: '#1d6f8a' } },
 ];
+// patron levels (Patreon: Supporter 4 USD, Captain 6 USD, Legend 10 USD). Cosmetics only, never any effect on a match.
+export const LEVELS = ['supporter', 'captain', 'legend'];
+export const rank = (l) => LEVELS.indexOf(l) + 1;
+export const canUse = (p, need) => !need || rank(p && p.patron) >= rank(need);
+export const PERKS = {
+  cel: [{ id: 'plane', name: 'Airplane', lvl: 'supporter' }, { id: 'roar', name: 'Power landing', lvl: 'supporter' }, { id: 'slide', name: 'Knee slide', lvl: 'captain' },
+    { id: 'flex', name: 'Strong man', lvl: 'captain' }, { id: 'salute', name: 'The general', lvl: 'legend' }, { id: 'heli', name: 'Helicopter', lvl: 'legend' }],
+  trail: [{ id: 'spark', name: 'Sparks', lvl: 'supporter' }, { id: 'streak', name: 'Speed lines', lvl: 'captain' }, { id: 'fire', name: 'Fire', lvl: 'captain' },
+    { id: 'rainbow', name: 'Rainbow', lvl: 'legend' }, { id: 'stars', name: 'Stars', lvl: 'legend' }],
+};
+export const MSG_RE = /^[A-Za-z0-9 .,!?'\-:]{1,40}$/;
+export const LED_MAX = { supporter: 1, captain: 1, legend: 1 };
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const POS_NAME = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Striker' };
 export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping', ref: 'reflexes', dist: 'distribution' };
@@ -40,13 +57,25 @@ export function applyOrder(p, o, day) {
     p.coins -= c; p.stats[k]++;
     return `Trained ${STAT_NAME[k]}: ${p.stats[k]} now.`;
   }
+  if (o.op === 'perk') {   // k = 'cel:slide' | 'trail:fire' | 'frame:off' | 'cel:' (off). Needs the patron level of that perk.
+    const [type, id = ''] = k.split(':'); p.perks = p.perks || {};
+    if (type === 'frame') { if (!p.patron) return null; if (id === 'off') p.perks.frame = 'off'; else delete p.perks.frame; return null; }
+    if (!PERKS[type]) return null;
+    if (!id) { delete p.perks[type]; return null; }
+    const pk = PERKS[type].find((x) => x.id === id); if (!pk || !canUse(p, pk.lvl)) return null;
+    p.perks[type] = id; return `Picked a new ${type === 'cel' ? 'goal celebration' : 'boot trail'}: ${pk.name.toLowerCase()}.`;
+  }
+  if (o.op === 'msg') {   // a message for the LED boards: shows only after the owner approves it
+    if (!p.patron || !MSG_RE.test(k)) return null;
+    p.perks = p.perks || {}; p.perks.msg = k.trim(); p.perks.msgOk = false; return null;
+  }
   const it = SHOP.find((x) => x.id === k);
   if (o.op === 'buy') {
-    if (!it || p.owned.includes(k) || p.coins < it.price) return null;
+    if (!it || p.owned.includes(k) || p.coins < it.price || !canUse(p, it.patron)) return null;
     p.coins -= it.price; p.owned.push(k); wear(p, it);
     return `Bought the ${it.name.toLowerCase()}.`;
   }
-  if (o.op === 'wear') { if (!it || !p.owned.includes(k)) return null; wear(p, it); return null; }
+  if (o.op === 'wear') { if (!it || !p.owned.includes(k) || !canUse(p, it.patron)) return null; wear(p, it); return null; }
   if (o.op === 'off') { if (k === 'hat') { delete p.style.hat; delete p.style.hatCol; } else if (k === 'boot') { delete p.style.bootBody; delete p.style.boot; } return null; }
   if (o.op === 'pos') {
     if (!POSITIONS.includes(k) || k === p.pos || p.posDay === day) return null;

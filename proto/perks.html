@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXKICKER patron perks (preview)</title>
+<link rel="stylesheet" href="./web.css"><link rel="stylesheet" href="./cards.css">
+<style>
+ .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .g canvas { width: 100%; image-rendering: pixelated; border-radius: 4px; display: block; }
+ h2 { margin: 18px 0 6px; } h3 { margin: 6px 0 0; font-size: 14px; } .req { color: var(--gold); font-size: 12px; } p { margin: 4px 0 8px; font-size: 12px; }
+ .cards { display: flex; gap: 22px; flex-wrap: wrap; padding: 12px 6px; }
+</style></head><body><main style="max-width:1000px;padding:10px">
+<h2>1 · Goal celebrations (patrons)</h2><div class="g" id="cel"></div>
+<h2>2 · Golden boots + sprint trail</h2><div class="g" id="boots"></div>
+<h2>3 · Card frames</h2><div class="cards" id="cards"></div>
+</main>
+<script type="module">
+import { drawScene } from './tricks.js';
+import { drawPose, poseAt, joints, run } from './pose.js';
+import { CELEBS } from './perks.js';
+import { cardHtml, paintCards } from './cards.js';
+import { NATIONS } from '../sim/match.js';
+const grid = document.getElementById('cel'), cs = [];
+for (const sc of CELEBS) { const d = document.createElement('div'); d.innerHTML = `<canvas width="96" height="56"></canvas><h3>${sc.name}</h3><div class="req">${sc.who}</div><p>${sc.effect}</p>`; grid.appendChild(d); cs.push([sc, d.querySelector('canvas').getContext('2d')]); }
+// boots: gold boots with a spark trail behind the feet while sprinting
+const KIT = { kit: { shirt: '#d63a3a', shorts: '#f2f2f2', socks: '#2a55c9' }, skin: '#dba27a', hair: '#2a1d14' };
+const bk = [...run(4, 92, 0, 2.2), [2.6, { x: 92 }]], bd = document.getElementById('boots');
+const bcv = [['STANDARD BOOTS', KIT, null], ['GOLD BOOTS', { ...KIT, boots: '#ffd84a' }, 'gold'], ['NEON BOOTS', { ...KIT, boots: '#5fe0ff' }, 'neon']].map(([n, look, tr]) => { const d = document.createElement('div'); d.innerHTML = `<canvas width="96" height="56"></canvas><h3>${n}</h3><div class="req">${tr ? 'CAPTAIN · sprint trail' : 'everyone'}</div>`; bd.appendChild(d); return [look, tr, d.querySelector('canvas').getContext('2d')]; });
+function boots(ctx, look, tr, t) {
+  ctx.fillStyle = '#1b1b22'; ctx.fillRect(0, 0, 96, 22); ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, 21, 96, 5); ctx.fillStyle = '#3d8c39'; ctx.fillRect(0, 26, 96, 30);
+  const GY = 48;
+  if (tr) for (let k = 1; k <= 14; k++) { const tt = Math.max(0, t - k * 0.035), j = joints(poseAt(bk, tt), GY); const c = tr === 'gold' ? ['#ffd84a', '#f29a2a', '#fff3b8'][k % 3] : ['#5fe0ff', '#7a8cff', '#e6ffff'][k % 3];
+    ctx.globalAlpha = 1 - k / 15; ctx.fillStyle = c; const f = k % 2 ? j.footL : j.footR; ctx.fillRect(Math.round(f.x), Math.round(f.y) - (k % 4 === 0 ? 1 : 0), k < 6 ? 2 : 1, 1); ctx.globalAlpha = 1; }
+  drawPose(ctx, poseAt(bk, t), look, GY);
+}
+const mk = (handle, pos, cls, tag) => ({ p: { handle, nation: 'CZE' in NATIONS ? 'CZE' : Object.keys(NATIONS)[0], pos, stats: { pace: 74, shoot: 81, pass: 68, def: 40, gk: 0 } }, cls, tag });
+const cards = document.getElementById('cards'); const defs = [mk('PLAIN', 'FWD', '', ''), mk('SUPPORTER', 'FWD', 'pat-s', 'PATRON'), mk('CAPTAIN', 'FWD', 'pat-c', 'CAPTAIN'), mk('LEGEND', 'FWD', 'pat-l', 'LEGEND')];
+for (const d of defs) { const w = document.createElement('div'); w.innerHTML = cardHtml(d.p, { tier: 'one', big: true }); const el = w.firstElementChild; if (d.cls) el.classList.add(d.cls); if (d.tag) el.insertAdjacentHTML('beforeend', `<span class="pc-pat">${d.tag}</span>`); cards.appendChild(el); }
+import { VARIANTS, buildSprite } from './styles.js';
+document.querySelectorAll('canvas[data-card]').forEach((cv) => { cv.width = 22; cv.height = 30; const c = cv.getContext('2d'); for (const t of buildSprite(VARIANTS.G, { kit: NATIONS[Object.keys(NATIONS)[0]].kit, skin: '#dba27a', hair: '#2a1d14', number: true, hairStyle: 'short' }, 'idle')) { c.fillStyle = t.c; c.fillRect(11 + t.x, 27 + t.y, 1, 1); } });
+let T = 0; const draw = () => { for (const [sc, c] of cs) drawScene(c, sc, T % (sc.len + 0.5)); for (const [l, tr, c] of bcv) boots(c, l, tr, T % 3); };
+window.__setTime = (t) => { T = t; draw(); }; let last = performance.now(); (function f(n) { T += Math.min(.1, (n - last) / 1000); last = n; draw(); requestAnimationFrame(f); })(last);
+</script></body></html>

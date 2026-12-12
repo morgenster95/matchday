@@ -117,7 +117,12 @@ export function buildSprite(V, look, pose = 'idle') {
   const ey = hy0 + Math.max(1, Math.floor(V.hh * 0.45));
   if (V.eye === 'dot') set(hx0 + V.hw - (V.hw <= 4 ? 1 : 2), ey, '#2a1a12');
   if (V.eye === 'white') { set(hx0 + V.hw - 3, ey, '#ffffff'); set(hx0 + V.hw - 2, ey, '#2a1a12'); }
-  if (V.eye === 'two') {
+  if (V.eye === 'two' && look.profile) {   // side view: one eye (white behind, pupil in front, both rows), a nose, a mouth at the front
+    const ex = hx0 + V.hw - 2;
+    set(ex, ey, '#2a1a12'); set(ex, ey + 1, '#2a1a12'); set(ex - 1, ey, '#ffffff');
+    set(hx0 + V.hw, ey + 2, skin);                                              // nose
+    if (V.hh >= 6) set(hx0 + V.hw - 2, ey + 3, '#8a3a2a');                     // mouth
+  } else if (V.eye === 'two') {
     for (const ex of [hx0 + V.hw - 2, hx0 + V.hw - 4 - (V.hw >= 8 ? 1 : 0)]) {
       set(ex, ey, '#2a1a12'); set(ex, ey + 1, '#2a1a12');
       if (V.hw >= 8) set(ex, ey - 0, '#ffffff');
@@ -126,7 +131,7 @@ export function buildSprite(V, look, pose = 'idle') {
     set(hx0 + V.hw - 1, ey + 2, '#e88a7a');                                     // blush
   }
   if (V.eye !== 'two' && V.hh >= 6) set(hx0 + V.hw - 2, hy0 + V.hh - 2, sh(skin, 0.75));
-  if (V.hw >= 5 && style !== 'long') set(hx0 + 1, ey + 1, sh(skin, 0.8));       // ear
+  if (V.hw >= 5 && style !== 'long') set(hx0 + (look.profile ? 3 : 1), ey + 1, sh(skin, 0.8));       // ear
 
   // head items
   if (look.hat) hat(look, hx0, hy0, V.hw, V.hh, set, rect);
@@ -190,9 +195,9 @@ const vec = (deg, len) => ({ x: Math.sin(deg * D2R) * len, y: Math.cos(deg * D2R
 const add2 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
 // joints in pixels relative to the ground point, same angles as pose.js; lengths fitted to the variant
 export function cuteJoints(p, V) {
-  const L = { thigh: Math.ceil((V.leg + V.sh) / 2) + 1, shin: Math.floor((V.leg + V.sh) / 2) + 1.5, torso: V.th + 1, up: Math.ceil(V.arm / 2) + 0.5, low: Math.floor(V.arm / 2) + 1 }; // tricks: longer limbs so the kick reads
+  const L = V.fitLimbs === false ? { thigh: Math.ceil((V.leg + V.sh) / 2) + 1, shin: Math.floor((V.leg + V.sh) / 2) + 1.5, torso: V.th + 1, up: Math.ceil(V.arm / 2) + 0.5, low: Math.floor(V.arm / 2) + 1 } : { thigh: V.leg / 2, shin: V.leg / 2, torso: V.th + 1, up: V.arm / 2, low: V.arm / 2 };   // same limb lengths as the standing sprite (before: legs were twice as long, a player getting up grew)
   const legPx = L.thigh + L.shin;
-  const hip = { x: 0, y: -(p.h / 6) * legPx - 1 };
+  const hip = { x: 0, y: -(p.h / 6) * legPx };
   const up = { x: -Math.sin(p.r * D2R), y: -Math.cos(p.r * D2R) };
   const sh = { x: hip.x + up.x * L.torso, y: hip.y + up.y * L.torso };
   const neck = { x: sh.x + up.x * (V.neck + 0.5), y: sh.y + up.y * (V.neck + 0.5) };
@@ -236,9 +241,9 @@ export function buildPosed(V, look, p) {
   line(mid(J.hip, J.sh, 0.3), J.sh, V.tw - 1, kit.shirt);
   // head: the style's own head pixels, turned in 90 degree steps with the body
   const q = Math.round(p.r / 90) * 90 * D2R, cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
-  const still = buildSprite(V, look, 'idle').filter((t) => !t.o);
+  const still = buildSprite(V, { ...look, profile: true }, 'idle').filter((t) => !t.o);   // the same head, drawn in profile (one eye, a nose)
   const yT = -V.leg - V.sh - V.th;                   // top of the shirt in the standing sprite
-  const side = Math.abs(sn) === 1, yC = yT - V.neck - V.hh / 2;   // lying on the side: the face stays upright (a turned head showed just one eye)
+  const side = false, yC = yT - V.neck - V.hh / 2;   // lying on the side: the face stays upright (a turned head showed just one eye)
   for (const t of still) if (t.y < yT) {
     if (side) { set(J.head.x + t.x, J.head.y + (t.y - yC), t.c); continue; }
     const dx = t.x, dy = t.y - yT;

@@ -23,3 +23,10 @@
 .pc.big { width: 160px; padding: 10px; } .pc.big .pc-r { width: 42px; height: 42px; font-size: 19px; } .pc.big .pc-fig { width: 88px; height: 120px; }
 .pc.big .pc-name { font-size: 11px; } .pc.big .pc-st { font-size: 8px; } .pc.big .pc-st b { font-size: 13px; }
 .badge.locked { filter: grayscale(.6) brightness(.75); }
+/* ---------- patron frames (cosmetic only; inner frame, the card has cut corners) ---------- */
+.pc.pat-s::before { box-shadow: none; }
+.pc.pat-s .pc-pat, .pc.pat-c .pc-pat, .pc.pat-l .pc-pat { position: absolute; left: 50%; transform: translateX(-50%); bottom: 18px; top: auto; right: auto; z-index: 3; font-size: 7px; padding: 2px 6px; background: #ffd84a; color: #2a1a02; letter-spacing: .1em; white-space: nowrap; }
+.pc.pat-s { outline: 3px solid #ffd84a; outline-offset: -5px; }
+.pc.pat-c { outline: 3px solid #fff3b8; outline-offset: -5px; box-shadow: inset 0 0 0 7px #7e540c, inset 0 0 18px 8px rgba(255,216,74,.55); }
+.pc.pat-l { outline: 3px solid #fff; outline-offset: -5px; box-shadow: inset 0 0 0 7px #7a3cd0, inset 0 0 22px 10px rgba(176,108,255,.7); }
+.pc.pat-l .pc-pat { background: linear-gradient(90deg,#ff7ac8,#ffd84a,#5fe0ff); }

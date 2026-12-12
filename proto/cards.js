@@ -15,14 +15,15 @@ export const rating = (p) => Math.round(overall(p));
 export function cardHtml(p, { tier = 'cup', club = '', big = false, id = '' } = {}) {
   const T = TIERS[tier], n = NATIONS[p.nation];
   const rows = (ROWS[p.pos] || ROWS.else).map(([k, s]) => `<span><b>${p.stats[s] ?? p.stats.gk}</b>${k}</span>`).join('');
-  return `<div class="pc ${T.cls} ${big ? 'big' : ''}" ${id ? `id="${id}"` : ''}>
+  const PL = { supporter: ['pat-s', 'PATRON'], captain: ['pat-c', 'CAPTAIN'], legend: ['pat-l', 'LEGEND'] }[p.patron], pat = PL && p.perks?.frame !== 'off' ? PL : null;   // patron frame (cosmetic)
+  return `<div class="pc ${T.cls} ${big ? 'big' : ''} ${pat ? pat[0] : ''}" ${id ? `id="${id}"` : ''}>
     <div class="pc-top"><b class="pc-r">${rating(p)}</b><i class="pc-pos">${p.pos}</i>
       <span class="pc-flag" style="--a:${n.kit.shirt};--b:${n.kit.shorts}"></span></div>
     <canvas class="pc-fig" data-card="${p.handle}"></canvas>
     <div class="pc-name">${p.handle}</div>
     <div class="pc-club">${club || n.name}</div>
     <div class="pc-st">${rows}</div>
-    <div class="pc-tier">${T.name}</div>
+    <div class="pc-tier">${T.name}</div>${pat ? `<span class="pc-pat">${pat[1]}</span>` : ''}
   </div>`;
 }
 

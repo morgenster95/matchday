@@ -61,7 +61,7 @@ export function drawPose(ctx, p, look, gy, ox = 0, flip = false) {
     seg(J.hip, part(J.hip, knee, 0.55), look.kit.shorts, 2);
     seg(part(J.hip, knee, 0.55), knee, look.skin);
     seg(knee, foot, look.kit.socks);
-    dot(foot.x, foot.y, '#1a1a1a');
+    dot(foot.x, foot.y, look.boots || '#1a1a1a');
   };
   const arm = (elbow, hand) => { seg(J.sh, elbow, look.kit.shirt); seg(elbow, hand, look.skin); };
   arm(J.elbowL, J.handL);

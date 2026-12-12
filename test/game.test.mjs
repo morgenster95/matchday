@@ -315,3 +315,23 @@ test('engine v4: from V4_FROM on, deterministic, sane goals, real build-up in ev
   const st = newState(); step(st, Date.parse('2026-12-11T01:00:00Z')); step(st, Date.parse('2026-12-11T22:00:00Z'));
   assert.ok(st.history.at(-1).rec.every((r) => r.lock.v3 && !r.lock.v4), 'a matchday before V4_FROM stays v3');
 });
+
+test('patron perks: only members of the right level, bot checks every order', async () => {
+  const { newState, applyComment, confirmClaim, applyOrders, publicWorld, snap } = await import('../engine/game.js');
+  const st = newState(); const now = Date.parse('2026-12-11T10:00:00Z');
+  applyComment(st, { id: 'c1', username: 'vip', text: 'Spain striker' }, now); applyComment(st, { id: 'c2', username: 'vip', text: 'pk-vp11' }, now);
+  confirmClaim(st, 'vip', 'u1'); const p = st.players.vip; p.coins = 500;
+  const go = (list) => applyOrders(st, 'vip', 'u1', list.map((o, i) => ({ id: `o${Math.random().toString(36).slice(2, 8)}${i}`, ...o })));
+  go([{ op: 'perk', k: 'cel:slide' }, { op: 'perk', k: 'trail:fire' }, { op: 'buy', k: 'hat:halo' }, { op: 'msg', k: 'Hello' }]);
+  assert.ok(!p.perks?.cel && !p.perks?.trail && !p.owned.includes('hat:halo') && !p.perks?.msg, 'no patron level: nothing unlocks');
+  p.patron = 'supporter';
+  go([{ op: 'perk', k: 'cel:slide' }, { op: 'perk', k: 'cel:plane' }, { op: 'perk', k: 'trail:rainbow' }, { op: 'buy', k: 'hat:halo' }, { op: 'buy', k: 'boot:vipgold' }, { op: 'msg', k: 'Go <b>!' }, { op: 'msg', k: 'Go Brno!' }]);
+  assert.equal(p.perks.cel, 'plane', 'supporter: airplane yes, knee slide (captain) no'); assert.ok(!p.perks.trail);
+  assert.equal(p.style.hat, 'halo'); assert.ok(!p.owned.includes('boot:vipgold'), 'captain boots locked'); assert.equal(p.coins, 500, 'patron items cost no coins');
+  assert.equal(p.perks.msg, 'Go Brno!'); assert.equal(p.perks.msgOk, false);
+  assert.equal(publicWorld(st, now).led.length, 0, 'an unapproved message is not on the boards');
+  p.perks.msgOk = true; assert.deepEqual(publicWorld(st, now).led, [{ n: 'VIP', t: 'Go Brno!' }]);
+  p.patron = 'legend'; go([{ op: 'perk', k: 'trail:rainbow' }, { op: 'perk', k: 'cel:heli' }]);
+  assert.equal(p.perks.trail, 'rainbow'); assert.equal(snap(p).perks.cel, 'heli'); assert.equal(snap(p).patron, 'legend'); assert.ok(!('msg' in snap(p).perks));
+  const q = { ...p, patron: undefined }; assert.ok(!('perks' in snap(q)), 'no patron, no perks on the squad');
+});

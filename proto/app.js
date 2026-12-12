@@ -5,7 +5,7 @@ import { NATIONS, upgradeCost, MAIN, PAY, pickXI } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
-import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos } from '../engine/shop.js';
+import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos, PERKS, canUse, MSG_RE } from '../engine/shop.js';
 import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
@@ -321,7 +321,7 @@ const isOwner = () => !!(ME && acct.claim?.status === 'done' && acct.claim.handl
 const waitingClaim = () => !!(ME && acct.claim?.status === 'pending' && acct.claim.handle === ME.handle);
 // my player as it will be after the coach handles the waiting orders
 function withOrders(p) {
-  const v = JSON.parse(JSON.stringify(p)); v.owned = v.owned || []; v.style = v.style || {};
+  const v = JSON.parse(JSON.stringify(p)); v.owned = v.owned || []; v.style = v.style || {}; v.perks = v.perks || {};
   const waiting = acct.orders.filter((o) => !(p.ordersDone || []).includes(o.id));
   for (const o of waiting) applyOrder(v, o, DAY);
   return { v, waiting };
@@ -374,13 +374,30 @@ function ownerHtml(p) {
   h += `<h2>Locker · looks only</h2><div class="card"><div class="shop">`;
   for (const it of SHOP) {
     const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;
-    const has = v.owned.includes(it.id);
-    h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
-      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${!has && v.coins < it.price ? 'disabled' : ''}>${worn ? 'Take off' : has ? 'Wear' : it.price + ' coins'}</button></div>`;
+    const has = v.owned.includes(it.id), locked = it.patron && !canUse(v, it.patron);
+    h += `<div class="item ${worn ? 'on' : ''} ${locked ? 'locked' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
+      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${locked || (!has && v.coins < it.price) ? 'disabled' : ''}>${locked ? '🎗 ' + it.patron.toUpperCase() : worn ? 'Take off' : has ? 'Wear' : it.patron ? 'Get · patron' : it.price + ' coins'}</button></div>`;
   }
   h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the matches and on your card.</p></div>`;
+  h += patronBox(v);
   if (waiting.length) h += `<div class="pending">${waiting.length} order${waiting.length > 1 ? 's' : ''} sent. Your coach confirms within 10 minutes.</div>`;
   return { h, v };
+}
+const LVN = { supporter: 'SUPPORTER', captain: 'CAPTAIN', legend: 'LEGEND' };
+// patron perks: goal celebration, boot trail, card frame, LED message. Everything is looks only; the bot checks the level of every order.
+function patronBox(v) {
+  const pat = v.patron, perks = v.perks || {};
+  const row = (type, title) => `<div class="prow"><b>${title}</b><div class="chips">` +
+    `<button class="chip ${!perks[type] ? 'on' : ''}" data-perk="${type}:" ${pat ? '' : 'disabled'}>None</button>` +
+    PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div></div>`;
+  let h = `<h2>🎗 Patron perks</h2><div class="card">`;
+  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Support PIXKICKER on Patreon to unlock goal celebrations, boot trails, a gold card frame and a message on the LED boards around the pitch. Send your Instagram name to @pixkicker after you join.</p>`;
+  else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>`;
+  h += row('cel', 'Goal celebration') + row('trail', 'Boot trail');
+  h += `<div class="prow"><b>Card frame</b><div class="chips"><button class="chip ${perks.frame !== 'off' ? 'on' : ''}" data-perk="frame:" ${pat ? '' : 'disabled'}>On</button><button class="chip ${perks.frame === 'off' ? 'on' : ''}" data-perk="frame:off" ${pat ? '' : 'disabled'}>Off</button></div></div>`;
+  h += `<div class="prow"><b>Message on the LED boards</b><input id="ledIn" maxlength="40" placeholder="${pat ? 'up to 40 letters, numbers, . , ! ? - :' : 'for patrons'}" value="${(perks.msg || '').replace(/"/g, '')}" ${pat ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${pat ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +
+    (perks.msg ? `<p class="dim small" style="margin:6px 0 0">${perks.msgOk ? 'Live on the boards.' : 'Waiting for approval. It shows up after the coach checks it.'}</p>` : '') + `</div></div>`;
+  return h;
 }
 function liveMe() {
   if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
@@ -429,14 +446,16 @@ function liveMe() {
   let busy = false;
   const order = async (op, k, btn) => {
     if (busy) return; busy = true;
-    view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = true));   // no double clicks while the order is on its way
+    view.querySelectorAll('button[data-up],button[data-buy],button[data-perk],#ledGo').forEach((b) => (b.disabled = true));   // no double clicks while the order is on its way
     if (btn) { btn.dataset.t = btn.textContent; btn.textContent = '…'; btn.classList.add('sending'); }
     try {
       const cost = op === 'up' ? upgradeCost(sv(v,k)) : op === 'buy' ? SHOP.find((x) => x.id === k)?.price : 0;
       const o = await acc.sendOrder(acct.user.uid, ME.handle, op, k, ME.ordersDone || []); acct.orders = [...acct.orders.filter((x) => !(ME.ordersDone || []).includes(x.id)), o];
       bump = { op, k, cost }; liveMe();
-    } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy]').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
+    } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy],button[data-perk],#ledGo').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
   };
+  view.querySelectorAll('[data-perk]').forEach((b) => b.onclick = () => order('perk', b.dataset.perk, b));
+  $('#ledGo') && ($('#ledGo').onclick = () => { const t = $('#ledIn').value.trim(); if (!MSG_RE.test(t)) { alert("Use up to 40 letters, numbers and . , ! ? ' - : only."); return; } order('msg', t, $('#ledGo')); });
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up, b));
   view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match?\n\n${previewPos(ME, b.dataset.pos).text}`)) order('pos', b.dataset.pos); });
   view.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => {
@@ -465,7 +484,7 @@ function meView() {
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last.</p>${pending.length ? `<div class="pending">Orders sent: ${pending.join(', ')}. Your coach will confirm within 10 minutes.</div>` : ''}</div>`;
   const owned = p.owned || (p.owned = new Set(['hat:headband']));
   h += `<h2>Locker · looks only, no game bonus</h2><div class="card"><div class="shop">`;
-  for (const it of SHOP) {
+  for (const it of SHOP.filter((x) => !x.patron)) {
     const worn = it.id.startsWith('hat') ? p.style?.hat === it.look.hat : p.style?.bootBody === it.look.bootBody;
     const has = owned.has(it.id);
     h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>

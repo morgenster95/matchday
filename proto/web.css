@@ -70,3 +70,8 @@ select, input { background: #0e131a; color: var(--txt); border: 1px solid var(--
 .item .btn { font-size: 11px; padding: 4px 6px; width: 100%; }
 .item .btn[disabled] { background: #2a3340; color: #6a7380; }
 .posrow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .posrow .btn[disabled] { opacity: .55; }
+.item.locked { opacity: .55; }
+.prow { margin: 10px 0; } .prow > b { display: block; font-size: 12px; margin-bottom: 4px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #1b2430; color: var(--txt); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip.on { background: var(--gold); color: #1a1400; border-color: var(--gold); } .chip.lock { opacity: .5; } .chip:disabled { cursor: default; }

@@ -5,6 +5,7 @@ import { makeRng, NATIONS } from '../sim/match.js';
 import { drawText, textWidth } from './font.js';
 import { clockMinute, isHalfTime, HALF, HTL, hhmm } from './schedule.js';
 import { SCENES } from './tricks.js';
+import { CELEBS } from './perks.js';
 import * as sfx from './sfx.js';
 import { say as speak } from './commentary.js';
 import { poseAt, drawPose, joints } from './pose.js';
@@ -24,6 +25,7 @@ const CUTE = /cute20/.test(location.search + location.hash);          // code-dr
 const SIZE = CUTE ? 20 : SPRITE ? (SPRITE === 'p1' ? 24 : 32) : +(new URLSearchParams(QS).get('size') || (location.hash.match(/s(\d+)/) || [])[1] || window.MD_SIZE || 14);
 const G = SIZE > 14 ? SIZE / 14 : 1;
 const BRAND = /brand/.test(location.search + location.hash) || !!window.MD_BRAND; // ?style=brand: big-head brand style
+{ const led = new URLSearchParams(location.search).get('led'); if (led) window.PATRON_MSGS = led.split('|').map((x) => { const [n, ...t] = x.split(':'); return { n, t: t.join(':') }; }); }   // ?led=NAME:text|NAME:text previews patron messages
 const PORTRAIT = /[?#&]portrait=1/.test(location.search + location.hash); // full-height phone view (promo videos): 9:16 window that follows the ball
 const W = PORTRAIT ? 180 : 320, H = PORTRAIT ? 320 : 224;   // screen
 const BW = Math.round(320 * G), BH = Math.round(224 * G);    // world buffer
@@ -42,7 +44,8 @@ const SS = 4;                                       // the screen is drawn 4x fi
 cv.width = W * SS; cv.height = H * SS; sctx.setTransform(SS, 0, 0, SS, 0, 0);
 
 // ---------- demo world (shared with the web mockup) ----------
-import { teams, team, matches } from './demo.js';
+import { teams, team, matches, WORLD_DATA } from './demo.js';
+if (WORLD_DATA?.led?.length && !window.PATRON_MSGS) window.PATRON_MSGS = WORLD_DATA.led;   // approved patron messages for the LED boards
 
 // ---------- formation (4-4-2), team attacking towards +x ----------
 const FORM = [
@@ -149,11 +152,16 @@ const MT = {
   chip: { name: 'CHIP SHOT', t0: 0.62, contact: 0.8, end: 1.1, face: 'goal', joint: 'footR', cross: 0 },
   backflip: { name: 'BACKFLIP', t0: 0.72, end: 1.6, face: 'run' },
 };
-const sceneKeys = (id) => SCENES.find((s) => s.id === id).actors[0].keys;
+for (const c of CELEBS) MT[c.id] = { name: c.name, t0: c.t0 || 0, end: c.len, face: 'run', slow: 0.7, perk: true };   // patron celebrations: same pose format as the tricks
+const sceneKeys = (id) => (SCENES.find((s) => s.id === id) || CELEBS.find((s) => s.id === id)).actors[0].keys;
+// patron perks (preview: ?perk=cel:slide,boots:gold,frame:legend). Cosmetic only, never touches the result.
+const PERK = (() => { const o = {}; for (const kv of (new URLSearchParams(location.search).get('perk') || '').split(',')) { const [k, v] = kv.split(':'); if (k) o[k] = v || '1'; } return Object.keys(o).length ? o : null; })();
+const BOOTS = { gold: ['#ffd84a', '#c8962a'], neon: ['#5fe0ff', '#1d6f8a'] };
+const celOf = (e) => { const own = e && byHandle(e.player)?.p?.perks?.cel; return PERK?.cel && MT[PERK.cel]?.perk ? PERK.cel : own && MT[own]?.perk ? own : e && e.celebrate === 'backflip' ? 'backflip' : null; };   // a patron's own celebration, else the trick he bought
 function startTrick(a, id, flip) {
   const T = MT[id], keys = sceneKeys(id);
   a.trick = { id, T, keys, t: T.t0, x0: poseAt(keys, T.t0).x, flip };
-  a.force = null; S.slow = 0.4; S.cam.z = ZT; S.cam.x = px(a.x); S.cam.y = py(a.y) - 8 * G;
+  a.force = null; S.slow = T.slow || 0.4; S.cam.z = ZT; S.cam.x = px(a.x); S.cam.y = py(a.y) - 8 * G;
 }
 function trickJoint(a, t, name) { // screen position of a joint
   const tr = a.trick, p = poseAt(tr.keys, t);
@@ -300,10 +308,14 @@ const Step = {
   }),
   celebrate: (h, flipTrick) => ({
     start() {
-      const a = byHandle(h); this.a = a; this.t = 3.4; this.flip = flipTrick; this.flipped = false;
+      const a = byHandle(h); this.a = a; this.t = 3.4; this.flip = flipTrick; this.flipped = false; if (PERK && (PERK.trail || PERK.boots) && !a.perk) a.perk = { boots: BOOTS[PERK.boots] || null, trail: PERK.trail || PERK.boots || null };
       const d = dirOf(a.ti);
       const cy = a.y < 34 ? 3 : 65;
       a.force = { x: d === 1 ? 101 : 4, y: cy, sp: 9 };
+      if (typeof flipTrick === 'string') {   // a patron celebration: nobody crowds the star, two mates stand back and clap
+        const near = mates(a.ti).filter((q) => q !== a && !q.gk).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y)).slice(0, 2);
+        near.forEach((q, k) => { q.force = { x: (d === 1 ? 101 : 4) - d * (17 + k * 6), y: cy + (cy < 34 ? 1 : -1) * (8 + k * 6), sp: 8 }; });
+      } else
       for (const q of mates(a.ti)) if (q !== a && !q.gk && Math.hypot(q.x - a.x, q.y - a.y) < 30) q.force = { follow: a, sp: 8.5 };
     },
     update(dt) {
@@ -311,7 +323,7 @@ const Step = {
       const a = this.a;
       if (a.trick) { a.trick.t += dt; if (a.trick.t >= a.trick.T.end) { endTrick(a); a.force = { x: a.x, y: a.y, sp: 1 }; this.t = Math.max(this.t, 1.2); } return false; }
       const near = Math.hypot(a.x - a.force.x, a.y - a.force.y);
-      if (this.flip && !this.flipped && near < 6) { this.flipped = true; startTrick(a, 'backflip', a.fx < 0); return false; }
+      if (this.flip && !this.flipped && near < 6) { this.flipped = true; startTrick(a, typeof this.flip === 'string' ? this.flip : 'backflip', a.fx < 0); return false; }
       if (near < 1) { a.anim = 'cheer'; a.animT = 0.3; }
       if (this.t <= 0) { for (const q of S.actors) q.force = null; return true; }
       return false;
@@ -536,6 +548,7 @@ function phaseSteps(ph) {
       Step.call(() => { S.big = null; S.resetting = false; S.half = 2; comment('second', null); }), Step.reset(1)];
   }
   const st = [];
+  if (PERK && (PERK.trail || PERK.boots) && ph.kind === 'goal' && ph.ev) { const sc = byHandle(ph.ev.player); if (sc) sc.perk = { boots: BOOTS[PERK.boots] || null, trail: PERK.trail || PERK.boots || null }; }   // preview: the scorer is the patron
   if (ph.kind === 'filler') {
     if (!S.say && ((S.fillN = (S.fillN || 0) + 1) % 3 === 0)) comment('filler', null, { tm: NATIONS[ph.team ? S.a : S.h].name, opp: NATIONS[ph.team ? S.h : S.a].name });
     st.push(Step.intercept(ph.team));
@@ -558,7 +571,7 @@ function phaseSteps(ph) {
   if (ph.ev && ph.ev.path && ph.ev.kind && !(ph.kind === 'goal' && ph.ev.trick && MT[ph.ev.trick]) && !ph.ev.pen && ['goal', 'save', 'miss', 'block'].includes(ph.kind)) {   // engine v4: the real move
     const e = ph.ev, st = v4Shot(e);
     if (st) {
-      if (e.type === 'goal') st.push(Step.call(() => { bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']); addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`); commentGoal(e); }), Step.celebrate(e.player, e.celebrate === 'backflip'), Step.reset(e.team ? 0 : 1));
+      if (e.type === 'goal') st.push(Step.call(() => { bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']); addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`); commentGoal(e); }), Step.celebrate(e.player, celOf(e)), Step.reset(e.team ? 0 : 1));
       else if (e.type === 'block') st.push(Step.call(() => { addLog(`${e.minute}' shot blocked by ${byHandle(e.blocker)?.label || ''}`); comment('tackle', { ...e, player: e.blocker }); }), Step.wait(0.3));
       else { st.push(Step.settle(), Step.call(() => { toast(e.type === 'save' ? `SAVE - ${byHandle(e.keeper)?.label}` : `WIDE - ${byHandle(e.player).label}`, '#cfe8ff', 1.6); addLog(`${e.minute}' ${e.type === 'save' ? 'save by ' + byHandle(e.keeper)?.label : 'chance for ' + byHandle(e.player).label}`); comment(e.type === 'save' ? 'save' : 'miss', e); }), Step.wait(0.4)); if (e.type === 'miss') st.push(Step.goalKick(e.team ? 0 : 1)); }
       return st;
@@ -601,7 +614,7 @@ function phaseSteps(ph) {
         st.push(Step.dribble(1.4, gx - d * 15, 34 + e.y * 6));
         st.push(Step.trickShot({ ...e, trick: MT[e.trick].cross ? 'chip' : e.trick }, null));
       }
-      st.push(Step.celebrate(e.player, e.celebrate === 'backflip'));
+      st.push(Step.celebrate(e.player, celOf(e)));
       st.push(Step.reset(e.team ? 0 : 1));
       return st;
     }
@@ -646,7 +659,7 @@ function phaseSteps(ph) {
         addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`);
         commentGoal(e);
       }));
-      st.push(Step.celebrate(e.player, e.celebrate === 'backflip'));
+      st.push(Step.celebrate(e.player, celOf(e)));
       st.push(Step.reset(e.team ? 0 : 1));
     } else {
       st.push(Step.settle());
@@ -803,7 +816,13 @@ function drawStands(t) {
   // advertising boards
   ctx.fillStyle = '#0e2a4a'; ctx.fillRect(0, PY0 - 8, BW, 7); ctx.fillRect(0, PY0 + PH + 1, BW, 7);
   const msg = 'PIXKICKER LEAGUE   CLAIM YOUR PLAYER   PIXKICKER LEAGUE   CLAIM YOUR PLAYER   ';
-  drawText(ctx, msg.repeat(Math.ceil(G)), 8 - ((t * 10) % 120), PY0 - 7, '#9fd0ff', 1);
+  const pm = (window.PATRON_MSGS || []).filter(Boolean);   // patron messages on the LED board (preview; the web feeds the real list)
+  if (pm.length) {
+    const txt = pm.map((m) => `${m.n}: ${m.t}`).join('     -     ') + '     -     ', w = textWidth(txt, 1), off = (t * 14) % w;
+    ctx.fillStyle = '#071a30'; ctx.fillRect(0, PY0 - 8, BW, 7);
+    for (let k = 0; k < 3; k++) drawText(ctx, txt, Math.round(-off + k * w), PY0 - 7, '#ffd84a', 1);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < BW; x += 2) ctx.fillRect(x, PY0 - 8, 1, 7);   // LED dot grid
+  } else drawText(ctx, msg.repeat(Math.ceil(G)), 8 - ((t * 10) % 120), PY0 - 7, '#9fd0ff', 1);
   drawText(ctx, 'PLAY FREE ON INSTAGRAM   ' .repeat(4 * Math.ceil(G)), -((t * 8) % 100), PY0 + PH + 2, '#f2d22e', 1);
 }
 
@@ -936,10 +955,11 @@ function cuteLook(a, kit) {
     else if (!a.p.ai && (hh >>> 13) % 5 < 2) { a.cute.hat = CUTE_HATS[(hh >>> 15) % 5]; a.cute.hatCol = ['#d63a3a', '#2a55c9', '#f2f2f2', '#3fbf5a', '#e83a9a', '#f2d22e'][(hh >>> 18) % 6]; }
     if (!a.p.style && !a.p.ai && (hh >>> 21) % 3 === 0) { const B = [['#ff6a1a', '#1e1e1e'], ['#2a9df4', '#f2f2f2'], ['#c8ff2a', '#1e1e1e'], ['#e83a9a', '#f2f2f2'], ['#f2d22e', '#c8962a'], ['#f2f2f2', '#d63a3a']][(hh >>> 23) % 6]; a.cute.bootBody = B[0]; a.cute.boot = B[1]; }
   }
-  return { ...a.cute, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], number: true };
+  const pb = a.perk && a.perk.boots ? { boot: a.perk.boots[0], bootBody: a.perk.boots[1] } : null;
+  return { ...a.cute, ...pb, kit, skin: a.skin || SKIN[1], hair: a.hair || HAIR[0], number: true };
 }
 function cuteCanvas(a, kit, pose) {
-  const key = a.p.handle + pose + kit.shirt + kit.shorts;
+  const key = a.p.handle + pose + kit.shirt + kit.shorts + (a.perk && a.perk.boots ? a.perk.boots[0] : '');
   let c = CUTE_CACHE.get(key);
   if (!c) {
     c = document.createElement('canvas'); c.width = 48; c.height = 48;
@@ -966,6 +986,17 @@ function drawCute(a, kit, x, y) {
 }
 function drawPlayer(a) {
   const x = Math.round(px(a.x)), y = Math.round(py(a.y));
+  if (a.perk === undefined) a.perk = a.p.perks?.trail ? { trail: a.p.perks.trail } : null;   // a patron's boot trail
+  if (a.perk && a.perk.trail && a.anim === 'run' && !a.trick && S.t - (a.perk.lastT || 0) >= 0.025) {   // a boot trail while sprinting (cosmetic only)
+    a.perk.lastT = S.t; const k = a.perk.trail, n = (a.perk.n = (a.perk.n || 0) + 1), bx = x - a.fx * 2, R = Math.random;
+    const SP = (o) => (S.sparks = S.sparks || []).push({ t: S.t, k, n, ...o });
+    if (k === 'spark' || k === 'gold') SP({ x: bx + (R() - 0.5) * 3, y: y - R() * 3, life: 0.6, c: ['#ffd84a', '#f29a2a', '#fff3b8'][n % 3] });
+    else if (k === 'neon') SP({ x: bx + (R() - 0.5) * 3, y: y - R() * 3, life: 0.6, c: ['#5fe0ff', '#7a8cff', '#e6ffff'][n % 3] });
+    else if (k === 'streak') SP({ x: bx, y: y - 2 - Math.floor(R() * 9), life: 0.35, w: 5 + Math.floor(R() * 6), d: -a.fx, c: n % 2 ? '#ffffff' : '#ffd84a' });
+    else if (k === 'fire') for (const o of [-2, 2]) SP({ x: bx + o * 0.5, y: y - 1 + (R() - 0.5) * 2, life: 0.75, v: 5 + R() * 4 });
+    else if (k === 'rainbow') SP({ x: bx, y: y - 1, life: 1.0, d: -a.fx });
+    else if (k === 'stars' && n % 2) SP({ x: bx + (R() - 0.5) * 6, y: y - 2 - R() * 6, life: 0.9, c: n % 4 === 1 ? '#fff3b8' : '#ffd84a' });
+  }
   const kit = a.gk ? S.keeperKits[a.ti] : S.kits[a.ti];
   if (CUTE) {
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 5, y, 11, 1); ctx.fillRect(x - 3, y + 1, 7, 1);
@@ -1108,6 +1139,19 @@ function draw(t) {
   }
   drawBall();
   const h = S.ball.holder;
+  if (S.sparks && S.sparks.length) {
+    S.sparks = S.sparks.filter((q) => S.t - q.t < q.life);
+    const FIRE = ['#fff3b8', '#ffd84a', '#ff9a2a', '#e0402a', '#7a2a22'], RB = ['#e83a3a', '#ff9a2a', '#ffd84a', '#3fbf5a', '#2a9df4', '#9a5cf0'];
+    for (const q of S.sparks) {
+      const age = (S.t - q.t) / q.life; ctx.globalAlpha = 1 - age * age;
+      if (q.k === 'streak') { ctx.fillStyle = q.c; ctx.fillRect(q.d > 0 ? q.x : q.x - q.w * (1 - age), q.y, Math.max(1, q.w * (1 - age)), 1); }
+      else if (q.k === 'fire') { ctx.fillStyle = FIRE[Math.min(4, Math.floor(age * 5))]; const z = age < 0.5 ? 2 : 1; ctx.fillRect(Math.round(q.x), Math.round(q.y - age * q.v), z, z); }
+      else if (q.k === 'rainbow') { for (let r = 0; r < 6; r++) { ctx.fillStyle = RB[r]; ctx.fillRect(Math.round(q.x), Math.round(q.y - 6 + r), 2, 1); } }
+      else if (q.k === 'stars') { const yy = Math.round(q.y - age * 8), xx = Math.round(q.x); ctx.fillStyle = Math.floor(age * 6) % 2 ? q.c : '#ffffff'; ctx.fillRect(xx, yy - 1, 1, 3); ctx.fillRect(xx - 1, yy, 3, 1); }
+      else { ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y - age * q.life * 6, 2, 2); }
+    }
+    ctx.globalAlpha = 1;
+  }
   const star = S.actors.find((q) => q.trick);
   const mine = ME_H && !NOHUD && S.actors.find((q) => q.p.handle === ME_H);
   if (mine) {   // a gold ring at the feet, a bobbing arrow and YOU above the head, always visible
@@ -1131,7 +1175,7 @@ function draw(t) {
   if (star) {
     ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(W - 66, H - 18, 62, 12);
     ctx.fillStyle = Math.floor(t * 3) % 2 ? '#ff5a4a' : '#7a2a22'; ctx.fillRect(W - 62, H - 14, 3, 3);
-    drawText(ctx, 'SLOW MOTION', W - 56, H - 15, '#fff');
+    drawText(ctx, star.trick && star.trick.T.perk ? 'PATRON' : 'SLOW MOTION', W - 56, H - 15, star.trick && star.trick.T.perk ? '#ffd84a' : '#fff');
   }
   ctx = bctx;
 }

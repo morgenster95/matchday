@@ -73,7 +73,9 @@ export const sortedTable = (state) => CODES.map((code) => ({ code, ...state.team
 // what playMatch needs, nothing else (the web gets exactly this)
 // activity: who claimed the player and keeps training and playing starts before an equally good inactive one (read by pickXI, frozen in the lock)
 export const activity = (p) => (p.ownerUid ? 8 : 0) + Math.min(6, p.trainings || 0) + Math.min(6, p.apps || 0);
-export const snap = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])], style: { ...(p.style || {}) } });
+// what other people see of a patron's perks (cosmetics only; the LED message is public only after approval)
+const perksOf = (p) => { const { cel, trail, frame } = p.perks || {}; return { ...(cel ? { cel } : {}), ...(trail ? { trail } : {}), ...(frame ? { frame } : {}) }; };
+export const snap = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: { ...p.stats }, fatigue: p.fatigue, injured: p.injured, tricks: [...(p.tricks || [])], style: { ...(p.style || {}) }, ...(p.patron ? { patron: p.patron, perks: perksOf(p) } : {}) });
 
 export function worldLevel(state) {
   const all = Object.values(state.players);
@@ -349,12 +351,13 @@ export function archiveOf(state) {
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
   const pl = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
-    injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
+    injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], ...(p.patron ? { patron: p.patron, perks: { ...perksOf(p), ...(p.perks && p.perks.msg ? { msg: p.perks.msg, msgOk: !!p.perks.msgOk } : {}) } } : {}), claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
     teams: sortedTable(state), players: Object.values(state.players).map(pl),
     today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, fin: !!s.fin, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
+    led: Object.values(state.players).filter((p) => p.patron && p.perks && p.perks.msg && p.perks.msgOk).slice(0, 30).map((p) => ({ n: p.handle.toUpperCase().slice(0, 14), t: p.perks.msg })),
     rec: state.history.slice(-2).flatMap((h) => (h.rec || []).map((r) => ({ ...r, day: h.day, date: h.date }))), seasons: state.seasons, news: state.news.slice(-10),
   };
 }
