@@ -75,7 +75,8 @@ h1, h2, h3, .kbtn, #dayno, .welcome b { font-family: 'Silkscreen', monospace; fo
   #side { border: 0; display: block; background: var(--bg); }
   #panel { padding: 10px 12px 20px; }
 }
-.mehead { display: flex; gap: 14px; align-items: center; margin: 6px 0 10px; }
+.mehead { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 6px 0 10px; } .mehead > div:not(.pc) { flex: 1; min-width: 150px; }
+@media (max-width: 860px) { body.sheet #tvtop, body.sheet .screenwrap { display: none; } }   /* phone: a tab other than Matches opens right under the header, not 700 px below the TV */
 .road { display: flex; gap: 12px; align-items: flex-start; background: #11171b; border: 2px solid #0a0d0f; padding: 10px; }
 .steps { flex: 1; min-width: 0; } .stp { display: grid; grid-template-columns: 1fr auto; font-size: 17px; margin-bottom: 6px; }
 .stp .bar { grid-column: 1 / 3; height: 6px; background: #0b0e10; } .stp .bar i { display: block; height: 100%; background: var(--accent); }
