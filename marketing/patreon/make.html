@@ -77,21 +77,21 @@ function led(x, y, w, h, txt, size) {
 }
 if (IMG === 'cover') {
   panel(840, 70, 700, 190); T('PIXKICKER', 880, 130, 88, '#f4f1e4'); T('BACK THE CLUB', 880, 215, 40, '#f2b53f');
-  led(0, 346, 1600, 54, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  LED BOARDS', 28);
+  led(0, 346, 1600, 54, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  CHAIRMEN ON THE LED BOARDS', 28);
 } else if (IMG.startsWith('tier')) {
   const n = { tier1: ['SUPPORTER', '$4', '#ffd84a'], tier2: ['SPONSOR', '$6', '#fff3b8'], tier3: ['CHAIRMAN', '$10', '#e6a8ff'] }[IMG];
   panel(250, 18, 190, 78); T(n[0], 345, 44, 24, n[2], 'center'); T(n[1] + ' / MONTH', 345, 76, 18, '#fff', 'center');
 } else if (IMG === 'summary') {
   T('BACK THE CLUB', 380, 110, 64, '#f4f1e4', 'center'); T('PERKS FOR EVERY FAN', 380, 190, 30, '#f6a826', 'center');
   T('SUPPORT PIXKICKER', 800, 70, 40, '#f4f1e4'); T('ON PATREON', 800, 124, 40, '#f6a826');
-  const TX = [['SUPPORTER', '$4', '#ffd84a', ['HALO HAT AND GOLD CARD FRAME', 'AIRPLANE + POWER LANDING', 'SPARKS BOOT TRAIL', 'YOUR MESSAGE ON THE LED BOARDS']],
+  const TX = [['SUPPORTER', '$4', '#ffd84a', ['HALO HAT AND GOLD CARD FRAME', 'AIRPLANE + POWER LANDING', 'SPARKS BOOT TRAIL']],
     ['SPONSOR', '$6', '#f6a826', ['EVERYTHING IN SUPPORTER', 'TOP HAT + GOLD AND NEON BOOTS', 'KNEE SLIDE + STRONG MAN', 'FIRE + SPEED LINES TRAILS']],
-    ['CHAIRMAN', '$10', '#b56cff', ['EVERYTHING IN SPONSOR', 'HELICOPTER + THE GENERAL', 'RAINBOW + STARS TRAILS', 'PURPLE CARD FRAME']]];
-  TX.forEach(([n, pr, col, ls], i) => { const y = 172 + i * 260; T(n, 1000, y + 38, 40, col); T(pr + ' / MONTH', 1850, y + 38, 30, '#fff', 'right'); ls.forEach((l, k) => T((k || n === 'SUPPORTER' ? '+ ' : '') + l, 1000, y + 96 + k * 38, 24, k === 0 && n !== 'SUPPORTER' ? '#a9c0ea' : '#e8eefc')); });
+    ['CHAIRMAN', '$10', '#b56cff', ['EVERYTHING IN SPONSOR', 'HELICOPTER + THE GENERAL', 'RAINBOW + STARS TRAILS', 'PURPLE CARD FRAME', 'YOUR MESSAGE ON THE LED BOARDS']]];
+  TX.forEach(([n, pr, col, ls], i) => { const y = 172 + i * 260; T(n, 1000, y + 38, 40, col); T(pr + ' / MONTH', 1850, y + 38, 30, '#fff', 'right'); ls.forEach((l, k) => T((k || n === 'SUPPORTER' ? '+ ' : '') + l, 1000, y + 86 + k * 33, 24, k === 0 && n !== 'SUPPORTER' ? '#a9c0ea' : '#e8eefc')); });
   led(0, 975, 1920, 85, 'LOOKS ONLY. NEVER CHANGES THE MATCH.  -  PLAY FREE AT PIXKICKER.APP  -  LOOKS ONLY. NEVER CHANGES THE MATCH.', 34);
 } else if (IMG === 'post') {
   panel(120, 50, 1000, 330); T('WELCOME TO', 170, 120, 56, '#f2b53f'); T('THE CLUB', 170, 220, 120, '#f4f1e4'); T('Thank you for backing PIXKICKER', 170, 322, 34, '#a9c0ea');
-  led(0, 960, 1920, 120, 'PATRONS ON THE LED BOARDS  -  CELEBRATIONS  -  BOOT TRAILS', 44);
+  led(0, 960, 1920, 120, 'CHAIRMEN ON THE LED BOARDS  -  CELEBRATIONS  -  BOOT TRAILS', 44);
 }
 window.__ready = true;
 </script></body></html>

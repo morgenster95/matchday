@@ -416,17 +416,17 @@ function ownerHtml(p) {
 const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', chairman: 'CHAIRMAN' };
 // patron perks: goal celebration, boot trail, card frame, LED message. Everything is looks only; the bot checks the level of every order.
 function patronBox(v) {
-  const pat = v.patron, perks = v.perks || {};
+  const pat = v.patron, perks = v.perks || {}, top = canUse(v, 'chairman');
   const first = (type) => perks[type] || PERKS[type][0].id;
   const row = (type, title) => `<div class="prow"><b>${title}</b><div class="pvbox"><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><span class="tag">PREVIEW</span><div class="who"><b>${(PERKS[type].find((x) => x.id === first(type)) || {}).name || ''}</b></div></div><div class="chips">` +
     `<button class="chip ${!perks[type] ? 'on' : ''} ${pat ? '' : 'lock'}" data-perk="${type}:" ${pat ? '' : 'data-lock="1"'}>None</button>` +
     PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with Patreon.'}</p></div>`;
   let h = `<h2>🎗 Patron perks</h2><div class="card">`;
-  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Support PIXKICKER on Patreon to unlock goal celebrations, boot trails, a gold card frame and a message on the LED boards around the pitch. Send your Instagram name to @pixkicker after you join.</p>`;
+  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Support PIXKICKER on Patreon to unlock goal celebrations, boot trails, a card frame, and with Chairman a message on the LED boards around the pitch. Send your Instagram name to @pixkicker after you join.</p>`;
   else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>`;
   h += row('cel', 'Goal celebration') + row('trail', 'Boot trail');
   h += `<div class="prow"><b>Card frame</b><div class="chips"><button class="chip ${perks.frame !== 'off' ? 'on' : ''}" data-perk="frame:" ${pat ? '' : 'disabled'}>On</button><button class="chip ${perks.frame === 'off' ? 'on' : ''}" data-perk="frame:off" ${pat ? '' : 'disabled'}>Off</button></div></div>`;
-  h += `<div class="prow"><b>Message on the LED boards</b><input id="ledIn" maxlength="40" placeholder="${pat ? 'up to 40 letters, numbers, . , ! ? - :' : 'for patrons'}" value="${(perks.msg || '').replace(/"/g, '')}" ${pat ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${pat ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +
+  h += `<div class="prow"><b>Message on the LED boards</b>${top ? '' : '<p class="dim small" style="margin:4px 0">🎗 CHAIRMAN only: your own message scrolls on the stadium boards.</p>'}<input id="ledIn" maxlength="40" placeholder="${top ? 'up to 40 letters, numbers, . , ! ? - :' : 'for Chairman'}" value="${(perks.msg || '').replace(/"/g, '')}" ${top ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${top ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +
     (perks.msg ? `<p class="dim small" style="margin:6px 0 0">${perks.msgOk ? 'Live on the boards.' : 'Waiting for approval. It shows up after the coach checks it.'}</p>` : '') + `</div></div>`;
   return h;
 }

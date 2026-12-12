@@ -32,7 +32,7 @@ export const PERKS = {
     { id: 'rainbow', name: 'Rainbow', lvl: 'chairman' }, { id: 'stars', name: 'Stars', lvl: 'chairman' }],
 };
 export const MSG_RE = /^[A-Za-z0-9 .,!?'\-:]{1,40}$/;
-export const LED_MAX = { supporter: 1, sponsor: 1, chairman: 1 };
+export const LED_MAX = { supporter: 0, sponsor: 0, chairman: 1 };
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const POS_NAME = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Striker' };
 export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping', ref: 'reflexes', dist: 'distribution' };
@@ -66,7 +66,7 @@ export function applyOrder(p, o, day) {
     p.perks[type] = id; return `Picked a new ${type === 'cel' ? 'goal celebration' : 'boot trail'}: ${pk.name.toLowerCase()}.`;
   }
   if (o.op === 'msg') {   // a message for the LED boards: shows only after the owner approves it
-    if (!p.patron || !MSG_RE.test(k)) return null;
+    if (!canUse(p, 'chairman') || !MSG_RE.test(k)) return null;   // the LED boards are for the top level only
     p.perks = p.perks || {}; p.perks.msg = k.trim(); p.perks.msgOk = false; return null;
   }
   const it = SHOP.find((x) => x.id === k);

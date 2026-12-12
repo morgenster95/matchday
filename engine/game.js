@@ -357,7 +357,7 @@ export function publicWorld(state, nowMs = Date.now()) {
     teams: sortedTable(state), players: Object.values(state.players).map(pl),
     today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, fin: !!s.fin, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
-    led: Object.values(state.players).filter((p) => p.patron && p.perks && p.perks.msg && p.perks.msgOk).slice(0, 30).map((p) => ({ n: p.handle.toUpperCase().slice(0, 14), t: p.perks.msg })),
+    led: Object.values(state.players).filter((p) => p.patron === 'chairman' && p.perks && p.perks.msg && p.perks.msgOk).slice(0, 30).map((p) => ({ n: p.handle.toUpperCase().slice(0, 14), t: p.perks.msg })),
     rec: state.history.slice(-2).flatMap((h) => (h.rec || []).map((r) => ({ ...r, day: h.day, date: h.date }))), seasons: state.seasons, news: state.news.slice(-10),
   };
 }

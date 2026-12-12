@@ -13,7 +13,7 @@ Patreon allows images only; paste the texts below. All images are pixel art draw
 | Payment | monthly, charged up front |
 
 ## Headline (one line under the name)
-Pick a country. Play a match every day. Back the club and your player gets goal celebrations, boot trails and your message on the LED boards.
+Pick a country. Play a match every day. Back the club and your player gets goal celebrations, boot trails, and for the top tier your message on the LED boards.
 
 ## About (paste in "About")
 PIXKICKER is a football game you play on Instagram. 200 nations, one match a day, played live.
@@ -38,7 +38,6 @@ Images: `tier1.png`, `tier2.png`, `tier3.png` (460 x 200). Every tier includes e
 - Halo hat
 - Goal celebrations: **Airplane**, **Power landing**
 - Boot trail: **Sparks**
-- Your message on the LED boards around the pitch (1 message, I approve it first)
 
 ### Sponsor, $6 / month  (`tier2.png`)
 Everything in Supporter, plus:
@@ -52,6 +51,7 @@ Everything in Sponsor, plus:
 - Goal celebrations: **The general** (salute), **Helicopter**
 - Boot trails: **Rainbow**, **Stars**
 - Purple card frame with the rainbow patron mark
+- **Your own message on the LED boards** around the pitch (1 message, I approve it first). Only Chairman gets this.
 - My thanks by name in a post
 
 ## Welcome message (sent to every new patron; paste per tier)
@@ -59,7 +59,7 @@ Thank you for backing PIXKICKER!
 
 To switch your perks on, send **your Instagram name** (the one your player uses) to @pixkicker on Instagram, and tell me which tier you joined. I add you by hand, usually within a day. Then open pixkicker.app, tap My player, and pick your celebration, trail and look in the Patron perks box. Tap any option to see a preview first.
 
-Your LED message: type it in the same box (up to 40 letters, numbers and . , ! ? - :). I read every message before it goes on the boards.
+Chairman only: your LED message. Type it in the same box (up to 40 letters, numbers and . , ! ? - :). I read every message before it goes on the boards.
 
 Perks are looks only. They never change the match. Enjoy the pitch!
 
@@ -72,7 +72,7 @@ PIXKICKER now has a Patreon. Thank you for being here.
 What changes in the game today:
 - Goal celebrations: when your player scores, he celebrates in his own way (airplane, knee slide, helicopter and more)
 - Boot trails: fire, rainbow, stars and more while he runs
-- LED boards: your message scrolls on the stadium boards around the pitch
+- LED boards (Chairman): your own message scrolls on the stadium boards around the pitch
 - A card frame in your tier colour
 
 Everything is looks only. The match is the same for everyone.
