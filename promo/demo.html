@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIXKICKER first matches (acquisition reel)</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../proto/cards.css">
+<style>
+  html, body { margin: 0; overflow: hidden; background: #070a0e; }
+  body { position: relative; width: 1080px; height: 1920px; font-family: 'Silkscreen', monospace; color: #eef0e6; }
+  .scr { position: absolute; inset: 0; display: none; background: repeating-linear-gradient(0deg, #0f3a1f 0 120px, #0c3119 120px 240px); }
+  .scr.on { display: block; }
+  #stage { position: absolute; inset: 0; background: #000; overflow: hidden; } #stage iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9; }
+  .plate { background: #0d1410; border: 5px solid #000; border-bottom: 9px solid #f2b53f; box-shadow: 0 8px 0 rgba(0,0,0,.5); }
+  #chip { position: absolute; z-index: 4; left: 34px; top: 40px; padding: 10px 20px 8px; font-size: 34px; letter-spacing: .08em; color: #f2b53f; }
+  #lt { position: absolute; z-index: 4; left: 34px; right: 34px; bottom: 250px; padding: 14px 26px 12px; opacity: 0; }
+  #lt .l1 { font-size: 46px; letter-spacing: .04em; } #lt .l2 { font-family: 'VT323', monospace; font-size: 52px; color: #f2b53f; margin-top: 6px; }
+  #lt .l3 { margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; } #lt .l3 span { font-size: 24px; background: #f2b53f; color: #111; padding: 4px 12px 2px; border: 3px solid #000; } #lt .l3 span.real { background: #38d27a; }
+  h1 { font-size: 100px; line-height: 1.05; margin: 0; letter-spacing: .06em; text-shadow: 0 8px 0 #000; text-align: center; font-weight: normal; }
+  h2 { font-size: 50px; color: #f2b53f; margin: 0; letter-spacing: .1em; font-weight: normal; text-align: center; text-shadow: 0 5px 0 #000; }
+  .mid { position: absolute; left: 0; right: 0; text-align: center; }
+  .gold { color: #f2b53f; } .vt { font-family: 'VT323', monospace; }
+  .row { display: flex; align-items: center; justify-content: space-between; width: 900px; margin: 0 auto 26px; padding: 18px 30px 14px; font-size: 54px; }
+  .row .sc { font-size: 84px; color: #f2b53f; min-width: 190px; text-align: center; } .row small { display: block; font-family: 'VT323', monospace; font-size: 38px; color: #38d27a; margin-top: 2px; }
+  /* claim */
+  .phone { position: absolute; left: 190px; top: 360px; width: 700px; height: 980px; background: #101820; border: 12px solid #000; border-radius: 56px; box-shadow: 0 14px 0 rgba(0,0,0,.5); overflow: hidden; }
+  .phone .bar { height: 90px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: #000; color: #9aa7b2; letter-spacing: .1em; }
+  .bub { margin: 24px 26px; padding: 18px 24px 14px; font-family: 'VT323', monospace; font-size: 46px; border: 4px solid #000; max-width: 470px; line-height: 1.05; }
+  .bub.me { background: #2b6fe0; margin-left: auto; } .bub.bot { background: #e8ecef; color: #111; }
+  .bub b { font-family: 'Silkscreen', monospace; font-size: 24px; display: block; margin-bottom: 6px; opacity: .8; font-weight: normal; }
+  .steps { position: absolute; left: 0; right: 0; top: 190px; display: flex; justify-content: center; gap: 22px; } .steps span { font-size: 28px; padding: 10px 18px 6px; border: 4px solid #000; background: #1c2630; color: #6d7a86; } .steps span.on { background: #f2b53f; color: #111; }
+  .inp { margin: 20px 28px; padding: 16px 22px 12px; background: #fff; color: #111; font-family: 'VT323', monospace; font-size: 52px; border: 4px solid #000; }
+  .found { margin: 14px 28px; padding: 16px 22px; background: #1c2630; border: 4px solid #000; display: flex; align-items: center; gap: 18px; font-size: 34px; }
+  .btn { margin: 26px 28px; padding: 26px 0 20px; text-align: center; font-size: 64px; background: #e8362d; color: #fff; border: 5px solid #000; border-bottom: 12px solid #7c1410; }
+  .stamp { position: absolute; left: 90px; right: 90px; top: 760px; padding: 20px 0 14px; text-align: center; font-size: 78px; color: #38d27a; border: 10px solid #38d27a; background: rgba(8,20,12,.92); transform: rotate(-6deg); }
+  /* stat pump */
+  #pcard { position: absolute; left: 330px; top: 260px; width: 132px; transform: scale(3.4); transform-origin: 0 0; }
+  .coins { position: absolute; left: 40px; top: 330px; padding: 14px 26px 10px; font-size: 58px; display: flex; gap: 16px; align-items: center; } .coin { width: 46px; height: 46px; border-radius: 50%; background: #f2b53f; border: 5px solid #8a5d08; box-shadow: inset -6px -6px 0 rgba(0,0,0,.2); }
+  .stats { position: absolute; left: 90px; right: 90px; top: 1190px; }
+  .st { display: grid; grid-template-columns: 200px 1fr 110px; align-items: center; gap: 22px; margin-bottom: 30px; font-size: 48px; }
+  .bar { height: 46px; background: #0b1117; border: 5px solid #000; position: relative; } .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#52e08a, #1ea35a); }
+  .st b { font-size: 64px; text-align: right; font-weight: normal; } .st.pop b { color: #f2d22e; } .st.pop .bar i { background: linear-gradient(#fff3a0, #f2b53f); }
+  .fl { position: absolute; font-size: 64px; font-weight: normal; text-shadow: 0 5px 0 #000; }
+  /* leagues */
+  .lg { position: absolute; left: 0; right: 0; padding-left: 180px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 34px; transition: none; }
+  .lg .nm { font-size: 50px; width: 520px; } .lg.dim { opacity: .35; } .lg.on .nm { color: #f2b53f; }
+  .promo { position: absolute; left: 0; right: 0; text-align: center; font-size: 96px; color: #38d27a; text-shadow: 0 7px 0 #000; }
+</style></head>
+<body>
+<div id="s_intro" class="scr"></div>
+<div id="s_clip" class="scr"><div id="stage"></div><div id="chip" class="plate"></div><div id="lt" class="plate"></div></div>
+<div id="s_claim" class="scr"></div><div id="s_pump" class="scr"></div><div id="s_lg" class="scr"></div><div id="s_cta" class="scr"></div>
+<div id="fade"></div>
+<script type="module">
+import { sceneAt } from './scan.js';
+import { NATIONS, upgradeCost, overall } from '../sim/match.js';
+import { highlightsOf } from '../engine/highlights.js';
+import { cardHtml, paintCards, rating, TIERS, badgeSvg } from '../proto/cards.js';
+import { VARIANTS, buildSprite } from '../proto/styles.js';
+const Q = new URLSearchParams(location.search), DATE = Q.get('date') || 'promo';
+const $ = (s) => document.querySelector(s), nm = (c) => NATIONS[c]?.name || c, ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+try { await Promise.all([document.fonts.load('60px Silkscreen'), document.fonts.load('40px VT323')]); } catch (e) { /* offline */ }
+const A = await fetch(`../data/archive/${DATE}.json`).then((r) => r.json());
+const real = (slot) => new Set(A.slots[slot].result.xi.flat());   // demo: the made-up players
+
+// timeline (seconds): intro, three real clips, claim, stat pump, leagues, call to action
+const INTRO = [0, 4.6], CLIPN = 4, CLIPL = 6, CL0 = 4.6, CL1 = CL0 + CLIPN * CLIPL, CLAIM = [CL1, CL1 + 11.5], PUMP = [CL1 + 11.5, CL1 + 25], LG = [CL1 + 25, CL1 + 34], CTA = [CL1 + 34, CL1 + 41];
+const DUR = CTA[1];
+const PICK = ['header', 'pen', 'hat', 'header'], used = new Set(), picks = [];   // variety: a diving header, a late penalty equaliser, a hat-trick, another header
+{ const pool = highlightsOf(A.slots, 40).filter((h) => h.trick !== 'chip' && h.real);
+  for (const want of PICK) { const h = pool.find((x) => !used.has(x.slot) && (want === 'pen' ? x.pen : want === 'hat' ? x.why.includes('hat-trick') && !x.trick : want === 'header' ? x.trick === 'header' && !x.why.includes('hat-trick') : true)) || pool.find((x) => !used.has(x.slot)); if (h) { used.add(h.slot); picks.push(h); } } }
+const clips = picks.map((h, i) => ({ h, from: CL0 + i * CLIPL, to: CL0 + (i + 1) * CLIPL, start: Math.max(0, h.t - 3.2) }));
+for (const c of clips) { const r = await sceneAt(DATE, c.h); if (r) { c.origin = r.origin; c.start = Math.max(r.origin, r.at - (r.trick ? 0.4 : 4.2)); } }   // start where the goal scene really is
+window.REEL = { dur: DUR, fmt: 'v', date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [], marks: { claim: CLAIM[0], pump: PUMP[0], lg: LG[0], cta: CTA[0] } };
+const snd = (n, t, a) => window.REEL.sfx.push({ n, t, a });
+
+// ---- intro: the first results ----
+const rows = A.slots.map((s, i) => ({ s, i, n: s.result.xi.flat().length })).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, 4).sort((x, y) => x.i - y.i).map((o) => o.s);   // the four matches with the most real players
+$('#s_intro').innerHTML = `<div class="mid" style="top:250px"><h2>THE BEST</h2><h1 style="margin-top:20px">GOALS</h1><h2 style="margin-top:28px;font-size:40px;color:#c9d2cb">EVERY MATCHDAY</h2></div>` +
+  `<div style="position:absolute;left:0;right:0;top:760px">${rows.map((s, i) => `<div class="row plate" id="ir${i}"><span>${s.h}</span><span class="sc" id="is${i}">0-0</span><span>${s.a}</span></div>`).join('')}</div>` +
+  `<div class="mid vt" style="top:1700px;font-size:54px;color:#38d27a" id="inote"></div>`;
+$('#chip').textContent = 'PIXKICKER · DEMO MATCHDAY';
+
+// ---- claim ----
+$('#s_claim').innerHTML = `<div class="mid" style="top:90px"><h1 style="font-size:84px">HOW TO <span class="gold">CLAIM</span></h1></div><div class="steps" id="cst"><span>1 COMMENT</span><span>2 FIND YOU</span><span>3 CLAIM</span></div>
+<div class="phone"><div class="bar" id="cbar"></div><div id="cbody"></div></div><div class="stamp" id="cstamp" style="opacity:0">CLAIMED!</div>`;
+// ---- stat pump: a card whose numbers grow ----
+const me0 = { handle: 'your.name', nation: 'BRA', pos: 'FWD', stats: { pace: 44, shoot: 50, pass: 44, def: 42, gk: 20 } };
+const SKINS = ['#f1c7a0', '#dba27a', '#b87a50', '#8a5634', '#5e3a22'], HAIRC = ['#2a1d14', '#4a3020', '#c89a4a', '#111111', '#7a4a22', '#d8c090'];
+const hsh = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const lookOf = (p) => { const h = hsh(p.handle); return { kit: NATIONS[p.nation].kit, skin: SKINS[h % 5], hair: HAIRC[(h >>> 3) % 6], number: true, hairStyle: ['short', 'curly', 'long', 'buzz', 'mohawk', 'short', 'bald'][(h >>> 7) % 7] }; };
+$('#s_pump').innerHTML = `<div class="mid" style="top:90px"><h1 style="font-size:78px">PLAY · EARN<br><span class="gold">TRAIN</span></h1></div><div class="coins plate"><i class="coin"></i><span id="cn">220</span></div><div id="pcardw"></div><div class="stats" id="pst"></div><div id="pfl"></div>`;
+const STATS = [['PACE', 'pace'], ['SHOOT', 'shoot'], ['PASS', 'pass'], ['DEFEND', 'def']];
+// the plan of upgrades: (time offset in the segment, stat)
+const PLAN = []; { const seq = ['shoot', 'shoot', 'pace', 'shoot', 'pass', 'shoot', 'pace', 'shoot', 'def', 'shoot', 'pass', 'pace', 'shoot', 'shoot']; seq.forEach((k, i) => PLAN.push([1.2 + i * 0.58, k])); }
+let pumpState = null;
+function pumpAt(t) {   // deterministic: the state of the card at segment time t
+  const p = JSON.parse(JSON.stringify(me0)); let coins = 220, last = null, lastT = -9;
+  for (const [ts, k] of PLAN) if (t >= ts) { coins -= upgradeCost(p.stats[k]); p.stats[k]++; last = k; lastT = ts; }
+  return { p, coins, last, since: t - lastT };
+}
+// ---- leagues ----
+const LGS = ['elite', 'one', 'two', 'cup'];
+$('#s_lg').innerHTML = `<div class="mid" style="top:90px"><h1 style="font-size:78px">CLIMB THE<br><span class="gold">LEAGUES</span></h1></div>` + LGS.map((k, i) => `<div class="lg" id="lg_${k}" style="top:${420 + i * 300}px">${badgeSvg(k, { size: 200 })}<span class="nm">${TIERS[k].name}</span></div>`).join('') + `<div class="promo" id="prm" style="top:1650px;opacity:0">PROMOTED!</div><div id="pl" style="position:absolute;left:44px;top:0;width:132px;transform:scale(1.6);transform-origin:0 0"></div>`;
+$('#s_cta').innerHTML = `<div class="mid" style="top:330px"><h2 style="font-size:60px">YOUR NATION NEEDS YOU</h2><h1 style="margin-top:50px;font-size:120px">BE IN<br><span class="gold">THE NEXT</span></h1></div><div class="mid" style="top:960px"><div class="plate" style="display:inline-block;padding:26px 50px 22px;font-size:58px">1 · <span class="gold">FOLLOW</span> FOR NEWS</div></div><div class="mid" style="top:1190px"><div class="plate" style="display:inline-block;padding:26px 50px 22px;font-size:58px">2 · COMMENT YOUR <span class="gold">COUNTRY</span></div></div><div class="mid" style="top:1420px;font-size:52px">@pixkicker · <span class="gold">pixkicker.app</span></div><div class="mid vt" style="top:1560px;font-size:56px;color:#c9d2cb">200 nations · free · one match a day</div>`;
+
+// ---- clips ----
+let cur = null, w = null;
+function load(c) { return new Promise((ok) => { if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx); const f = document.createElement('iframe');
+  f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20&portrait=1`;
+  f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); if (c.origin !== undefined) { const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60); } x.__sfx = []; ok(x); }; wait(); }; $('#stage').innerHTML = ''; $('#stage').appendChild(f); }); }
+const lower = (h) => { const isReal = (n) => n && real(h.slot).has(n), who = (n) => (isReal(n) ? n.replace(/\d+$/, '') : null);   // made-up nicks, no @ (they could be someone's real handle)
+  const verb = { goal: 'GOAL', save: 'SAVE', miss: 'CHANCE', red: 'RED CARD', offside: 'OFFSIDE', tackle: 'TACKLE', yellow: 'YELLOW CARD' }[h.type] || h.type.toUpperCase();
+  const name = who(h.player) || (h.type === 'save' ? who(h.keeper) : null) || `${nm(h.team ? h.a : h.h)} player`;
+  const chips = h.why.filter((x) => !/real/i.test(x)).map((x) => x.toUpperCase());
+  return `<div class="l1">${nm(h.h).toUpperCase()} v ${nm(h.a).toUpperCase()}</div><div class="l2">${h.minute}' ${verb}${h.type === 'goal' ? ` ${h.score[0]}-${h.score[1]}` : ''} · ${name}</div><div class="l3">${chips.map((x) => `<span class="${/REAL/.test(x) ? 'real' : ''}">${x}</span>`).join('')}</div>`; };
+const typed = (s, t, t0, cps = 11) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
+const bump = {};   // sounds only once per cue
+const cue = (id, t, at, n, a) => { if (t >= at && !bump[id]) { bump[id] = 1; snd(n, at, a); } };
+const reset = () => { for (const k in bump) delete bump[k]; window.REEL.sfx.length = 0; };
+window.__reset = reset;
+
+window.__frame = async (t, dt = 1 / 30) => {
+  const sec = (a) => t >= a[0] && t < a[1];
+  const inClips = t >= CL0 && t < CL1, c = clips.find((x) => t >= x.from && t < x.to) || null;
+  const show = { intro: sec(INTRO), claim: sec(CLAIM), pump: sec(PUMP), lg: sec(LG), cta: t >= CTA[0] }; $('#s_clip').classList.toggle('on', inClips);
+  for (const k in show) $('#s_' + k).classList.toggle('on', show[k]);
+  // intro
+  if (show.intro) { rows.forEach((s, i) => { const k = t - (0.9 + i * 0.55), f = ease(k / 0.35); $('#ir' + i).style.opacity = k < 0 ? 0 : 1; $('#ir' + i).style.transform = `translateX(${(1 - f) * 600}px)`;
+      const g = ease((t - (1.2 + i * 0.55)) / 0.8); $('#is' + i).textContent = `${Math.round(s.score[0] * g)}-${Math.round(s.score[1] * g)}`; cue('i' + i, t, 0.9 + i * 0.55, 'whoosh'); });
+    $('#inote').textContent = t > 3.2 ? '16 matches · 200 nations' : ''; }
+  // clips
+  if (c !== cur) { cur = c; if (c) { w = await load(c); $('#lt').innerHTML = lower(c.h); } else { if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx); w = null; $('#stage').innerHTML = ''; } }
+  if (c && w) { w.__vt = t; w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw(); }
+  const k = c ? t - c.from : 9, left = c ? c.to - t : 9;
+  $('#lt').style.opacity = c ? String(cl(Math.min((k - 0.4) * 4, left * 4))) : '0'; $('#fade').style.opacity = String(c ? Math.max(0, 1 - k * 5, 1 - left * 5) : 0);
+  // claim
+  if (show.claim) { const u = t - CLAIM[0], B = $('#cbody'), st = [...$('#cst').children];
+    const phase = u < 4.6 ? 0 : u < 7.8 ? 1 : 2; st.forEach((e, i) => e.classList.toggle('on', i === phase));
+    $('#cbar').textContent = phase === 0 ? 'INSTAGRAM · @PIXKICKER' : 'PIXKICKER.APP';
+    if (phase === 0) { const txt = typed('Brazil', u, 0.8, 6);
+      B.innerHTML = `<div class="bub bot"><b>@pixkicker</b>Which country do you play for? Comment it here!</div><div class="bub me"><b>@you</b>${txt}${u < 2 && Math.floor(u * 4) % 2 ? '_' : ''}</div>` + (u > 2.4 ? `<div class="bub bot" style="opacity:${ease((u - 2.4) / .3)}"><b>@pixkicker</b>Welcome to Brazil, @you! You are a Forward now. Claim your player on pixkicker.app. Don't forget to follow us for match news!</div>` : '');
+      cue('cb', t, CLAIM[0] + 2.4, 'pop'); }
+    else if (phase === 1) { const v = u - 4.6; B.innerHTML = `<div class="inp">${typed('you', v, 0.4, 5)}${Math.floor(v * 3) % 2 ? '_' : ''}</div>` + (v > 1.3 ? `<div class="found" style="opacity:${ease((v - 1.3) / .3)}"><span style="color:#38d27a">●</span> @you · BRAZIL · FWD<small style="margin-left:auto;font-size:30px;color:#9aa7b2">51 OVR</small></div>` : '') + (v > 1.9 ? `<div class="btn" style="opacity:${ease((v - 1.9) / .3)};transform:scale(${1 + (v > 2.7 && v < 3 ? 0.08 : 0)})">CLAIM</div>` : ''); cue('cc', t, CLAIM[0] + 4.6 + 1.9, 'pop'); }
+    else { const v = u - 7.8; B.innerHTML = `<div class="inp" style="font-size:44px">Sign in with Google ✓</div><div class="found">Comment this code under any post of @pixkicker:</div><div class="inp" style="background:#0d1410;color:#f2b53f;text-align:center;font-size:64px">PK-7K2Q</div>`; }
+    const sv = u - 9.1; $('#cstamp').style.opacity = sv > 0 ? '1' : '0'; $('#cstamp').style.transform = `rotate(-6deg) scale(${1 + 0.5 * (1 - ease(sv / 0.25))})`; cue('cs', t, CLAIM[0] + 9.1, 'stamp'); }
+  // stat pump
+  if (show.pump) { const u = t - PUMP[0], S = pumpAt(u), p = S.p;
+    $('#pcardw').innerHTML = `<div id="pcard">${cardHtml({ ...p }, { tier: S.p.stats.shoot >= 60 ? 'two' : 'cup' })}</div>`; paintCards($('#pcardw'), () => p, lookOf);
+    $('#pst').innerHTML = STATS.map(([lab, key]) => `<div class="st ${S.last === key && S.since < 0.35 ? 'pop' : ''}"><span>${lab}</span><div class="bar"><i style="width:${cl((p.stats[key] - 30) / 45 * 100, 0, 100)}%"></i></div><b>${p.stats[key]}</b></div>`).join('');
+    $('#cn').textContent = Math.max(0, S.coins); $('#pfl').innerHTML = '';
+    PLAN.forEach(([ts, key], i) => { const a = u - ts; if (a >= 0 && a < 0.8) { const y = 1190 + 30 + STATS.findIndex((s) => s[1] === key) * 94 - a * 120; $('#pfl').insertAdjacentHTML('beforeend', `<div class="fl gold" style="left:880px;top:${y}px;opacity:${1 - a / 0.8}">+1</div><div class="fl" style="left:60px;top:${300 - a * 40}px;color:#e8362d;opacity:${1 - a / 0.8}">-${upgradeCost(me0.stats[key] + PLAN.slice(0, i).filter((q) => q[1] === key).length)}</div>`); } });
+    PLAN.forEach(([ts], i) => cue('p' + i, t, PUMP[0] + ts, 'tick', i)); }
+  // leagues
+  if (show.lg) { const u = t - LG[0], idx = u < 2.2 ? 0 : u < 4.4 ? 1 : u < 6.6 ? 2 : 3;   // 0 cup .. 3 elite
+    const lv = 3 - idx; // index in LGS (3 = cup)
+    LGS.forEach((k, i) => { const e = $('#lg_' + k); const on = i === lv; e.classList.toggle('on', on); e.classList.toggle('dim', i > lv); e.style.transform = on ? 'scale(1.12)' : 'scale(1)'; });
+    const target = 420 + lv * 300 + 20, from = 420 + (lv + 1) * 300 + 20, seg = u - (idx ? 2.2 * idx : 0), y = idx ? from + (target - from) * ease(seg / 0.6) : target;
+    $('#pl').style.top = y - 100 + 'px'; if (!$('#pl').firstChild || $('#pl').dataset.i !== String(idx)) { $('#pl').dataset.i = idx; $('#pl').innerHTML = `<div style="width:132px">${cardHtml({ ...me0, stats: { ...me0.stats, shoot: 62 } }, { tier: LGS[lv] === 'elite' ? 'elite' : LGS[lv] })}</div>`; paintCards($('#pl'), () => me0, lookOf); }
+    const pr = idx ? seg : -1; $('#prm').style.opacity = pr >= 0.55 && pr < 1.6 ? '1' : '0'; $('#prm').textContent = idx === 3 ? 'ELITE LEAGUE!' : 'PROMOTED!'; [1, 2, 3].forEach((n) => cue('pr' + n, t, LG[0] + 2.2 * n + 0.55, 'chime')); }
+  if (t >= CTA[0]) cue('end', t, CTA[0] + 0.1, 'chime');
+};
+window.__flush = () => { if (w && w.__sfx) { window.REEL.sfx.push(...w.__sfx); w.__sfx = []; } };
+window.__ready = true;
+</script></body></html>
