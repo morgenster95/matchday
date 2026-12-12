@@ -149,3 +149,30 @@ canvas.pv { display: block; width: 100%; max-width: 380px; aspect-ratio: 76 / 46
 .lbt .rk { width: 28px; color: #ffd84a; font-weight: 700; } .lbt .vv { text-align: right; white-space: nowrap; } .lbt .vv b { color: #fff; }
 .lbt tr:nth-child(-n+3) .rk { font-size: 1.15em; }
 .lbt tr.mine { background: rgba(120,200,40,.2); }
+
+/* ===== one look for the whole site: the blue game style everywhere, no black panels ===== */
+:root { --bg: #0f2554; --panel: #163472; --card: #14336f; --line: #3a66b8; --ink: #e8f0ff; --txt: #e8f0ff; --muted: #a9c0ea; --dim: #a9c0ea; }
+body { background: #0f2554; }
+#hud { background: #0b1b3c; border-bottom: 2px solid #07122b; }
+#stage { background: radial-gradient(ellipse at 50% 0%, #2c58b0 0%, #17376f 45%, #0d2150 100%); }
+#stage::before { background: linear-gradient(transparent, rgba(7,18,43,.35)), repeating-linear-gradient(90deg, #1b3f86 0 60px, #173773 60px 62px); opacity: .6; }
+#side { background: #163472; border-left: 2px solid #07122b; }
+#panel { background: #163472; }
+#bar { background: linear-gradient(transparent, rgba(7,18,43,.7)); }
+@media (max-width: 860px) { #bar { background: #0b1b3c; border-top: 2px solid #07122b; } }
+.kbtn { background: #1d3f86; border: 2px solid #07122b; color: #fff; box-shadow: inset 0 -3px 0 #0b1b3c, inset 0 2px 0 #3a66b8; }
+.kbtn.on { color: #ffd84a; } .kbtn.red { background: var(--red); box-shadow: inset 0 -3px 0 #6e2418, inset 0 2px 0 #d0614c; }
+#find, .findbox input { background: #0b1b3c; }
+#onair, #news .nw { background: rgba(11,27,60,.92); }
+#panel .card { background: #14336f; border: 2px solid #3a66b8; box-shadow: 0 0 0 2px #07122b; }
+.row { background: #1b3d80; border: 2px solid #07122b; } .row.on { background: #274f9e; } .row:hover, .row.next:hover { background: #2a55b8; }
+.lp { border-top-color: #264a94; } .lp:active { background: #274f9e; }
+.welcome { background: #1b3d80; border: 2px solid #ffd84a; } .welcome b { color: #ffd84a; }
+.tile { background: linear-gradient(180deg, #1d3f86, #12275a); box-shadow: 0 0 0 2px #07122b; }
+#panel h2, #panel h3 { color: #fff; text-shadow: 2px 2px 0 #07122b; }
+#panel table td, #panel table th { border-color: #264a94; }
+.pending { background: #1b3d80; border-color: #ffd84a; color: #fff; }
+/* the stadium crowd is only a backdrop behind the player card: it fades into solid blue before the statistics */
+.fut { background: linear-gradient(180deg, rgba(22,52,114,0) 250px, #163472 360px), var(--stad) center top / 100% auto no-repeat, #163472; }
+.fut .tile { background: linear-gradient(180deg, #2250a8, #14336f); border: 2px solid #5d8be0; border-top: 3px solid var(--lime); box-shadow: 0 0 0 2px #07122b; }
+.fut .tile b { color: #fff; text-shadow: 2px 2px 0 #07122b; } .fut .tile span { color: #cfe0ff; }
