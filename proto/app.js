@@ -190,7 +190,7 @@ function playerView(handle) {
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
 </div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
-  for (const k of trainable(p.pos)) h += `<div class="stat"><span>${STATN[k]}${k === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${p.stats[k]}%"></i></div><b>${p.stats[k]}</b></div>`;
+  for (const k of trainable(p.pos)) h += statRow(k, p.stats[k], k === MAIN[p.pos]);
   h += `</div><h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
   view.innerHTML = h + '</div>';
@@ -357,6 +357,25 @@ function showCode(code) {
     <div style="display:flex;gap:8px;margin-top:8px"><button class="kbtn" id="cpy" style="flex:1">Copy code</button><a class="kbtn red" style="flex:1;text-align:center" href="${IG}" target="_blank" rel="noopener">Open Instagram</a></div>`;
   $('#cpy').onclick = () => { navigator.clipboard?.writeText(code).catch(() => {}); $('#cpy').textContent = 'Copied'; };
 }
+// ---------- game-style UI helpers: coin wallet, rated stat rows, locker tiles ----------
+const SHORT = { pace: 'PAC', shoot: 'SHO', pass: 'PAS', def: 'DEF', gk: 'GK', ref: 'REF', dist: 'DIS' };
+const tone = (n) => (n >= 80 ? 't4' : n >= 65 ? 't3' : n >= 50 ? 't2' : 't1');   // bar and badge colour by rating, like the card games
+const wallet = (n) => `<div class="wallet"><i class="coin big"></i><div><b>${n}</b><small>COINS</small></div></div>`;
+const statRow = (k, val, main, btn, hit) => `<div class="fs ${tone(val)} ${hit ? 'bump' : ''}"><div class="num">${val}${hit ? '<em class="plus">+1</em>' : ''}</div><div class="mid"><span class="lb"><i class="sh">${SHORT[k] || ''}</i>${STATN[k]}${main ? '<i class="star">★</i>' : ''}</span><div class="bar"><i style="width:${val}%"></i></div></div>${btn || ''}</div>`;
+const upBtn = (k, cost, can, maxed) => `<button class="btn up ${can ? '' : 'poor'}" data-up="${k}" ${can && !maxed ? '' : 'disabled'}>${maxed ? 'MAX' : `<span>+1</span><span class="pr"><i class="coin"></i>${cost}</span>`}</button>`;
+const rarity = (it) => (it.patron ? 'pat' : it.price >= 250 ? 'gold' : it.price >= 100 ? 'silver' : 'bronze');
+function lockerHtml(items, v, own, afford) {   // boots and hats in two groups; v.style tells what is worn
+  const tile = (it) => {
+    const hat = isHat(it.id), worn = hat ? v.style?.hat === it.look.hat : v.style?.bootBody === it.look.bootBody;
+    const has = own(it.id), locked = it.patron && !canUse(v, it.patron), poor = !has && !locked && !afford(it.price);
+    const lab = locked ? '🎗 ' + it.patron.toUpperCase() : worn ? 'EQUIPPED ✓' : has ? 'WEAR' : it.patron ? 'GET · PATRON' : `<i class="coin"></i>${it.price}`;
+    return `<div class="item r-${rarity(it)} ${worn ? 'on' : ''} ${locked ? 'locked' : ''}"><div class="pic"><canvas data-it="${it.id}"></canvas></div><span>${it.name}</span>
+      <button class="btn buy ${has ? 'ghost' : ''} ${poor ? 'poor' : ''}" data-buy="${it.id}" ${locked || poor ? 'disabled' : ''}>${lab}</button></div>`;
+  };
+  return `<h3 class="sub">Boots</h3><div class="shop">${items.filter((x) => !isHat(x.id)).map(tile).join('')}</div><h3 class="sub">Hats</h3><div class="shop">${items.filter((x) => isHat(x.id)).map(tile).join('')}</div>`;
+}
+const setHh = () => document.documentElement.style.setProperty('--hh', (document.querySelector('#hud')?.offsetHeight || 0) + 'px');
+setHh(); addEventListener('resize', setHh); setTimeout(setHh, 1500);   // the wallet bar sticks just below the top bar
 let bump = null;   // last order, to animate it after the page is redrawn
 function ownerHtml(p) {
   const { v, waiting } = withOrders(p);
@@ -365,20 +384,15 @@ function ownerHtml(p) {
   for (const k of POSITIONS) h += `<button class="btn ${k === v.pos ? '' : 'ghost'}" data-pos="${k}" ${k === v.pos || changedToday ? 'disabled' : ''}>${POS_NAME[k]}</button>`;
   h += `</div><p class="dim" style="margin:6px 0 0">${changedToday ? 'Position changed today. You can change it again tomorrow.' : 'One change a day. It counts from your next match that has not kicked off yet.'}</p></div>`;
   const bp = bump; bump = null;
-  h += `<h2>Train · spend coins</h2><div class="card"><div class="coins ${bp?.cost ? 'spent' : ''}">${v.coins} <small class="dim">coins</small>${bp?.cost ? `<em class="minus">−${bp.cost}</em>` : ''}</div>`;
+  h += `<div class="wbar ${bp?.cost ? 'spent' : ''}">${wallet(v.coins)}${bp?.cost ? `<em class="minus">−${bp.cost}</em>` : ''}</div>`;
+  h += `<h2>Train · spend coins</h2><div class="card">`;
   for (const s of trainable(v.pos)) {
-    const cost = upgradeCost(sv(v,s)), hit = bp?.op === 'up' && bp.k === s;
-    h += `<div class="stat ${hit ? 'bump' : ''}"><span>${STATN[s]}${s === MAIN[v.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(v,s)}%"></i></div><b>${sv(v,s)}${hit ? '<em class="plus">+1</em>' : ''}</b><button class="btn" data-up="${s}" ${v.coins < cost || sv(v,s) >= 99 ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
+    const cost = upgradeCost(sv(v, s)), hit = bp?.op === 'up' && bp.k === s;
+    h += statRow(s, sv(v, s), s === MAIN[v.pos], upBtn(s, cost, v.coins >= cost, sv(v, s) >= 99), hit);
   }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last. Coins come from matches: playing, winning, goals and assists.</p></div>`;
-  h += `<h2>Locker · looks only</h2><div class="card"><div class="shop">`;
-  for (const it of SHOP) {
-    const worn = isHat(it.id) ? v.style.hat === it.look.hat : v.style.bootBody === it.look.bootBody;
-    const has = v.owned.includes(it.id), locked = it.patron && !canUse(v, it.patron);
-    h += `<div class="item ${worn ? 'on' : ''} ${locked ? 'locked' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
-      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${locked || (!has && v.coins < it.price) ? 'disabled' : ''}>${locked ? '🎗 ' + it.patron.toUpperCase() : worn ? 'Take off' : has ? 'Wear' : it.patron ? 'Get · patron' : it.price + ' coins'}</button></div>`;
-  }
-  h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the matches and on your card.</p></div>`;
+  h += `<h2>Locker · looks only</h2><div class="card">` + lockerHtml(SHOP, v, (id) => v.owned.includes(id), (pr) => v.coins >= pr);
+  h += `<p class="dim" style="margin:6px 0 0">Everyone sees your look in the matches and on your card.</p></div>`;
   h += patronBox(v);
   if (waiting.length) h += `<div class="pending">${waiting.length} order${waiting.length > 1 ? 's' : ''} sent. Your coach confirms within 10 minutes.</div>`;
   return { h, v };
@@ -416,12 +430,12 @@ function liveMe() {
   let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
       <div class="badges">${ME.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
-      <div class="coins">${p.coins} <small class="dim">coins</small></div>
+      ${wallet(p.coins)}
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
   h += inAppNote() + claimBox() + `<h2>Season statistics</h2>${statTiles(p)}` + oh;
   if (!owner) {
     h += `<h2>Stats</h2><div class="card">`;
-    for (const s of trainable(p.pos)) h += `<div class="stat"><span>${STATN[s]}${s === MAIN[p.pos] ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(p,s)}%"></i></div><b>${sv(p,s)}</b></div>`;
+    for (const s of trainable(p.pos)) h += statRow(s, sv(p, s), s === MAIN[p.pos]);
     h += `<p class="dim" style="margin:6px 0 0">${ME.claimed ? '★ main stat.' : '★ main stat. Your coins wait for you: claim your player to spend them on training, boots and hats.'}</p></div>`;
   }
   h += `<h2>Diary</h2><div class="card diary">`;
@@ -472,25 +486,15 @@ function meView() {
   let h = `<div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
       <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.perk === 'boots' ? '<span>Golden boots</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
       ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}
-      <div class="coins">${p.coins} <small class="dim">coins</small></div>
+      ${wallet(p.coins)}
       <a class="kbtn" href="#leagues" style="display:inline-block;margin-top:8px">Road to League Two</a></div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}`;
-  h += `<h2>Train · spend coins</h2><div class="card">`;
-  for (const s of stats) {
-    const cost = upgradeCost(sv(p,s));
-    h += `<div class="stat"><span>${STATN[s]}${s === main ? ' ★' : ''}</span><div class="bar"><i style="width:${sv(p,s)}%"></i></div>
-      <b>${sv(p,s)}</b><button class="btn" data-up="${s}" ${p.coins < cost ? 'disabled' : ''}>+1 · ${cost}</button></div>`;
-  }
+  h += `<div class="wbar">${wallet(p.coins)}</div><h2>Train · spend coins</h2><div class="card">`;
+  for (const s of stats) { const cost = upgradeCost(sv(p, s)); h += statRow(s, sv(p, s), s === main, upBtn(s, cost, p.coins >= cost, false)); }
   h += `<p class="dim" style="margin:6px 0 0">★ main stat for your position. Each point costs more than the last.</p>${pending.length ? `<div class="pending">Orders sent: ${pending.join(', ')}. Your coach will confirm within 10 minutes.</div>` : ''}</div>`;
   const owned = p.owned || (p.owned = new Set(['hat:headband']));
-  h += `<h2>Locker · looks only, no game bonus</h2><div class="card"><div class="shop">`;
-  for (const it of SHOP.filter((x) => !x.patron)) {
-    const worn = it.id.startsWith('hat') ? p.style?.hat === it.look.hat : p.style?.bootBody === it.look.bootBody;
-    const has = owned.has(it.id);
-    h += `<div class="item ${worn ? 'on' : ''}"><canvas data-it="${it.id}"></canvas><span>${it.name}</span>
-      <button class="btn ${has ? 'ghost' : ''}" data-buy="${it.id}" ${!has && p.coins < it.price ? 'disabled' : ''}>${worn ? 'Take off' : has ? 'Wear' : it.price + ' coins'}</button></div>`;
-  }
-  h += `</div><p class="dim" style="margin:6px 0 0">Everyone sees your look in the live matches, the highlights and on your card.</p></div>`;
+  h += `<h2>Locker · looks only, no game bonus</h2><div class="card">` + lockerHtml(SHOP.filter((x) => !x.patron), p, (id) => owned.has(id), (pr) => p.coins >= pr);
+  h += `<p class="dim" style="margin:6px 0 0">Everyone sees your look in the live matches, the highlights and on your card.</p></div>`;
   h += `<h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse()) h += `<p><b>Day ${e.day}</b>${e.text}</p>`;
   view.innerHTML = h + '</div>';
