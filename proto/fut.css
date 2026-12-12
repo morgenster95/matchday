@@ -136,3 +136,16 @@ canvas.pv { display: block; width: 100%; max-width: 380px; aspect-ratio: 76 / 46
 .pvbox canvas.pv { display: block; width: 100%; max-width: none; aspect-ratio: 120 / 72; margin: 0; border: 0; background: none; }
 .pvbox .tag { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(11,27,60,.9); color: #fff; font: 400 10px 'Silkscreen', monospace; border: 2px solid var(--line2); }
 .pvbox .who { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 10px; background: rgba(11,27,60,.9); border-top: 2px solid var(--line2); font: italic 400 14px 'Silkscreen', monospace; color: #fff; text-transform: uppercase; }
+
+/* Patreon: support button, greyed perks with BECOME A PATRON, leaderboards */
+.patbtn { display: block; text-align: center; background: linear-gradient(#ffd84a, #e0a100); color: #1a1400 !important; border: 2px solid #fff; font-weight: 700; letter-spacing: .04em; text-decoration: none; }
+.patbtn.small { display: inline-block; padding: 6px 12px; font-size: 13px; }
+.plock .chip, .plock .prow > b { filter: grayscale(1); }
+.plock .chip { opacity: .75; }
+.plock .pvbox { filter: grayscale(.6); }
+.supbtn { background: linear-gradient(#ffd84a, #e0a100) !important; color: #1a1400 !important; text-decoration: none; white-space: nowrap; }
+@media (max-width: 860px) { .supbtn span { display: none; } #hud .supbtn { padding: 6px 10px; } }
+.lbt { width: 100%; border-collapse: collapse; } .lbt tr { cursor: pointer; } .lbt tr:hover { background: rgba(255,255,255,.06); }
+.lbt .rk { width: 28px; color: #ffd84a; font-weight: 700; } .lbt .vv { text-align: right; white-space: nowrap; } .lbt .vv b { color: #fff; }
+.lbt tr:nth-child(-n+3) .rk { font-size: 1.15em; }
+.lbt tr.mine { background: rgba(120,200,40,.2); }

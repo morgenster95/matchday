@@ -20,6 +20,7 @@ const meHandle = (q.get('me') || (LIVE ? localStorage.getItem('pk_me') : '') || 
 const ME = LIVE ? allPlayers.find((p) => p.handle === meHandle) || null : EMPTY ? null : allPlayers.find((p) => p.handle === q.get('me')) || [...team('CZE').squad].sort((a, b) => b.goals - a.goals)[0];
 const EMB = LIVE ? `#embed=1&world=1${EMPTY ? '&anon=1' : ''}${meHandle ? '&me=' + encodeURIComponent(meHandle) : ''}` : EMPTY ? '#embed=1&empty=1&anon=1' : '#embed=1';
 const IG = 'https://www.instagram.com/pixkicker';
+const PATREON = 'https://www.patreon.com/c/PIXKICKER';
 const SOON = `<div class="welcome"><b>KICK-OFF SOON</b><p>Comment your country under any post on our Instagram. You get your own footballer and play for your nation every day.</p><a class="kbtn red" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
 const kit = (c) => `<span class="kit" style="background:${NATIONS[c].kit.shirt};--sh:${NATIONS[c].kit.shorts}"></span>`;
 const nm = (c) => NATIONS[c].name;
@@ -188,12 +189,12 @@ function playerView(handle) {
   if (!p) { view.innerHTML = `<a class="kbtn" href="#nations">◀ Back</a><p class="muted">Player not found.</p>`; return; }
   if (ME && p.handle === ME.handle) { location.replace('#me'); return; }   // your own player: straight to your card with training and shop
   let h = `<a class="kbtn" href="${fromMatch != null ? '#match/' + fromMatch : '#nations/' + p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${fromMatch != null ? 'Back to match' : esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
-    <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span></div>
+    <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span>${p.patron ? `<span>🎗 ${LVN[p.patron] || 'PATRON'}</span>` : ''}</div>
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
 </div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
   for (const k of trainable(p.pos)) h += statRow(k, p.stats[k], k === MAIN[p.pos]);
-  h += `</div><h2>Diary</h2><div class="card diary">`;
+  h += `</div><div class="card plock supcard"><b>🎗 Patron looks</b><p class="dim small" style="margin:4px 0 8px">Every player can unlock goal celebrations, boot trails and a card frame.</p><a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">BECOME A PATRON</a></div><h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
   view.innerHTML = h + '</div>';
   paintCards(view, () => p, lookOf);
@@ -421,9 +422,9 @@ function patronBox(v) {
   const row = (type, title) => `<div class="prow"><b>${title}</b><div class="pvbox"><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><span class="tag">PREVIEW</span><div class="who"><b>${(PERKS[type].find((x) => x.id === first(type)) || {}).name || ''}</b></div></div><div class="chips">` +
     `<button class="chip ${!perks[type] ? 'on' : ''} ${pat ? '' : 'lock'}" data-perk="${type}:" ${pat ? '' : 'data-lock="1"'}>None</button>` +
     PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with Patreon.'}</p></div>`;
-  let h = `<h2>🎗 Patron perks</h2><div class="card">`;
-  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Support PIXKICKER on Patreon to unlock goal celebrations, boot trails, a card frame, and with Chairman a message on the LED boards around the pitch. Send your Instagram name to @pixkicker after you join.</p>`;
-  else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>`;
+  let h = `<h2>🎗 Patron perks</h2><div class="card ${pat ? '' : 'plock'}">`;
+  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Goal celebrations, boot trails, a card frame, and with Chairman a message on the LED boards around the pitch. Looks only, they never change a match. Tap an option to see a preview.</p><a class="kbtn patbtn" href="${PATREON}" target="_blank" rel="noopener">🎗 BECOME A PATRON</a><p class="dim small" style="margin:6px 0 8px">After you join, send your Instagram name and tier to @pixkicker. We switch your perks on within a day.</p>`;
+  else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>${top ? '' : `<a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">⬆ UPGRADE ON PATREON</a>`}`;
   h += row('cel', 'Goal celebration') + row('trail', 'Boot trail');
   h += `<div class="prow"><b>Card frame</b><div class="chips"><button class="chip ${perks.frame !== 'off' ? 'on' : ''}" data-perk="frame:" ${pat ? '' : 'disabled'}>On</button><button class="chip ${perks.frame === 'off' ? 'on' : ''}" data-perk="frame:off" ${pat ? '' : 'disabled'}>Off</button></div></div>`;
   h += `<div class="prow"><b>Message on the LED boards</b>${top ? '' : '<p class="dim small" style="margin:4px 0">🎗 CHAIRMAN only: your own message scrolls on the stadium boards.</p>'}<input id="ledIn" maxlength="40" placeholder="${top ? 'up to 40 letters, numbers, . , ! ? - :' : 'for Chairman'}" value="${(perks.msg || '').replace(/"/g, '')}" ${top ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${top ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +
@@ -434,7 +435,7 @@ function liveMe() {
   if (!acct.known) { loadAcct().then(() => curTab === 'me' && liveMe()); }
   if (!ME) {
     view.innerHTML = `${EMPTY ? SOON : ''}<h2>Find your player</h2><div class="card"><p class="dim" style="margin:0 0 8px">Type your Instagram name, open your player, then tap Claim. No player yet? Comment your country under any post of @pixkicker.</p>
-      <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${inAppNote()}${claimBox()}`;
+      <input id="meIn" list="handles" autocomplete="off" placeholder="your.instagram.name" style="width:100%"><button class="kbtn" id="meGo" style="width:100%;margin-top:8px">Show my player</button><p id="meErr" class="live small"></p></div>${inAppNote()}${claimBox()}<h2>🎗 Patron perks</h2><div class="card plock"><p class="dim" style="margin:0 0 8px">Claimed players can pick goal celebrations, boot trails and a card frame. Those are for patrons.</p><a class="kbtn patbtn" href="${PATREON}" target="_blank" rel="noopener">🎗 BECOME A PATRON</a></div>`;
     const go = () => { const v = $('#meIn').value.trim().toLowerCase().replace('@', ''); if (!allPlayers.some((p) => p.handle === v)) { $('#meErr').textContent = 'Not found yet. New players show up within 10 minutes.'; return; } localStorage.setItem('pk_me', v); location.hash = 'me'; location.reload(); };
     $('#cpLink') && ($('#cpLink').onclick = () => { navigator.clipboard?.writeText(location.origin + '/#me').catch(() => {}); $('#cpLink').textContent = 'Copied. Paste it in Safari'; });
     $('#meGo').onclick = go; $('#meIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -599,13 +600,43 @@ if (LIVE && !EMPTY) { $('#claimBtn').textContent = 'Claim my player'; $('#claimB
 $('#claimBtn').onclick = () => claim();
 $('#claimBtn2') && ($('#claimBtn2').onclick = () => claim());
 
+
+// ---------- leaderboards: best individual players, by role ----------
+const TOPS = {
+  ALL: { name: 'All', boards: [['Goals', (p) => p.goals, ' goals'], ['Assists', (p) => p.assists, ' ast'], ['Player of match', (p) => p.motm || 0, ' awards'], ['Rating', (p) => p.rating ?? rating(p), '']] },
+  FWD: { name: 'Strikers', boards: [['Goals', (p) => p.goals, ' goals'], ['Shots on target', (p) => (p.st || {}).onTarget || 0, ' on target'], ['Hat-tricks', (p) => (p.st || {}).hat || 0, ' hat-tricks']] },
+  MID: { name: 'Midfielders', boards: [['Goals + assists', (p) => p.goals + p.assists, ' G+A'], ['Assists', (p) => p.assists, ' ast'], ['Passes', (p) => (p.st || {}).passOk || 0, ' passes']] },
+  DEF: { name: 'Defenders', boards: [['Clean sheets', (p) => (p.st || {}).cs || 0, ' clean'], ['Tackles', (p) => (p.st || {}).tackles || 0, ' tackles']] },
+  GK: { name: 'Goalkeepers', boards: [['Saves', (p) => (p.st || {}).saves || 0, ' saves'], ['Clean sheets', (p) => (p.st || {}).cs || 0, ' clean']] },
+};
+let topRole = 'ALL', topBoard = 0;
+function topView() {
+  const R = TOPS[topRole], B = R.boards[Math.min(topBoard, R.boards.length - 1)];
+  const pool = allPlayers.filter((p) => topRole === 'ALL' || p.pos === topRole);
+  const rows = pool.map((p) => ({ p, v: B[1](p) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v || (b.p.apps || 0) - (a.p.apps || 0) || a.p.handle.localeCompare(b.p.handle)).slice(0, 20);
+  const mine = ME ? pool.map((p) => ({ p, v: B[1](p) })).sort((a, b) => b.v - a.v).findIndex((x) => x.p.handle === ME.handle) : -1;
+  let h = `<h2>Leaderboards</h2><div class="chips" style="margin-bottom:6px">${Object.entries(TOPS).map(([k, r]) => `<button class="chip ${k === topRole ? 'on' : ''}" data-role="${k}">${r.name}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:8px">${R.boards.map((b, i) => `<button class="chip ${i === topBoard ? 'on' : ''}" data-bd="${i}">${b[0]}</button>`).join('')}</div>
+    <div class="card"><table class="lbt">`;
+  rows.forEach((x, i) => {
+    const m = ME && x.p.handle === ME.handle;
+    h += `<tr class="${m ? 'mine' : ''}" data-h="${esc(x.p.handle)}"><td class="rk">${i + 1}</td><td class="n">${kit(x.p.nation)} ${esc(x.p.handle)}${x.p.patron ? ' <span class="gm" title="Patron">🎗</span>' : ''}</td><td class="n dim">${x.p.pos}</td><td class="vv"><b>${x.v}</b><span class="dim">${B[2]}</span></td></tr>`;
+  });
+  if (!rows.length) h += `<tr><td class="dim">Nobody on this board yet. It fills up after the first matches.</td></tr>`;
+  h += `</table>${mine >= 20 ? `<p class="dim small" style="margin:6px 0 0">You are number ${mine + 1} on this board.</p>` : ''}</div><p class="dim small">Best individual players in all of PIXKICKER, counted after every match.</p>`;
+  view.innerHTML = h;
+  view.querySelectorAll('[data-role]').forEach((b) => b.onclick = () => { topRole = b.dataset.role; topBoard = 0; topView(); });
+  view.querySelectorAll('[data-bd]').forEach((b) => b.onclick = () => { topBoard = +b.dataset.bd; topView(); });
+  view.querySelectorAll('tr[data-h]').forEach((r) => r.onclick = () => { location.hash = `player/${r.dataset.h}`; });
+}
+
 let curTab = 'matches';
 function route() {
   const [tab, arg] = (location.hash.slice(1) || 'matches').split('/');
   curTab = tab;
   if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView }[tab] || matchesView)();
   view.scrollTop = 0; if (tab !== 'matches') scrollTo(0, 0);
   document.body.classList.toggle('sheet', tab !== 'matches');
 }
