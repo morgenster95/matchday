@@ -278,3 +278,17 @@ test('substitutes: minutes, tackles, passes and clean sheets follow the minutes 
   const keepers = m.played[0].filter((p) => p.pos === 'GK');
   assert.equal(keepers.reduce((t, p) => t + m.stats[p.handle].conceded, 0), m.events.filter((e) => e.type === 'goal' && e.team === 1).length, 'the goals conceded add up over the keepers');
 });
+
+test('TRAIN: +15 coins once a day under a training post, a non-player is told what to do first', async () => {
+  const { newState, applyComment, TRAIN_COINS } = await import('../engine/game.js');
+  const st = newState(); st.trainPosts = ['T1'];
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  let r = applyComment(st, { id: 'c0', text: 'TRAIN', username: 'newbie', mediaId: 'T1' }, now);
+  assert.equal(r.type, 'needplayer'); assert.ok(!st.players.newbie);
+  applyComment(st, { id: 'c1', text: 'Brazil', username: 'ann', mediaId: 'X' }, now);
+  const c0 = st.players.ann.coins;
+  r = applyComment(st, { id: 'c2', text: 'train', username: 'ann', mediaId: 'X' }, now); assert.equal(r, null, 'TRAIN elsewhere is ignored');
+  r = applyComment(st, { id: 'c3', text: 'TRAIN 💪', username: 'ann', mediaId: 'T1' }, now); assert.equal(r.type, 'train'); assert.equal(st.players.ann.coins, c0 + TRAIN_COINS);
+  r = applyComment(st, { id: 'c4', text: 'train', username: 'ann', mediaId: 'T1' }, now + 3600e3); assert.equal(r.type, 'trained'); assert.equal(st.players.ann.coins, c0 + TRAIN_COINS);
+  r = applyComment(st, { id: 'c5', text: 'train', username: 'ann', mediaId: 'T1' }, now + 24 * 3600e3); assert.equal(r.type, 'train', 'the next day again');
+});

@@ -287,6 +287,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
   if (code) return { type: 'claim', code, handle, player: p || null };
   const { nations } = nationsIn(text);
   if (!p) {
+    if ((hasWord(text, 'train') || hasWord(text, 'training')) && (state.trainPosts || []).includes(c.mediaId)) return { type: 'needplayer', reply: `@${handle}, training is for players. Comment your country on one of our other posts to get your footballer first, then come back here and comment TRAIN. 💪` };
     if (nations.length > 1) return { type: 'ask', reply: `@${handle}, we spotted ${nations.slice(0, 3).map(nationName).join(' and ')} in your comment. Which country do you play for? Comment just one and your footballer is ready.` };
     if (nations.length === 0) {
       const t = text.trim();
