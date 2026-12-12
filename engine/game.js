@@ -304,7 +304,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
     state.players[handle] = np;
     const nm = nextMatch(state, nation, nowMs);
     addEntry(np, state.day, `Signed for ${nationName(nation)} today as a ${POSN[pos]}. The shirt fits. A welcome gift of ${START_COINS} coins is in the locker. First match ${nm.when}${vsOpp(nm)}.`);
-    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to change the role, train and shop.` };
+    return { type: 'enlist', player: np, reply: `⚽ Welcome to ${nationName(nation)}, @${handle}! You're a ${POSN[pos]} now. First match ${nm.when}${vsOpp(nm)}. Claim your player on ${SITE} to change the role, train and shop. Don't forget to follow @pixkicker for match news! 🔔` };
   }
   if (!p.igId && c.userId) p.igId = c.userId;
   // TRAIN counts only under our training posts (queue items with train: true, user 10. 12.); elsewhere it is ignored
