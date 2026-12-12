@@ -473,12 +473,15 @@ function buildFromPath(e, ti, opts = {}) {
   if (!steps.length) return { st, last: null };
   const d = dirOf(ti), gx = goalX(ti), k0 = `${e.minute}${e.player}`;
   const first = steps[0], f0 = spotOf(ti, first.z, first.lane, k0 + 0);
+  if (!['corner', 'freekick'].includes(first.act)) st.push(Step.call(() => {   // the move starts where the ball is: no long flight from nowhere
+    const bx = S.ball.x, by = S.ball.y; if (Math.hypot(f0.x - bx, f0.y - by) > 22) { const r = 22 / Math.hypot(f0.x - bx, f0.y - by); f0.x = bx + (f0.x - bx) * r; f0.y = by + (f0.y - by) * r; } }));
   if (first.act === 'corner') st.push(Step.call(() => { toast('CORNER', '#cfe8ff', 1.6); first.a.x = gx - d * 0.6; first.a.y = first.lane === 0 ? (d === 1 ? 1.5 : 66.5) : (d === 1 ? 66.5 : 1.5); first.a.force = null; S.ball.x = first.a.x; S.ball.y = first.a.y; give(first.a); }), Step.wait(0.5));
   else if (first.act === 'freekick') st.push(Step.call(() => { toast('FREE KICK', '#cfe8ff', 1.6); first.a.x = f0.x; first.a.y = f0.y; first.a.force = null; S.ball.x = f0.x; S.ball.y = f0.y; give(first.a); }), Step.wait(0.7));
   else st.push(Step.intercept(ti), { start() { if (S.ball.holder === first.a) { this.ok = true; return; } this.s = passAt(first.a, f0.x, f0.y, 22); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } }, carry(0.35));
   let last = first.a;
   for (const q of steps.slice(1)) {
     const at = spotOf(ti, q.z, q.lane, k0 + q.i);
+    if (q.act === 'back' && q !== steps[0]) { st.push(carry(0.5, at.x, at.y)); last = q.a === last ? last : last; continue; }   // no pass backwards in front of goal: keep the ball and move on
     if (q.act === 'dribble' || q.a === last && q.act !== 'wall') { st.push(carry(0.9, at.x, at.y)); last = q.a; continue; }
     if (q.act === 'crossFrom') { st.push(carry(0.8, at.x, at.y)); continue; }
     if (q.act === 'rebound' || q.act === 'cross') { last = q.a; continue; }   // the finish takes it from here
@@ -542,7 +545,9 @@ function phaseSteps(ph) {
       st.push({ start() {
         const ti = holderTeam() < 0 ? ph.team : holderTeam();
         const opts = mates(ti).filter((q) => !q.gk && q !== S.ball.holder);
-        const fwd = opts.filter((q) => dirOf(ti) * (q.x - S.ball.x) > -6);
+        const near = Math.abs(goalX(ti) - S.ball.x) < 38;   // in the attacking third: only forward or sideways, never back
+        const fwd = opts.filter((q) => dirOf(ti) * (q.x - S.ball.x) > (near ? 1 : -6));
+        if (near && !fwd.length) { this.s = Step.dribble(0.8, goalX(ti) - dirOf(ti) * 12, 34); this.s.start(); return; }
         const to = S.rng.pick(fwd.length ? fwd : opts);
         this.s = Step.passTo(to, 22); this.s.start();
       }, update(dt) { return this.s.update(dt); } });
