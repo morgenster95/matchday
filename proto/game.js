@@ -348,7 +348,7 @@ const Step = {
     start() { const a = byHandle(ev.player); this.t = 1.6; if (a) { a.force = null; toast(`OFFSIDE - ${a.label}`, '#ffd27a', 1.8); sfx.whistle(1); } },
     update(dt) { this.t -= dt; return this.t <= 0; },
   }),
-  foul: (h, label = 'YELLOW CARD', color = '#f2d22e') => ({
+  foul: (h, label = 'YELLOW CARD', color = '#f2d22e', card = true) => ({
     start() {
       const a = byHandle(h); this.a = a; this.t = 2.2; S.foulA = a;
       const victims = S.actors.filter((q) => q.ti !== a.ti && !q.gk);
@@ -359,7 +359,7 @@ const Step = {
       this.t -= dt;
       if (!this.hit && Math.hypot(this.a.x - this.v.x, this.a.y - this.v.y) < 1.6) {
         this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
-        toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1); this.a.card = { c: color, until: S.t + 3 };
+        toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1); if (card) this.a.card = { c: color, until: S.t + 3 };
       }
       if (this.t <= 0) { this.a.force = null; S.foulA = null; return true; }
       return false;
@@ -374,6 +374,35 @@ const Step = {
     update(dt) { this.t -= dt; return this.t <= 0; },
   }),
   call: (fn) => ({ start() { fn(); }, update() { return true; } }),
+  block: (ev) => ({   // a shot charged down: a defender throws himself in the way, the ball spins off for a corner
+    start() {
+      const a = S.ball.holder, ti = a ? a.ti : ev.team, d = dirOf(ti), b = byHandle(ev.blocker) || nearest(S.actors.filter((q) => q.ti !== ti && !q.gk), S.ball.x, S.ball.y);
+      this.b = b; this.t = 1.6; this.hit = false;
+      const bx = clamp(S.ball.x + d * 3.5, 2, 103), by = S.ball.y + (S.rng() - 0.5) * 2;
+      if (b) { b.x = clamp(bx + d * 1.2, 2, 103); b.y = by; b.force = { x: bx, y: by, sp: 10 }; b.anim = 'fall'; b.animT = 0.9; }
+      if (a) { a.anim = 'kick'; a.animT = 0.3; }
+      launch(bx, by, 30, 0.5);
+    },
+    update(dt) {
+      this.t -= dt;
+      if (!this.hit && S.ball.mode !== 'fly') { this.hit = true; sfx.save(); toast(`BLOCKED - ${this.b?.label || ''}`, '#9be3ff', 1.8); launch(clamp(S.ball.x + (S.rng() < 0.5 ? -6 : 6), 2, 103), S.ball.y < 34 ? 1 : 67, 18, 3); }
+      if (this.t <= 0) { if (this.b) this.b.force = null; return true; }
+      return false;
+    },
+  }),
+  claim: (ev, crosserTi) => ({   // the keeper comes off his line and catches the cross
+    start() {
+      const k = byHandle(ev.player) || S.actors.find((q) => q.ti !== crosserTi && q.gk); this.k = k; this.t = 2;
+      const gx = goalX(crosserTi), d = dirOf(crosserTi), x = gx - d * 7, y = 34 + (S.rng() - 0.5) * 8;
+      if (S.ball.holder) { S.ball.holder.anim = 'kick'; S.ball.holder.animT = 0.3; }
+      launch(x, y, 20, 7); if (k) k.force = { x, y, sp: 9 }; this.caught = false;
+    },
+    update(dt) {
+      this.t -= dt;
+      if (!this.caught && S.ball.mode !== 'fly' && this.k) { this.caught = true; give(this.k); this.k.force = null; this.k.anim = 'cheer'; this.k.animT = 0.5; sfx.save(); toast(`CLAIMED - ${this.k.label}`, '#9be3ff', 1.6); }
+      return this.t <= 0;
+    },
+  }),
 };
 
 // ---- live commentary: a phrase from proto/commentary.js tied to what just happened (not in recorded promos)
@@ -417,6 +446,85 @@ function nextLivePhase() {
   return { kind: 'filler', team: S.rng() < 0.5 ? 0 : 1, m0: min, m1: min };
 }
 
+// ---------- engine v4: the move is drawn as it was played (e.path = [handle, action, zone, lane] of the attack, from sim/play4.js) ----------
+// zone 0 = own box ... 4 = the opponents' box; lane 0/1/2 = left/centre/right as the team attacks
+const ZX = [95, 72, 52, 31, 12];
+function spotOf(ti, z, lane, k = 0) {
+  const d = dirOf(ti), gx = goalX(ti), j = (hash(`${k}`) % 1000) / 1000 - 0.5;
+  let along = ZX[z] + j * 6, side = [12, 34, 56][lane] + j * 8;
+  if (z === 4 && lane !== 1) { along = 6 + Math.abs(j) * 6; side = lane === 0 ? 7 + Math.abs(j) * 5 : 61 - Math.abs(j) * 5; }   // the wide man in the box goes to the byline
+  return { x: clamp(gx - d * along, 2, 103), y: clamp(d === 1 ? side : 68 - side, 3, 65) };
+}
+// a pass to a spot: the ball goes there, the receiver runs onto it (waits for him a moment if he is late)
+const passAt = (a, x, y, sp = 24, arc = 0, run = 14) => ({
+  start() { if (!a) { this.done = true; return; } if (S.ball.holder) { S.ball.holder.anim = 'kick'; S.ball.holder.animT = 0.25; } launch(x, y, sp, arc); a.force = { x, y, sp: run }; this.w = 0; },
+  update(dt) {
+    if (this.done) return true;
+    if (S.ball.mode === 'fly') return false;
+    this.w += dt; if (Math.hypot(a.x - x, a.y - y) < 2.2 || this.w > 1.1) { give(a); a.force = null; return true; }
+    return false;
+  },
+});
+const carry = (t, x, y) => Step.dribble(t, x, y);
+// the build-up of an attack from its path; returns the steps and the last man on the ball (the shooter's passer or the shooter)
+function buildFromPath(e, ti, opts = {}) {
+  const st = [], P = (e.path || []).map(([h, act, z, lane], i) => ({ a: byHandle(h), act, z, lane, i })).filter((q) => q.a && q.a.ti === ti);
+  const steps = opts.last ? P.slice(-opts.last) : P;
+  if (!steps.length) return { st, last: null };
+  const d = dirOf(ti), gx = goalX(ti), k0 = `${e.minute}${e.player}`;
+  const first = steps[0], f0 = spotOf(ti, first.z, first.lane, k0 + 0);
+  if (first.act === 'corner') st.push(Step.call(() => { toast('CORNER', '#cfe8ff', 1.6); first.a.x = gx - d * 0.6; first.a.y = first.lane === 0 ? (d === 1 ? 1.5 : 66.5) : (d === 1 ? 66.5 : 1.5); first.a.force = null; S.ball.x = first.a.x; S.ball.y = first.a.y; give(first.a); }), Step.wait(0.5));
+  else if (first.act === 'freekick') st.push(Step.call(() => { toast('FREE KICK', '#cfe8ff', 1.6); first.a.x = f0.x; first.a.y = f0.y; first.a.force = null; S.ball.x = f0.x; S.ball.y = f0.y; give(first.a); }), Step.wait(0.7));
+  else st.push(Step.intercept(ti), { start() { if (S.ball.holder === first.a) { this.ok = true; return; } this.s = passAt(first.a, f0.x, f0.y, 22); this.s.start(); }, update(dt) { return this.ok || this.s.update(dt); } }, carry(0.35));
+  let last = first.a;
+  for (const q of steps.slice(1)) {
+    const at = spotOf(ti, q.z, q.lane, k0 + q.i);
+    if (q.act === 'dribble' || q.a === last && q.act !== 'wall') { st.push(carry(0.9, at.x, at.y)); last = q.a; continue; }
+    if (q.act === 'crossFrom') { st.push(carry(0.8, at.x, at.y)); continue; }
+    if (q.act === 'rebound' || q.act === 'cross') { last = q.a; continue; }   // the finish takes it from here
+    const sp = q.act === 'through' ? 26 : q.act === 'long' ? 24 : q.act === 'cutback' || q.act === 'square' || q.act === 'wall' ? 22 : 21;
+    const lead = q.act === 'through' ? { x: clamp(at.x + d * 4, 2, 103), y: at.y } : at;
+    if (q.act === 'cutback') { lead.x = gx - d * (10 + (hash(k0 + 'cb') % 5)); lead.y = 34 + ((hash(k0 + 'cy') % 9) - 4); }
+    if (q.act === 'square') { lead.x = gx - d * (9 + (hash(k0 + 'sq') % 6)); lead.y = 34 + ((hash(k0 + 'sy') % 15) - 7); }
+    st.push(passAt(q.a, lead.x, lead.y, sp, q.act === 'long' ? 5 : 0, q.act === 'through' ? 16 : 14));
+    last = q.a;
+    const isLast = q === steps.at(-1);
+    if (!isLast) st.push(carry(q.act === 'wall' ? 0.15 : 0.35));
+  }
+  return { st, last };
+}
+// the finish of a v4 chance: first time, after a touch, one on one, a header or a volley, a tap-in; or a block
+function v4Shot(e) {
+  const ti = e.team, d = dirOf(ti), gx = goalX(ti), shooter = byHandle(e.player); if (!shooter) return null;
+  const { st, last } = buildFromPath(e, ti);
+  const kind = e.kind, k0 = `${e.minute}${e.player}`;
+  if (kind === 'header' || kind === 'volley' || kind === 'scramble') {
+    const crosser = last && last !== shooter ? last : byHandle(e.assist) || null, by = 34 + ((hash(k0 + 'h') % 13) - 6);
+    if (crosser && crosser !== shooter) { const wing = e.path.find((p) => p[1] === 'corner') ? null : spotOf(ti, 3, (hash(k0) % 2) ? 0 : 2, k0 + 'w'); if (wing) st.push(carry(0.9, gx - d * 14, wing.y < 34 ? 6 : 62)); }
+    st.push(passAt(shooter, gx - d * (kind === 'scramble' ? 5 : 8 + (hash(k0 + 'd') % 5)), by, 22, kind === 'scramble' ? 2 : 7, 13));
+    st.push(Step.call(() => toast(kind === 'header' ? 'HEADER!' : kind === 'volley' ? 'VOLLEY!' : 'SCRAMBLE IN THE BOX', '#ffe28a', 1.2)));
+  } else if (kind === 'tap') {
+    st.push(Step.call(() => { const x = gx - d * (4 + (hash(k0) % 3)), y = 34 + e.y * 5; S.ball.x = x; S.ball.y = y; S.ball.mode = 'loose'; S.ball.holder = null; shooter.force = { x, y, sp: 15 }; }), { update() { if (Math.hypot(shooter.x - S.ball.x, shooter.y - S.ball.y) < 1.5) { give(shooter); shooter.force = null; return true; } return false; } });
+  } else if (kind === 'oneone') {
+    st.push(Step.call(() => { const kp = S.actors.find((q) => q.ti !== ti && q.gk); if (kp) kp.force = { x: gx - d * 6, y: 34, sp: 9 }; toast('ONE ON ONE', '#ffe28a', 1.2); }), carry(1.0, gx - d * 11, 34 + e.y * 5));
+  } else if (kind === 'box') {
+    if (S.ball.holder !== shooter) st.push(passAt(shooter, gx - d * 16, 34 + e.y * 8, 22));
+    st.push(carry(0.8, gx - d * (11 + (hash(k0) % 5)), 34 + e.y * 6));
+  } else if (kind === 'long') {
+    if (S.ball.holder !== shooter) st.push(passAt(shooter, gx - d * (24 + (hash(k0) % 6)), 34 + e.y * 12, 22));
+    st.push(carry(0.4));
+  } else if (kind === 'freekick') {
+    st.push(Step.call(() => { const x = gx - d * (20 + (hash(k0) % 5)), y = 34 + e.y * 10; shooter.x = x - d * 1; shooter.y = y; S.ball.x = x; S.ball.y = y; give(shooter); toast('FREE KICK', '#cfe8ff', 1.6); }), Step.wait(1.0));
+  } else if (kind === 'counter') {
+    if (S.ball.holder !== shooter) st.push(passAt(shooter, gx - d * 30, 34 + e.y * 12, 24, 0, 15));
+    st.push(Step.call(() => toast('COUNTER-ATTACK', '#ffe28a', 1.2)), carry(1.4, gx - d * (11 + (hash(k0) % 4)), 34 + e.y * 5));
+  } else if (S.ball.holder !== shooter && !last) {   // first time / cut-back without a recorded pass: lay it off to him
+    st.push(passAt(shooter, gx - d * 12, 34 + e.y * 6, 22));
+  }
+  if (e.type === 'block') { st.push(Step.block(e)); return st; }
+  st.push(Step.shot(e));
+  return st;
+}
 function phaseSteps(ph) {
   S.goalBuild = ph.kind === 'goal' && !ph.ev.trick ? ph.ev : null;
   if (ph.kind === 'liveHT') {
@@ -441,6 +549,28 @@ function phaseSteps(ph) {
       st.push(Step.dribble(0.6 + S.rng() * 0.6));
     }
     return st;
+  }
+  if (ph.ev && ph.ev.path && ph.ev.kind && !(ph.kind === 'goal' && ph.ev.trick && MT[ph.ev.trick]) && !ph.ev.pen && ['goal', 'save', 'miss', 'block'].includes(ph.kind)) {   // engine v4: the real move
+    const e = ph.ev, st = v4Shot(e);
+    if (st) {
+      if (e.type === 'goal') st.push(Step.call(() => { bigText(['GOAL!', `${byHandle(e.player).label} ${e.minute}'`, e.assist ? `ASSIST ${byHandle(e.assist)?.label || ''}` : '']); addLog(`${e.minute}' GOAL ${NATIONS[e.team ? S.a : S.h].name.toUpperCase()} - ${byHandle(e.player).label}`); commentGoal(e); }), Step.celebrate(e.player, e.celebrate === 'backflip'), Step.reset(e.team ? 0 : 1));
+      else if (e.type === 'block') st.push(Step.call(() => { addLog(`${e.minute}' shot blocked by ${byHandle(e.blocker)?.label || ''}`); comment('tackle', { ...e, player: e.blocker }); }), Step.wait(0.3));
+      else { st.push(Step.settle(), Step.call(() => { toast(e.type === 'save' ? `SAVE - ${byHandle(e.keeper)?.label}` : `WIDE - ${byHandle(e.player).label}`, '#cfe8ff', 1.6); addLog(`${e.minute}' ${e.type === 'save' ? 'save by ' + byHandle(e.keeper)?.label : 'chance for ' + byHandle(e.player).label}`); comment(e.type === 'save' ? 'save' : 'miss', e); }), Step.wait(0.4)); if (e.type === 'miss') st.push(Step.goalKick(e.team ? 0 : 1)); }
+      return st;
+    }
+  }
+  if (ph.kind === 'claim' && ph.ev.path) { const e = ph.ev, ti = e.team ? 0 : 1, { st } = buildFromPath(e, ti, { last: 2 }); st.push(Step.claim(e, ti), Step.call(() => { addLog(`${e.minute}' ${byHandle(e.player)?.label || ''} claims the cross`); comment('save', { ...e, keeper: e.player }); }), Step.wait(0.3)); return st; }
+  if ((ph.kind === 'intercept' || ph.kind === 'tackle' || ph.kind === 'foul') && ph.ev.path) {   // v4: the defender reads the move and wins the ball (or brings the man down)
+    const e = ph.ev, ti = e.team ? 0 : 1, { st } = buildFromPath(e, ti, { last: 2 }), dfd = byHandle(e.player);
+    if (ph.kind === 'intercept' && dfd) {
+      st.push({ start() { const h = S.ball.holder, mates2 = S.actors.filter((q) => q.ti === ti && !q.gk && q !== h), to = nearest(mates2, h ? h.x + dirOf(ti) * 12 : 52, h ? h.y : 34) || mates2[0];
+        const mx = (S.ball.x + to.x) / 2, my = (S.ball.y + to.y) / 2; dfd.force = { x: mx, y: my, sp: 15 }; if (h) { h.anim = 'kick'; h.animT = 0.25; } launch(mx, my, 20, 0); },
+        update() { if (S.ball.mode === 'fly') return false; give(dfd); dfd.force = null; toast(`INTERCEPTED - ${dfd.label}`, '#9be3ff', 1.6); return true; } });
+      st.push(Step.call(() => { addLog(`${e.minute}' ${dfd.label} intercepts`); comment('tackle', e); }), Step.dribble(0.6), Step.wait(0.2));
+      return st;
+    }
+    if (ph.kind === 'tackle') { st.push(Step.tackle(e), Step.call(() => { addLog(`${e.minute}' tackle ${dfd?.label || ''}`); comment('tackle', e); }), Step.wait(0.3)); return st; }
+    st.push(Step.foul(e.player, 'FOUL', '#ffd27a', false), Step.call(() => addLog(`${e.minute}' foul by ${dfd?.label || ''}, free kick`)), Step.wait(0.3)); return st;
   }
   if (ph.kind === 'goal' || ph.kind === 'save' || ph.kind === 'miss') {
     const e = ph.ev;
@@ -621,6 +751,10 @@ function update(dt) {
     } else {
       tx = home.x + (b.x - 52.5) * 0.55 + Math.sin((S.minute + S.t * 0.25 + a.slot) * 0.7) * 1.2;
       ty = home.y + (b.y - 34) * 0.3;
+      // the side with the ball pushes up and its forwards and midfielders join the attack near the box; the other side drops a little
+      const att = holderTeam() === a.ti, deep = att ? dirOf(a.ti) * (b.x - 52.5) : 0;
+      if (att) { tx += dirOf(a.ti) * (a.slot >= 5 ? 7 : 3); if (deep > 20 && a.slot >= 5) { tx += dirOf(a.ti) * 5; ty = 34 + (ty - 34) * 0.7; } }
+      else if (holderTeam() >= 0) tx -= dirOf(a.ti) * 2;
     }
     tx = clamp(tx, -3, 108); ty = clamp(ty, 1, 67);
     if (a.anim === 'fall' || (a.anim === 'dive' && a.animT > 0 && !a.force)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; continue; }

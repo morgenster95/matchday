@@ -1,5 +1,6 @@
 import { simulatePlay } from './play.js';
-import { simulatePlay as simulatePlayV2 } from './play2.js';   // frozen engine v2: matches locked with it replay exactly as played
+import { simulatePlay as simulatePlayV2 } from './play2.js';
+import { simulatePlay4 } from './play4.js';   // engine v4 (locks with v4: true)   // frozen engine v2: matches locked with it replay exactly as played
 import { EXTRA } from './countries.js';
 // PIXKICKER: match simulation (prototype).
 // One shared module for the daily tick, the web replay and the balance tests.
@@ -194,7 +195,7 @@ export function playMatch(home, away, rng, tune = TUNE) {
   // ---- substitutions (only when the lock says so): real players on the bench come on every 15 match minutes (about 5 real minutes),
   // so as many real players as possible get on the pitch. The shots, goals and scores above are not changed: only WHO did it is,
   // when the shooter has been replaced by then. A sub takes the shirt (position) of the player he replaces.
-  const v3 = !!home.v3;
+  const v4 = !!home.v4, v3 = !!home.v3 || v4;   // v4 keeps every v3 rule outside the play itself (subs, lead curve)
   const played = [H.xi.slice(), A.xi.slice()], subEvents = [], occ = [[], []];
   const slotOf = [new Map(), new Map()];
   [H, A].forEach((T, ti) => T.xi.forEach((p, k) => { slotOf[ti].set(p.handle, k); occ[ti].push([{ m: 0, p }]); }));
@@ -244,14 +245,14 @@ export function playMatch(home, away, rng, tune = TUNE) {
       if (goal) score[ti]++;
     }
   };
-  if (home.v2 || home.v3) {   // engine v2/v3: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
+  if (home.v2 || home.v3 || home.v4) {   // engine v2/v3: the match is played zone by zone with the skills of the players on the pitch (sim/play.js)
     const fans = [1 + Math.min(0.03, 0.006 * Math.log2(1 + (home.squad.length || 0))), 1 + Math.min(0.03, 0.006 * Math.log2(1 + (away.squad.length || 0)))];
     // diminishing returns: the stronger side's lead counts less and less the bigger it is (rating gap 10 -> ~7, 20 -> ~11, 40 -> ~17 points),
     // so a big lead is still very likely to win but a weaker team always keeps a real chance
     const meanOv = (ti) => { const xi = lineupAt(ti, 1); return xi.reduce((t, p) => t + overall(p), 0) / xi.length; };
     const gap = meanOv(0) - meanOv(1), big = Math.abs(gap), cut = big - (v3 ? leadEffect(big) : LEAD_V2.a * Math.log(1 + big / LEAD_V2.b)), strong = gap > 0 ? 0 : 1;
     const lineupC = (ti, m) => { const xi = lineupAt(ti, m); if (ti !== strong || cut <= 0) return xi; return xi.map((p) => ({ ...p, stats: Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, k === 'gk' && p.pos !== 'GK' ? v : Math.max(1, v - cut)])) })); };
-    const pl = (v3 ? simulatePlay : simulatePlayV2)({ lineup: lineupC, rng, form: [formH, formA], fans });
+    const pl = (v4 ? simulatePlay4 : v3 ? simulatePlay : simulatePlayV2)({ lineup: lineupC, rng, form: [formH, formA], fans });
     events.push(...pl.events); score[0] = pl.score[0]; score[1] = pl.score[1];
   } else {
     side(H, A, formH, shareH, 0);
@@ -283,6 +284,8 @@ export function playMatch(home, away, rng, tune = TUNE) {
     if (v3 && e.type === 'goal') { if (e.assist === e.player) e.assist = null; if (e.chain) e.chain = e.chain.filter((h) => h !== e.player); }   // a substitute can take two shirts of the same build-up
     if (e.keeper) e.keeper = who(oi, e.keeper, m);
     if (e.victim) e.victim = who(oi, e.victim, m);
+    if (e.blocker) e.blocker = who(oi, e.blocker, m);
+    if (e.path) e.path = e.path.map(([h, ...r]) => [who(e.type === 'claim' || e.type === 'tackle' || e.type === 'intercept' || e.type === 'foul' ? oi : ti, h, m), ...r]);
   } };
   fix();
   if (v3) for (const e of events) if (e.type === 'goal' && e.assist === e.player) e.assist = null;   // a one-two or a corner taken and headed by the same man: nobody assisted (no random numbers touched)
@@ -318,8 +321,8 @@ export function playMatch(home, away, rng, tune = TUNE) {
   for (const [ti, T] of [[0, H], [1, A]]) {
     const O = ti ? H : A;
     if (x2() < 0.07) events.push({ minute: minute(), team: ti, type: 'red', player: x2.pick(T.xi.filter((q) => q.pos !== 'GK')).handle });
-    for (let i = 0, n = x2.poisson(1.4); i < n; i++) events.push({ minute: minute(), team: ti, type: 'offside', player: x2.pick(T.xi.filter((q) => q.pos === 'FWD' || q.pos === 'MID')).handle });
-    for (let i = 0, n = x2.poisson(1.6); i < n; i++) {
+    for (let i = 0, n = x2.poisson(v4 ? 0.7 : 1.4); i < n; i++) events.push({ minute: minute(), team: ti, type: 'offside', player: x2.pick(T.xi.filter((q) => q.pos === 'FWD' || q.pos === 'MID')).handle });
+    for (let i = 0, n = v4 ? 0 : x2.poisson(1.6); i < n; i++) {   // v4: tackles come from the play itself
       const p = x2.pick(T.xi.filter((q) => q.pos === 'DEF' || q.pos === 'MID')), v = x2.pick(O.xi.filter((q) => q.pos === 'FWD' || q.pos === 'MID'));
       events.push({ minute: minute(), team: ti, type: 'tackle', player: p.handle, victim: v.handle }); tk.set(p.handle, (tk.get(p.handle) || 0) + 1);
     }

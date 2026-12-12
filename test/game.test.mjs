@@ -292,3 +292,26 @@ test('TRAIN: +15 coins once a day under a training post, a non-player is told wh
   r = applyComment(st, { id: 'c4', text: 'train', username: 'ann', mediaId: 'T1' }, now + 3600e3); assert.equal(r.type, 'trained'); assert.equal(st.players.ann.coins, c0 + TRAIN_COINS);
   r = applyComment(st, { id: 'c5', text: 'train', username: 'ann', mediaId: 'T1' }, now + 24 * 3600e3); assert.equal(r.type, 'train', 'the next day again');
 });
+
+test('engine v4: from V4_FROM on, deterministic, sane goals, real build-up in every shot, defence events, v3 days stay v3', async () => {
+  const { playMatch, makeRng, makePlayer, POS, XI_SHAPE } = await import('../sim/match.js');
+  const { V4_FROM } = await import('../engine/game.js');
+  const sq = (code, seed) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < XI_SHAPE[pos]; k++) out.push(makePlayer(makeRng(seed + ++i), `${code}${i}`, code, pos)); return out; };
+  let goals = 0, shots = 0, defence = 0; const kinds = new Set();
+  for (let s = 1; s <= 300; s++) {
+    const mk = () => [{ code: 'BRA', v3: true, v4: true, subs: true, squad: sq('BRA', 1) }, { code: 'ENG', v3: true, v4: true, subs: true, squad: sq('ENG', 50) }];
+    const [a, b] = mk(), m = playMatch(a, b, makeRng(s)), [a2, b2] = mk(), m2 = playMatch(a2, b2, makeRng(s));
+    assert.deepEqual(m.score, m2.score); assert.equal(m.events.length, m2.events.length);
+    for (const e of m.events) {
+      if (['goal', 'save', 'miss', 'block'].includes(e.type)) { shots++; kinds.add(e.kind); assert.ok(Array.isArray(e.path) && e.path.length >= 1, 'a shot has its build-up'); assert.equal(e.path.at(-1)[0] === e.player || ['tap', 'freekick', 'header', 'volley', 'scramble'].includes(e.kind) || e.path.some((p) => p[0] === e.player), true); }
+      if (e.type === 'goal') goals++;
+      if (['intercept', 'tackle', 'block', 'claim'].includes(e.type)) defence++;
+    }
+  }
+  const gpm = goals / 300; assert.ok(gpm > 1.8 && gpm < 3.6, `goals per match ${gpm}`);
+  for (const k of ['first', 'cutback', 'oneone', 'header', 'volley', 'counter', 'box', 'tap', 'long']) assert.ok(kinds.has(k), `kind ${k} happens`);
+  assert.ok(defence / 300 > 5, 'the defence wins balls and blocks shots');
+  assert.equal(V4_FROM, '2026-12-13');
+  const st = newState(); step(st, Date.parse('2026-12-12T01:00:00Z')); step(st, Date.parse('2026-12-12T22:00:00Z'));
+  assert.ok(st.history.at(-1).rec.every((r) => r.lock.v3 && !r.lock.v4), 'a matchday before V4_FROM stays v3');
+});
