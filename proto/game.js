@@ -418,6 +418,7 @@ function nextLivePhase() {
 }
 
 function phaseSteps(ph) {
+  S.goalBuild = ph.kind === 'goal' && !ph.ev.trick ? ph.ev : null;
   if (ph.kind === 'liveHT') {
     return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: S.h, opp: S.a }); S.resetting = true; }),
       { update() { return S.el >= HALF + HTL - 2.6; } },
@@ -558,6 +559,7 @@ function camStep(real) {
   const star = S.actors.find((q) => q.trick);
   if (star) { const k = 1 - Math.pow(0.9, real * 60); S.cam.x += (px(star.x) - S.cam.x) * k; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * k; }
   else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
+    if (PORTRAIT && S.goalBuild) S.cam.z = Math.abs(goalX(S.goalBuild.team) - S.ball.x) < 30 ? 2 : 1;   // phone video: punch in when the build-up of an open-play goal reaches the box (passes, finish)
     const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y), k = 1 - Math.pow(0.95, real * 60);
     S.cam.x += (bx - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k;
   }
