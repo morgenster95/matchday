@@ -128,3 +128,6 @@ h3.sub { font: 400 11px 'Silkscreen', monospace; color: var(--muted); letter-spa
 .fs .lb { color: #fff; } .fs .v { color: #ffd84a; }
 .cell { background: #0a1a40; border-color: #3a62b8; }
 .fut { background: linear-gradient(180deg, rgba(18,48,106,0) 420px, #163472 640px), var(--stad) center top / 100% auto no-repeat, #163472; }
+
+canvas.pv { display: block; width: 100%; max-width: 380px; aspect-ratio: 76 / 46; margin: 6px 0; image-rendering: pixelated; border: 2px solid #07122b; background: #1c3a63; }
+.chip.lock { opacity: .85; border-style: dashed; }

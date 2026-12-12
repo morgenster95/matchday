@@ -5,6 +5,7 @@ import { NATIONS, upgradeCost, MAIN, PAY, pickXI } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
+import { startPreview } from './perkprev.js';
 import { stadiumUrl, lockerScene, iconUrl, itemIcon, bootIcon, STAT_ICON } from './fut.js';
 import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos, PERKS, canUse, MSG_RE } from '../engine/shop.js';
 import * as acc from './account.js';
@@ -416,9 +417,10 @@ const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', chairman: 'CHAIRMAN' }
 // patron perks: goal celebration, boot trail, card frame, LED message. Everything is looks only; the bot checks the level of every order.
 function patronBox(v) {
   const pat = v.patron, perks = v.perks || {};
-  const row = (type, title) => `<div class="prow"><b>${title}</b><div class="chips">` +
-    `<button class="chip ${!perks[type] ? 'on' : ''}" data-perk="${type}:" ${pat ? '' : 'disabled'}>None</button>` +
-    PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'disabled'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div></div>`;
+  const first = (type) => perks[type] || PERKS[type][0].id;
+  const row = (type, title) => `<div class="prow"><b>${title}</b><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><div class="chips">` +
+    `<button class="chip ${!perks[type] ? 'on' : ''} ${pat ? '' : 'lock'}" data-perk="${type}:" ${pat ? '' : 'data-lock="1"'}>None</button>` +
+    PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with Patreon.'}</p></div>`;
   let h = `<h2>🎗 Patron perks</h2><div class="card">`;
   if (!pat) h += `<p class="dim" style="margin:0 0 8px">Support PIXKICKER on Patreon to unlock goal celebrations, boot trails, a gold card frame and a message on the LED boards around the pitch. Send your Instagram name to @pixkicker after you join.</p>`;
   else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>`;
@@ -482,7 +484,9 @@ function liveMe() {
       bump = { op, k, cost }; liveMe();
     } catch (e) { busy = false; view.querySelectorAll('button[data-up],button[data-buy],button[data-perk],#ledGo').forEach((b) => (b.disabled = false)); if (btn) { btn.textContent = btn.dataset.t; btn.classList.remove('sending'); } alert(e.message || 'Order failed. Try again.'); }
   };
-  view.querySelectorAll('[data-perk]').forEach((b) => b.onclick = () => order('perk', b.dataset.perk, b));
+  view.querySelectorAll('canvas.pv').forEach((cv) => startPreview(cv, lookOf(v)));
+  view.querySelectorAll('[data-perk]:not([data-perk^=frame])').forEach((b) => b.addEventListener('click', () => { const cv = b.closest('.prow').querySelector('canvas.pv'); if (cv) cv.dataset.kind = b.dataset.perk; }));   // tap = preview
+  view.querySelectorAll('[data-perk]').forEach((b) => b.onclick = () => { if (!b.dataset.lock) order('perk', b.dataset.perk, b); });
   $('#ledGo') && ($('#ledGo').onclick = () => { const t = $('#ledIn').value.trim(); if (!MSG_RE.test(t)) { alert("Use up to 40 letters, numbers and . , ! ? ' - : only."); return; } order('msg', t, $('#ledGo')); });
   view.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => order('up', b.dataset.up, b));
   view.querySelectorAll('[data-pos]').forEach((b) => b.onclick = () => { if (confirm(`Play as a ${POS_NAME[b.dataset.pos].toLowerCase()} from your next match?\n\n${previewPos(ME, b.dataset.pos).text}`)) order('pos', b.dataset.pos); });
