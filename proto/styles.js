@@ -283,7 +283,7 @@ export function buildFrontPosed(V, look, p) {
   const kit = look.kit, skin = look.skin, S = V.shade, bb = look.bootBody || '#1e1e1e';
   const R = (p.r || 0) * D2R, cr = Math.cos(R), sr = Math.sin(R);
   const rot = (x, y) => ({ x: x * cr - y * sr, y: x * sr + y * cr });             // roll about the hip (clockwise on screen)
-  const hip = { x: 0, y: -(p.h / 6) * V.leg };
+  const hip = { x: 0, y: -Math.round((p.h / 6) * V.leg * 2) / 2 };
   const at = (bx, by) => { const q = rot(bx, by); return { x: hip.x + q.x, y: hip.y + q.y }; };   // a point given in the body frame (x right, y down) relative to the hip
   const torsoTop = -(V.sh + V.th), shoulderY = torsoTop + 0.5;
   // limbs: angle a from "hanging down", outward on the figure's own side (sign -1 = left of the screen)
@@ -310,8 +310,9 @@ export function buildFrontPosed(V, look, p) {
   if (S) { const a1 = at(V.tw / 2 - 0.5, -V.sh - 0.5), a2 = at(V.tw / 2 - 0.5, torsoTop + 0.5); line(a1, a2, 1, sh(kit.shirt, 0.75)); }
   leg(legsFirst[1], false); arm(1, p.ra, p.re || 0, false);
   // head (the front sprite's own head, rolled with the body); last, so nothing covers the face
-  const yT = -V.leg - V.sh - V.th, neck = at(0, torsoTop - V.neck);
-  for (const t of buildSprite(V, look, 'idle')) if (!t.o && t.y < yT) { const dy = t.y - yT, q = { x: t.x * cr - dy * sr, y: t.x * sr + dy * cr }; set(neck.x + q.x, neck.y + q.y, t.c); }
+  const yT = -V.leg - V.sh - V.th, nk = at(0, torsoTop - V.neck), nx = Math.round(nk.x), ny = Math.round(nk.y);
+  // the head is moved as ONE rigid block (whole pixels, never rotated): turning single pixels scattered the face colours
+  for (const t of buildSprite(V, look, 'idle')) if (!t.o && t.y < yT) set(nx + t.x, ny + (t.y - yT), t.c);
   if (V.outline) for (const t of [...px.values()]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${t.x + dx},${t.y + dy}`; if (!px.has(k)) px.set(k, { x: t.x + dx, y: t.y + dy, c: OUT, o: true }); }
   return [...px.values()];
 }

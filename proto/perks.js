@@ -28,5 +28,5 @@ export const CELEBS = [
     [[0, F({ x: 40 })], [0.3, F({ x: 40, h: 6.8 })], [0.5, F({ x: 40, h: 6, ra: 112, re: 88 })], [1.5, F({ x: 40, h: 6, ra: 114, re: 90 })], [1.7, F({ x: 40, h: 6.7, ra: 114, re: 90 })], [1.9, F({ x: 40, h: 6, ra: 114, re: 90 })],
       [2.4, F({ x: 40, h: 6, ra: 30, re: 20 })], [2.8, F({ x: 40, h: 6 })]], 1.3, 0, 'front'),
   mk('heli', 'HELICOPTER', 'Vrtulník', 'LEGEND', 'Spins both arms like rotor blades while bouncing on the spot.', 2.6,
-    [[0, F({ x: 40 })], ...Array.from({ length: 12 }, (_, k) => { const t = 0.2 + k * 0.2, th = ((k + 1) * 130) % 360 + (k + 1 > 2 ? 360 : 0); return [t, F({ x: 40, h: k % 2 ? 8 : 5.5, la: th, ra: 180 - th, lt: k % 2 ? 6 : 0, rt: k % 2 ? 6 : 0 })]; }), [2.6, F({ x: 40 })]], 1.3, 0, 'front'),
+    [[0, F({ x: 40 })], ...Array.from({ length: 48 }, (_, k) => { const t = 0.15 + k * 0.05, th = (t - 0.15) * 540; return [t, F({ x: 40, h: 6 + 1.4 * Math.sin(t * 16), la: th, ra: 180 - th, lt: 5 * (Math.sin(t * 16) > 0), rt: 5 * (Math.sin(t * 16) > 0) })]; }), [2.6, F({ x: 40 })]], 1.3, 0, 'front'),
 ];
