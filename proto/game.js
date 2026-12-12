@@ -350,7 +350,7 @@ const Step = {
   }),
   foul: (h, label = 'YELLOW CARD', color = '#f2d22e') => ({
     start() {
-      const a = byHandle(h); this.a = a; this.t = 2.2;
+      const a = byHandle(h); this.a = a; this.t = 2.2; S.foulA = a;
       const victims = S.actors.filter((q) => q.ti !== a.ti && !q.gk);
       this.v = S.ball.holder && S.ball.holder.ti !== a.ti ? S.ball.holder : nearest(victims, a.x, a.y);
       a.force = { follow: this.v, sp: 13 }; this.hit = false;
@@ -361,7 +361,7 @@ const Step = {
         this.hit = true; this.v.anim = 'fall'; this.v.animT = 1.3; this.a.force = null;
         toast(`${label} - ${this.a.label}`, color, 2.2); sfx.whistle(1); this.a.card = { c: color, until: S.t + 3 };
       }
-      if (this.t <= 0) { this.a.force = null; return true; }
+      if (this.t <= 0) { this.a.force = null; S.foulA = null; return true; }
       return false;
     },
   }),
@@ -561,9 +561,10 @@ function camStep(real) {
     let sx = px(star.x); if (PORTRAIT) { const gx = goalX(star.ti); if (Math.abs(gx - star.x) < 24) sx = px((star.x + gx) / 2); }   // phone: keep the goal in the picture (the star in the middle of a narrow window hid it)
     S.cam.x += (sx - S.cam.x) * k; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * k; }
   else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
-    if (PORTRAIT && S.goalBuild) S.cam.z = Math.abs(goalX(S.goalBuild.team) - S.ball.x) < 30 ? 2 : 1;   // phone video: punch in when the build-up of an open-play goal reaches the box (passes, finish)
+    const fa = PORTRAIT && (S.foulA || S.actors.find((q) => q.card && S.t < q.card.until));   // phone video: a foul or a card is shown close up
+    if (PORTRAIT) S.cam.z = fa || (S.goalBuild && Math.abs(goalX(S.goalBuild.team) - S.ball.x) < 30) ? 2 : 1;   // and: punch in when the build-up of an open-play goal reaches the box (passes, finish)
     const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y), k = 1 - Math.pow(0.95, real * 60);
-    let tx = bx; if (PORTRAIT && S.goalBuild && S.cam.z > 1) { const gx = goalX(S.goalBuild.team); tx = bx + (px(gx) - bx) * 0.45; }   // zoomed attack: the goal stays in view
+    let tx = bx; if (fa) { tx = px(fa.x); S.cam.y += (py(fa.y) - 6 * G - S.cam.y) * k; } else if (PORTRAIT && S.goalBuild && S.cam.z > 1) { const gx = goalX(S.goalBuild.team); tx = bx + (px(gx) - bx) * 0.45; }   // zoomed attack: the goal stays in view
     S.cam.x += (tx - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k;
   }
 }
