@@ -230,3 +230,4 @@ body { background: #0f2554; }
 @media (max-width: 860px) { #news { height: auto; } #news .nw { flex-direction: column; } #news span { -webkit-line-clamp: unset; display: block; } }
 @media (min-width: 861px) and (max-width: 1300px) { #bar { gap: 4px; padding: 8px 6px; } #bar .kbtn { padding: 8px 8px; font-size: 10px; } }
 @media (min-width: 861px) and (max-height: 820px) { .tvbrand { display: none; } #chName { min-width: 0; } .tvfoot { gap: 8px; } .tv .chan { flex: 1; justify-content: center; } }
+@media (max-width: 860px) { html, body { overflow-x: hidden; } body.sheet #news { display: none; } }

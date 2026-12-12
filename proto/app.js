@@ -205,7 +205,7 @@ function playerView(handle) {
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
 </div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
-  for (const k of trainable(p.pos)) h += statRow(k, p.stats[k], k === MAIN[p.pos]);
+  for (const k of trainable(p.pos)) h += statRow(k, sv(p, k), k === MAIN[p.pos]);
   h += `</div><div class="card plock supcard"><b>🎗 Patron looks</b><p class="dim small" style="margin:4px 0 8px">Every player can unlock goal celebrations, boot trails and a card frame.</p><a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">BECOME A PATRON</a></div><h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
   view.innerHTML = h + '</div>';
@@ -624,7 +624,7 @@ const TOPS = {
 let topRole = 'ALL', topBoard = 0;
 function topView() {
   const R = TOPS[topRole], B = R.boards[Math.min(topBoard, R.boards.length - 1)];
-  const pool = allPlayers.filter((p) => topRole === 'ALL' || p.pos === topRole);
+  const pool = allPlayers.filter((p) => (topRole === 'ALL' || p.pos === topRole) && (B[0] !== 'Rating' || p.apps > 0));   // a rating board only counts players who have played
   const rows = pool.map((p) => ({ p, v: B[1](p) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v || (b.p.apps || 0) - (a.p.apps || 0) || a.p.handle.localeCompare(b.p.handle)).slice(0, 20);
   const mine = ME ? pool.map((p) => ({ p, v: B[1](p) })).sort((a, b) => b.v - a.v).findIndex((x) => x.p.handle === ME.handle) : -1;
   let h = `<h2>Leaderboards</h2><div class="chips" style="margin-bottom:6px">${Object.entries(TOPS).map(([k, r]) => `<button class="chip ${k === topRole ? 'on' : ''}" data-role="${k}">${r.name}</button>`).join('')}</div>
