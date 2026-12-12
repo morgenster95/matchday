@@ -227,7 +227,7 @@ const Step = {
       }
     },
     update() {
-      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.45) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
+      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.3) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
       if (S.ball.mode === 'fly') return false;
       this.keeper.force = null;
       if (this.kind === 'goal') {
@@ -286,7 +286,7 @@ const Step = {
         if (ev.trick === 'chip') { this.keeper.force = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 9 }; this.keeper.anim = 'cheer'; this.keeper.animT = 0.6; }
         else this.dive = { x: gx - d * 1.2, y: ty - Math.sign(ev.y || 1) * 2.5, sp: 12, T: 1.1 };
       }
-      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.45) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
+      if (this.dive && S.ball.mode === 'fly' && S.ball.t >= S.ball.dur - 0.18) { const q = this.dive; this.dive = null; this.keeper.force = { x: q.x, y: q.y, sp: q.sp }; this.keeper.anim = 'dive'; this.keeper.animT = q.T; }
       if (this.kicked && !this.done && S.ball.mode !== 'fly') {
         this.done = true; this.keeper.force = null;
         S.score[a.ti]++; S.netShake[d === 1 ? 1 : 0] = 1.2; S.excite = 3; sfx.goal();
@@ -557,11 +557,14 @@ function phaseSteps(ph) {
 // camera: eases toward the ball (or the trick star), once per simulation step so it moves together with the players
 function camStep(real) {
   const star = S.actors.find((q) => q.trick);
-  if (star) { const k = 1 - Math.pow(0.9, real * 60); S.cam.x += (px(star.x) - S.cam.x) * k; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * k; }
+  if (star) { const k = 1 - Math.pow(0.9, real * 60);
+    let sx = px(star.x); if (PORTRAIT) { const gx = goalX(star.ti); if (Math.abs(gx - star.x) < 24) sx = px((star.x + gx) / 2); }   // phone: keep the goal in the picture (the star in the middle of a narrow window hid it)
+    S.cam.x += (sx - S.cam.x) * k; S.cam.y += (py(star.y) - 10 * G - S.cam.y) * k; }
   else if (G > 1) { // bigger players: the camera follows the ball like a TV camera
     if (PORTRAIT && S.goalBuild) S.cam.z = Math.abs(goalX(S.goalBuild.team) - S.ball.x) < 30 ? 2 : 1;   // phone video: punch in when the build-up of an open-play goal reaches the box (passes, finish)
     const b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y), k = 1 - Math.pow(0.95, real * 60);
-    S.cam.x += (bx - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k;
+    let tx = bx; if (PORTRAIT && S.goalBuild && S.cam.z > 1) { const gx = goalX(S.goalBuild.team); tx = bx + (px(gx) - bx) * 0.45; }   // zoomed attack: the goal stays in view
+    S.cam.x += (tx - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k;
   }
 }
 function update(dt) {
