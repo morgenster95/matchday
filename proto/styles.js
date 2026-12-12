@@ -120,7 +120,7 @@ export function buildSprite(V, look, pose = 'idle') {
   if (V.eye === 'two' && look.profile) {   // side view: one eye (white behind, pupil in front, both rows), a nose, a mouth at the front
     const ex = hx0 + V.hw - 2;
     set(ex, ey, '#2a1a12'); set(ex, ey + 1, '#2a1a12'); set(ex - 1, ey, '#ffffff');
-    set(hx0 + V.hw, ey + 2, skin);                                              // nose
+    set(hx0 + V.hw - 1, ey + 2, sh(skin, 0.82));                                // nose: a shaded pixel on the face edge, no longer sticking out
     if (V.hh >= 6) set(hx0 + V.hw - 2, ey + 3, '#8a3a2a');                     // mouth
   } else if (V.eye === 'two') {
     for (const ex of [hx0 + V.hw - 2, hx0 + V.hw - 4 - (V.hw >= 8 ? 1 : 0)]) {
