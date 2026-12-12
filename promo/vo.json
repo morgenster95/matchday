@@ -242,6 +242,30 @@
     23.1,
     "Want in? Comment your country on Instagram, claim your player, train your stats and climb to the Elite League. [softly] Then follow us for match news. Pixkicker dot app."
    ]
+  ],
+  "h": [
+   [
+    0.3,
+    "[excited] The best of matchday one. Real players. Real goals."
+   ],
+   [
+    11.0,
+    "Two diving headers, and a hat-trick."
+   ],
+   [
+    32.7,
+    "[softly] Want to be in the next one? Follow us for match news, then comment your country. Pixkicker dot app."
+   ]
+  ],
+  "i": [
+   [
+    0.3,
+    "[excited] Pick a country. Score goals. Real football, played on Instagram."
+   ],
+   [
+    23.1,
+    "Comment your country, then follow us for match news. Pixkicker dot app."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
