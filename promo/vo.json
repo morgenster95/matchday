@@ -286,6 +286,40 @@
     23.2,
     "[softly] Your country could be next. Follow us, then comment its name."
    ]
+  ],
+  "j": [
+   [
+    0.3,
+    "Your footballer does not only play on match day. He trains too."
+   ],
+   [
+    5.6,
+    "Sprints around the cones, shots on goal, hard work at the training camp."
+   ],
+   [
+    11.4,
+    "And it pays. Fifteen coins for every single session."
+   ],
+   [
+    16.8,
+    "How? Under our training post, just comment one word. Train."
+   ],
+   [
+    22.4,
+    "The coach replies, and the coins land on your player. Once a day."
+   ],
+   [
+    28.9,
+    "No player yet? Comment your country first."
+   ],
+   [
+    32.6,
+    "Then come back, and comment train."
+   ],
+   [
+    35.2,
+    "Follow us, so you never miss a post."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
