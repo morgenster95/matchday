@@ -154,14 +154,17 @@ function hat(look, x, y, w, h, set, rect) {
     case 'cap':
       rect(x, y - (big ? 2 : 1), w, big ? 2 : 1, c); rect(x, y, w - 1, 1, c);
       if (big) rect(x + 1, y - 3, w - 2, 1, c);
-      rect(x + w - 1, y, big ? 3 : 2, 1, d);                                    // brim
-      if (big) set(x + Math.floor(w / 2), y - 2, l);
+      rect(x + w - 1, y, big ? 4 : 2, 1, d); if (big) { rect(x + w, y + 1, 2, 1, sh(c, 0.5)); set(x + Math.floor(w / 2), y - 4, l); }   // brim with a shadow, a button on top
+      if (big) set(x + 2, y - 2, l);
       break;
     case 'headband': rect(x - 1, y + (big ? 1 : 0), w + 1, 1, c); set(x - 2, y + (big ? 2 : 1), c); break;
-    case 'beanie':
-      rect(x - 1, y, w + 1, 1, l); rect(x, y - (big ? 3 : 2), w, big ? 3 : 2, c);
-      for (let i = 0; i < w; i += 2) set(x + i, y - 1, d);
-      set(x + Math.floor(w / 2), y - (big ? 4 : 3), '#ffffff'); if (big) set(x + Math.floor(w / 2) - 1, y - 4, '#ffffff');
+    case 'beanie':   // knitted hat: a ribbed cuff, a round dome and a pom-pom
+      if (big) {
+        rect(x - 1, y - 1, w + 2, 2, l); for (let k = 0; k < w + 2; k += 2) { set(x - 1 + k, y - 1, c); set(x - 1 + k, y, d); }   // cuff with ribs
+        rect(x, y - 3, w, 2, c); rect(x + 1, y - 4, w - 2, 1, c); rect(x + 2, y - 5, w - 4, 1, c);                                 // dome
+        set(x + 2, y - 3, d); set(x + w - 3, y - 4, d); set(x + 1, y - 4, l);
+        rect(x + Math.floor(w / 2) - 1, y - 7, 2, 2, '#ffffff'); set(x + Math.floor(w / 2), y - 6, '#d8d8e4');                     // pom-pom
+      } else { rect(x - 1, y, w + 1, 1, l); rect(x, y - 2, w, 2, c); set(x + Math.floor(w / 2), y - 3, '#ffffff'); }
       break;
     case 'crown':
       rect(x, y - 1, w, 1, '#c8962a'); rect(x, y - 2, w, 1, '#f2d22e');
