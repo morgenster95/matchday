@@ -1,126 +1,131 @@
 {
- "items": [
-  {
-   "id": "carousel-howto-1",
-   "type": "carousel",
-   "files": [
-    "howto_1.jpg",
-    "howto_2.jpg",
-    "howto_3.jpg",
-    "howto_4.jpg"
-   ],
-   "publishAt": "2026-12-10T23:20:00Z",
-   "approved": "user 10. 12. 2026: launch reel now, story, carousel +1 h (US overnight)",
-   "caption": "How to play PIXKICKER ⚽\n\n1️⃣ Comment your country under any of our posts\n2️⃣ Your nation plays a real match every day, live\n3️⃣ Claim your player at pixkicker.app, train it and buy boots and hats\n\nFree. No app. Which country do you play for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
-   "published": {
-    "id": "18133102405967452",
-    "permalink": "https://www.instagram.com/p/DgyU3EKjeec/",
-    "at": "2026-12-10T23:23:44.795Z"
-   }
-  },
-  {
-   "id": "reel-story-1",
-   "type": "reel",
-   "files": [
-    "pixkicker_reel_story_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T00:05:00Z",
-   "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now",
-   "caption": "Last minute. Tie game. One shot. ⚽\n\nNow imagine that was YOU.\n\nComment your country below and get your own pixel footballer. Your nation plays a real match every single day, live. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
-   "published": {
-    "id": "18140748517654775",
-    "permalink": "https://www.instagram.com/reel/DgyazLihite/",
-    "at": "2026-12-11T00:16:06.216Z"
-   }
-  },
-  {
-   "id": "story-reel-story-1",
-   "type": "story",
-   "files": [
-    "pixkicker_reel_story_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T00:15:00Z",
-   "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now",
-   "published": {
-    "id": "18181404682453322",
-    "permalink": "https://www.instagram.com/stories/pixkicker/4049417247977617406",
-    "at": "2026-12-11T00:16:54.322Z"
-   }
-  },
-  {
-   "id": "reel-pick-1",
-   "type": "reel",
-   "files": [
-    "pixkicker_reel_pick_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T08:00:00Z",
-   "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now",
-   "caption": "Pick your country. Any of 200. 🌍⚽\n\nComment it below and your pixel footballer plays for it, live, every single day.\n\nBe the first from your country. Which one are you? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
-   "published": {
-    "id": "18135068392759334",
-    "permalink": "https://www.instagram.com/reel/DgzQRQTBTp6/",
-    "at": "2026-12-11T08:03:15.114Z"
-   }
-  },
-  {
-   "id": "story-reel-pick-1",
-   "type": "story",
-   "files": [
-    "pixkicker_reel_pick_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T08:10:00Z",
-   "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now",
-   "published": {
-    "id": "18114600617261644",
-    "permalink": "https://www.instagram.com/stories/pixkicker/4049657566910153978",
-    "at": "2026-12-11T08:14:14.305Z"
-   }
-  },
-  {
-   "id": "reel-first-1",
-   "type": "reel",
-   "files": [
-    "pixkicker_first_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T21:41:00Z",
-   "approved": "user 11. 12. 2026: 'Nahraj to hned' (first matchday reel v4, Adam)",
-   "caption": "Our first matchday. 16 matches, real players, real goals. ⚽\n\nTwo diving headers and a hat-trick, all scored by real people from Instagram: haw_haw126, stanfwk and _ivketata_.\n\nWant your own pixel footballer? Comment your country below. Your nation plays a real match every day. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
-   "published": {
-    "id": "18491503465114489",
-    "permalink": "https://www.instagram.com/reel/Dg0uSt4O7Lf/",
-    "at": "2026-12-11T21:45:06.825Z"
-   }
-  },
-  {
-   "id": "story-reel-first-1",
-   "type": "story",
-   "files": [
-    "pixkicker_first_adam.mp4"
-   ],
-   "publishAt": "2026-12-11T21:51:00Z",
-   "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)",
-   "fails": 6,
-   "lastError": "2026-12-11T22:30:19.930Z IG POST 17841448181851575/media_publish: Fatal"
-  },
-  {
-   "id": "reel-train-1",
-   "type": "reel",
-   "files": [
-    "pixkicker_train_ryan.mp4"
-   ],
-   "publishAt": "2026-12-12T12:10:00Z",
-   "train": true,
-   "approved": "user 12. 12. 2026: 'Nasaď to' (training camp reel v2, TRAIN post)",
-   "caption": "Your pixel footballer trains too. 💪\n\nComment TRAIN under this post and your player gets +15 coins. Once a day, every day.\n\nSpend the coins in the shop and on stats, and climb the leagues.\n\nNo player yet? Comment your country on one of our other posts first, then come back and comment TRAIN. And follow @pixkicker for match news. 🔔\n\n#pixelart #football #soccer #indiegame #retrogaming"
-  },
-  {
-   "id": "story-reel-train-1",
-   "type": "story",
-   "files": [
-    "pixkicker_train_ryan.mp4"
-   ],
-   "publishAt": "2026-12-12T12:20:00Z",
-   "approved": "user 12. 12. 2026: 'Nasaď to' (story of the training camp reel)"
-  }
- ]
+  "items": [
+    {
+      "id": "carousel-howto-1",
+      "type": "carousel",
+      "files": [
+        "howto_1.jpg",
+        "howto_2.jpg",
+        "howto_3.jpg",
+        "howto_4.jpg"
+      ],
+      "publishAt": "2026-12-10T23:20:00Z",
+      "approved": "user 10. 12. 2026: launch reel now, story, carousel +1 h (US overnight)",
+      "caption": "How to play PIXKICKER ⚽\n\n1️⃣ Comment your country under any of our posts\n2️⃣ Your nation plays a real match every day, live\n3️⃣ Claim your player at pixkicker.app, train it and buy boots and hats\n\nFree. No app. Which country do you play for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
+      "published": {
+        "id": "18133102405967452",
+        "permalink": "https://www.instagram.com/p/DgyU3EKjeec/",
+        "at": "2026-12-10T23:23:44.795Z"
+      }
+    },
+    {
+      "id": "reel-story-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_reel_story_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T00:05:00Z",
+      "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now",
+      "caption": "Last minute. Tie game. One shot. ⚽\n\nNow imagine that was YOU.\n\nComment your country below and get your own pixel footballer. Your nation plays a real match every single day, live. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
+      "published": {
+        "id": "18140748517654775",
+        "permalink": "https://www.instagram.com/reel/DgyazLihite/",
+        "at": "2026-12-11T00:16:06.216Z"
+      }
+    },
+    {
+      "id": "story-reel-story-1",
+      "type": "story",
+      "files": [
+        "pixkicker_reel_story_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T00:15:00Z",
+      "approved": "user 10. 12. 2026: approved the story reel (Adam), publish now",
+      "published": {
+        "id": "18181404682453322",
+        "permalink": "https://www.instagram.com/stories/pixkicker/4049417247977617406",
+        "at": "2026-12-11T00:16:54.322Z"
+      }
+    },
+    {
+      "id": "reel-pick-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_reel_pick_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T08:00:00Z",
+      "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now",
+      "caption": "Pick your country. Any of 200. 🌍⚽\n\nComment it below and your pixel footballer plays for it, live, every single day.\n\nBe the first from your country. Which one are you? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
+      "published": {
+        "id": "18135068392759334",
+        "permalink": "https://www.instagram.com/reel/DgzQRQTBTp6/",
+        "at": "2026-12-11T08:03:15.114Z"
+      }
+    },
+    {
+      "id": "story-reel-pick-1",
+      "type": "story",
+      "files": [
+        "pixkicker_reel_pick_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T08:10:00Z",
+      "approved": "user 11. 12. 2026: approved the pick-your-country reel, publish now",
+      "published": {
+        "id": "18114600617261644",
+        "permalink": "https://www.instagram.com/stories/pixkicker/4049657566910153978",
+        "at": "2026-12-11T08:14:14.305Z"
+      }
+    },
+    {
+      "id": "reel-first-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_first_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T21:41:00Z",
+      "approved": "user 11. 12. 2026: 'Nahraj to hned' (first matchday reel v4, Adam)",
+      "caption": "Our first matchday. 16 matches, real players, real goals. ⚽\n\nTwo diving headers and a hat-trick, all scored by real people from Instagram: haw_haw126, stanfwk and _ivketata_.\n\nWant your own pixel footballer? Comment your country below. Your nation plays a real match every day. Train, earn coins, climb the leagues. Free, no app.\n\nWhich country are you playing for? 👇\n\n#pixelart #football #soccer #indiegame #retrogaming",
+      "published": {
+        "id": "18491503465114489",
+        "permalink": "https://www.instagram.com/reel/Dg0uSt4O7Lf/",
+        "at": "2026-12-11T21:45:06.825Z"
+      }
+    },
+    {
+      "id": "story-reel-first-1",
+      "type": "story",
+      "files": [
+        "pixkicker_first_adam.mp4"
+      ],
+      "publishAt": "2026-12-11T21:51:00Z",
+      "approved": "user 11. 12. 2026: 'Nahraj to hned' (story of the first matchday reel)",
+      "fails": 6,
+      "lastError": "2026-12-11T22:30:19.930Z IG POST 17841448181851575/media_publish: Fatal"
+    },
+    {
+      "id": "reel-train-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_train_ryan.mp4"
+      ],
+      "publishAt": "2026-12-12T12:10:00Z",
+      "train": true,
+      "approved": "user 12. 12. 2026: 'Nasaď to' (training camp reel v2, TRAIN post)",
+      "caption": "Your pixel footballer trains too. 💪\n\nComment TRAIN under this post and your player gets +15 coins. Once a day, every day.\n\nSpend the coins in the shop and on stats, and climb the leagues.\n\nNo player yet? Comment your country on one of our other posts first, then come back and comment TRAIN. And follow @pixkicker for match news. 🔔\n\n#pixelart #football #soccer #indiegame #retrogaming",
+      "published": {
+        "id": "18171725566474546",
+        "permalink": "https://www.instagram.com/reel/Dg2RYX2hI4w/",
+        "at": "2026-12-12T12:10:51.943Z"
+      }
+    },
+    {
+      "id": "story-reel-train-1",
+      "type": "story",
+      "files": [
+        "pixkicker_train_ryan.mp4"
+      ],
+      "publishAt": "2026-12-12T12:20:00Z",
+      "approved": "user 12. 12. 2026: 'Nasaď to' (story of the training camp reel)"
+    }
+  ]
 }
