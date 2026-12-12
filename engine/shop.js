@@ -17,22 +17,22 @@ export const SHOP = [
   { id: 'boot:gold', name: 'Golden boots', price: 300, look: { bootBody: '#f2d22e', boot: '#c8962a' } },
   // patron items: free for members of that level or higher (set by the owner with the `patron` command), looks only
   { id: 'hat:halo', name: 'Halo', price: 0, patron: 'supporter', look: { hat: 'halo' } },
-  { id: 'hat:tophat', name: 'Top hat', price: 0, patron: 'captain', look: { hat: 'tophat', hatCol: '#2a55c9' } },
-  { id: 'boot:vipgold', name: 'Patron gold boots', price: 0, patron: 'captain', look: { bootBody: '#ffd84a', boot: '#c8962a' } },
-  { id: 'boot:vipneon', name: 'Patron neon boots', price: 0, patron: 'captain', look: { bootBody: '#5fe0ff', boot: '#1d6f8a' } },
+  { id: 'hat:tophat', name: 'Top hat', price: 0, patron: 'sponsor', look: { hat: 'tophat', hatCol: '#2a55c9' } },
+  { id: 'boot:vipgold', name: 'Patron gold boots', price: 0, patron: 'sponsor', look: { bootBody: '#ffd84a', boot: '#c8962a' } },
+  { id: 'boot:vipneon', name: 'Patron neon boots', price: 0, patron: 'sponsor', look: { bootBody: '#5fe0ff', boot: '#1d6f8a' } },
 ];
-// patron levels (Patreon: Supporter 4 USD, Captain 6 USD, Legend 10 USD). Cosmetics only, never any effect on a match.
-export const LEVELS = ['supporter', 'captain', 'legend'];
+// patron levels (Patreon: Supporter 4 USD, Sponsor 6 USD, Chairman 10 USD; the words Captain and Legend are kept for in-game titles earned by playing). Cosmetics only, never any effect on a match.
+export const LEVELS = ['supporter', 'sponsor', 'chairman'];
 export const rank = (l) => LEVELS.indexOf(l) + 1;
 export const canUse = (p, need) => !need || rank(p && p.patron) >= rank(need);
 export const PERKS = {
-  cel: [{ id: 'plane', name: 'Airplane', lvl: 'supporter' }, { id: 'roar', name: 'Power landing', lvl: 'supporter' }, { id: 'slide', name: 'Knee slide', lvl: 'captain' },
-    { id: 'flex', name: 'Strong man', lvl: 'captain' }, { id: 'salute', name: 'The general', lvl: 'legend' }, { id: 'heli', name: 'Helicopter', lvl: 'legend' }],
-  trail: [{ id: 'spark', name: 'Sparks', lvl: 'supporter' }, { id: 'streak', name: 'Speed lines', lvl: 'captain' }, { id: 'fire', name: 'Fire', lvl: 'captain' },
-    { id: 'rainbow', name: 'Rainbow', lvl: 'legend' }, { id: 'stars', name: 'Stars', lvl: 'legend' }],
+  cel: [{ id: 'plane', name: 'Airplane', lvl: 'supporter' }, { id: 'roar', name: 'Power landing', lvl: 'supporter' }, { id: 'slide', name: 'Knee slide', lvl: 'sponsor' },
+    { id: 'flex', name: 'Strong man', lvl: 'sponsor' }, { id: 'salute', name: 'The general', lvl: 'chairman' }, { id: 'heli', name: 'Helicopter', lvl: 'chairman' }],
+  trail: [{ id: 'spark', name: 'Sparks', lvl: 'supporter' }, { id: 'streak', name: 'Speed lines', lvl: 'sponsor' }, { id: 'fire', name: 'Fire', lvl: 'sponsor' },
+    { id: 'rainbow', name: 'Rainbow', lvl: 'chairman' }, { id: 'stars', name: 'Stars', lvl: 'chairman' }],
 };
 export const MSG_RE = /^[A-Za-z0-9 .,!?'\-:]{1,40}$/;
-export const LED_MAX = { supporter: 1, captain: 1, legend: 1 };
+export const LED_MAX = { supporter: 1, sponsor: 1, chairman: 1 };
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const POS_NAME = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Striker' };
 export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping', ref: 'reflexes', dist: 'distribution' };

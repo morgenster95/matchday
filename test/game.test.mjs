@@ -326,12 +326,12 @@ test('patron perks: only members of the right level, bot checks every order', as
   assert.ok(!p.perks?.cel && !p.perks?.trail && !p.owned.includes('hat:halo') && !p.perks?.msg, 'no patron level: nothing unlocks');
   p.patron = 'supporter';
   go([{ op: 'perk', k: 'cel:slide' }, { op: 'perk', k: 'cel:plane' }, { op: 'perk', k: 'trail:rainbow' }, { op: 'buy', k: 'hat:halo' }, { op: 'buy', k: 'boot:vipgold' }, { op: 'msg', k: 'Go <b>!' }, { op: 'msg', k: 'Go Brno!' }]);
-  assert.equal(p.perks.cel, 'plane', 'supporter: airplane yes, knee slide (captain) no'); assert.ok(!p.perks.trail);
-  assert.equal(p.style.hat, 'halo'); assert.ok(!p.owned.includes('boot:vipgold'), 'captain boots locked'); assert.equal(p.coins, 500, 'patron items cost no coins');
+  assert.equal(p.perks.cel, 'plane', 'supporter: airplane yes, knee slide (sponsor) no'); assert.ok(!p.perks.trail);
+  assert.equal(p.style.hat, 'halo'); assert.ok(!p.owned.includes('boot:vipgold'), 'sponsor boots locked'); assert.equal(p.coins, 500, 'patron items cost no coins');
   assert.equal(p.perks.msg, 'Go Brno!'); assert.equal(p.perks.msgOk, false);
   assert.equal(publicWorld(st, now).led.length, 0, 'an unapproved message is not on the boards');
   p.perks.msgOk = true; assert.deepEqual(publicWorld(st, now).led, [{ n: 'VIP', t: 'Go Brno!' }]);
-  p.patron = 'legend'; go([{ op: 'perk', k: 'trail:rainbow' }, { op: 'perk', k: 'cel:heli' }]);
-  assert.equal(p.perks.trail, 'rainbow'); assert.equal(snap(p).perks.cel, 'heli'); assert.equal(snap(p).patron, 'legend'); assert.ok(!('msg' in snap(p).perks));
+  p.patron = 'chairman'; go([{ op: 'perk', k: 'trail:rainbow' }, { op: 'perk', k: 'cel:heli' }]);
+  assert.equal(p.perks.trail, 'rainbow'); assert.equal(snap(p).perks.cel, 'heli'); assert.equal(snap(p).patron, 'chairman'); assert.ok(!('msg' in snap(p).perks));
   const q = { ...p, patron: undefined }; assert.ok(!('perks' in snap(q)), 'no patron, no perks on the squad');
 });

@@ -412,7 +412,7 @@ function ownerHtml(p) {
   if (waiting.length) h += `<div class="pending">${waiting.length} order${waiting.length > 1 ? 's' : ''} sent. Your coach confirms within 10 minutes.</div>`;
   return { h, v };
 }
-const LVN = { supporter: 'SUPPORTER', captain: 'CAPTAIN', legend: 'LEGEND' };
+const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', chairman: 'CHAIRMAN' };
 // patron perks: goal celebration, boot trail, card frame, LED message. Everything is looks only; the bot checks the level of every order.
 function patronBox(v) {
   const pat = v.patron, perks = v.perks || {};
