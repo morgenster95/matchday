@@ -14,6 +14,6 @@ for (let d = 0; d < DAYS; d++) {
   for (let h = 2; h <= 23; h++) step(st, t0 + h * 3600e3 * 0.9 + (h > 12 ? 3600e3 * 2 : 0));
   if (!st.today.settled) throw new Error('not settled'); all.push(...archiveOf(st).slots.filter((s) => s.events));
 }
-const best = all.map((s) => ({ s, p: highlightsOf([s], 4).reduce((a, h) => a + (h.pts || 0), 0) })).sort((a, b) => b.p - a.p).slice(0, 16).map((o) => o.s);
+const best = all.map((s) => ({ s, p: highlightsOf([s], 4).reduce((a, h) => a + (h.pts || 0) + (h.trick === 'bicycle' ? 40 : 0), 0) })).sort((a, b) => b.p - a.p).slice(0, 16).map((o) => o.s);
 fs.writeFileSync('data/archive/promo.json', JSON.stringify({ date: 'promo', day: 0, season: 1, hl: [], slots: best }));
 console.log(best.map((s) => `${s.h} ${s.score.join('-')} ${s.a}`).join('\n'));

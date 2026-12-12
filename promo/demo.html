@@ -62,12 +62,12 @@ const A = await fetch(`../data/archive/${DATE}.json`).then((r) => r.json());
 const real = (slot) => new Set(A.slots[slot].result.xi.flat());   // demo: the made-up players
 
 // timeline (seconds): intro, three real clips, claim, stat pump, leagues, call to action
-const INTRO = [0, 2.4], CLIPN = 3, CLIPL = 4.5, CL0 = 2.4, CL1 = CL0 + CLIPN * CLIPL, CLAIM = [CL1, CL1 + 7], PUMP = [CL1 + 7, CL1 + 14], LG = [CL1 + 14, CL1 + 19], CTA = [CL1 + 19, CL1 + 24.5];
-const KC = 11.5 / 7, KP = 13.5 / 7, KL = 9 / 5;   // the claim, pump and league scenes run faster than the first reel (tight and dynamic)
+const INTRO = [0, 2.0], CLIPN = 3, CLIPL = 4.5, CL0 = 2.0, CL1 = CL0 + CLIPN * CLIPL, CLAIM = [CL1, CL1 + 4], PUMP = [CL1 + 4, CL1 + 8.5], LG = [CL1 + 8.5, CL1 + 12], CTA = [CL1 + 12, CL1 + 17];
+const KC = 11.5 / 4, KP = 13.5 / 4.5, KL = 9 / 3.5;   // the claim, pump and league scenes run faster than the first reel (tight and dynamic)
 const DUR = CTA[1];
-const PICK = ['header', 'hat', 'header'], used = new Set(), picks = [];   // variety: a diving header, a late penalty equaliser, a hat-trick, another header
+const PICK = ['bicycle', 'header', 'hat'], used = new Set(), picks = [];   // variety: a diving header, a late penalty equaliser, a hat-trick, another header
 { const pool = highlightsOf(A.slots, 40).filter((h) => h.trick !== 'chip' && h.real);
-  for (const want of PICK) { const h = pool.find((x) => !used.has(x.slot) && (want === 'pen' ? x.pen : want === 'hat' ? x.why.includes('hat-trick') && !x.trick : want === 'header' ? x.trick === 'header' && !x.why.includes('hat-trick') : true)) || pool.find((x) => !used.has(x.slot)); if (h) { used.add(h.slot); picks.push(h); } } }
+  for (const want of PICK) { const h = pool.find((x) => !used.has(x.slot) && (want === 'bicycle' ? x.trick === 'bicycle' : want === 'pen' ? x.pen : want === 'hat' ? x.why.includes('hat-trick') && !x.trick : want === 'header' ? x.trick === 'header' && !x.why.includes('hat-trick') : true)) || pool.find((x) => !used.has(x.slot)); if (h) { used.add(h.slot); picks.push(h); } } }
 const clips = picks.map((h, i) => ({ h, from: CL0 + i * CLIPL, to: CL0 + (i + 1) * CLIPL, start: Math.max(0, h.t - 3.2) }));
 for (const c of clips) { const r = await sceneAt(DATE, c.h); if (r) { c.origin = r.origin; c.start = Math.max(r.origin, r.at - (r.trick ? 0.4 : 2.0)); } }   // start where the goal scene really is
 window.REEL = { dur: DUR, fmt: 'v', date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [], marks: { claim: CLAIM[0], pump: PUMP[0], lg: LG[0], cta: CTA[0] } };
@@ -125,7 +125,7 @@ window.__frame = async (t, dt = 1 / 30) => {
   const show = { intro: sec(INTRO), claim: sec(CLAIM), pump: sec(PUMP), lg: sec(LG), cta: t >= CTA[0] }; $('#s_clip').classList.toggle('on', inClips);
   for (const k in show) $('#s_' + k).classList.toggle('on', show[k]);
   // intro
-  if (show.intro) { rows.forEach((s, i) => { const k = t - (0.2 + i * 0.3), f = ease(k / 0.25); $('#ir' + i).style.opacity = k < 0 ? 0 : 1; $('#ir' + i).style.transform = `translateX(${(1 - f) * 600}px)`;
+  if (show.intro) { rows.forEach((s, i) => { const k = t - (0.15 + i * 0.2), f = ease(k / 0.2); $('#ir' + i).style.opacity = k < 0 ? 0 : 1; $('#ir' + i).style.transform = `translateX(${(1 - f) * 600}px)`;
       const g = ease((t - (0.4 + i * 0.3)) / 0.5); $('#is' + i).textContent = `${Math.round(s.score[0] * g)}-${Math.round(s.score[1] * g)}`; cue('i' + i, t, 0.2 + i * 0.3, 'whoosh'); });
     $('#inote').textContent = t > 1.5 ? '16 matches · 200 nations' : ''; }
   // clips

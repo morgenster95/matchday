@@ -238,7 +238,9 @@ export function buildPosed(V, look, p) {
   const q = Math.round(p.r / 90) * 90 * D2R, cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
   const still = buildSprite(V, look, 'idle').filter((t) => !t.o);
   const yT = -V.leg - V.sh - V.th;                   // top of the shirt in the standing sprite
+  const side = Math.abs(sn) === 1, yC = yT - V.neck - V.hh / 2;   // lying on the side: the face stays upright (a turned head showed just one eye)
   for (const t of still) if (t.y < yT) {
+    if (side) { set(J.head.x + t.x, J.head.y + (t.y - yC), t.c); continue; }
     const dx = t.x, dy = t.y - yT;
     set(J.neck.x + dx * cs + dy * sn, J.neck.y - dx * sn + dy * cs, t.c);
   }
