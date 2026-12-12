@@ -122,18 +122,30 @@ function matchesView() {
   else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p><b>New?</b> Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><p><b>Already commented?</b> Find your player and tap <b>Claim</b> to train and shop. Claiming happens here on the site, not on Instagram.</p><a class="kbtn red" href="#me">Claim my player</a> <a class="kbtn" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
   else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from ${atUTC(13)} (your local time). Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
-  h += `<h3>Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
-  h += `<h3>Up next <span class="dim">· times in ${TZ}</span></h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : `All matches played. Evening edition at ${atUTC(21)}.`}</p>`}`;
-  h += `<h3>${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of 16`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
+  h += `<div class="mdhead"><div><b>MATCHDAY ${DAY}</b><small>${ft.length} / 16 completed</small></div><div class="nxt"><canvas class="sky" width="96" height="40"></canvas><span><small>NEXT EDITION</small><b>${atUTC(21)}</b></span></div></div>`;
+  h += `<h3 class="hl">Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
+  h += `<h3 class="hn">Up next <span class="dim">· times in ${TZ}</span></h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : `All matches played. Evening edition at ${atUTC(21)}.`}</p>`}`;
+  h += `<h3 class="hf">${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of 16`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
   h += `<p class="muted small">Matches with the most real players kick off last, in prime time.</p>
     <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
   view.innerHTML = h + '<div id="lineup"></div>';
-  renderLineup();
+  renderLineup(); view.querySelectorAll('canvas.sky').forEach(skyline);
   $('#wClaim') && ($('#wClaim').onclick = () => claim());
   $('#hide').onchange = (e) => { hideScores = e.target.checked; matchesView(); };
   view.querySelectorAll('.row[data-s]').forEach((r) => r.onclick = () => { location.hash = `match/${r.dataset.s}`; });
   clearTimeout(window.__mvT); window.__mvT = setTimeout(() => { if (curTab === 'matches') matchesView(); }, 15000);
   tick();
+}
+
+// night city for the "next edition" card (pixel art, drawn once)
+function skyline(cv) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height; let r = 7; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1f55'); g.addColorStop(1, '#3a2a86'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fff'; for (let i = 0; i < 14; i++) c.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H * .5), 1, 1);
+  c.fillStyle = '#fff3b8'; c.fillRect(W - 18, 5, 6, 6); c.fillStyle = '#0d1f55'; c.fillRect(W - 16, 4, 4, 4);   // moon
+  c.fillStyle = '#17234f'; let x = 0; while (x < W) { const w = 6 + Math.floor(rnd() * 8), h = 10 + Math.floor(rnd() * 18); c.fillRect(x, H - h, w, h);
+    c.fillStyle = '#ffd84a'; for (let yy = H - h + 2; yy < H - 2; yy += 4) for (let xx = x + 1; xx < x + w - 1; xx += 3) if (rnd() < .45) c.fillRect(xx, yy, 1, 2); c.fillStyle = '#17234f'; x += w + 1; }
+  c.fillStyle = '#2a7a46'; c.fillRect(0, H - 3, W, 3);
 }
 function tick() {
   badge();
