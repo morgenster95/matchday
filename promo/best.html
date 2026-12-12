@@ -51,7 +51,8 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // ---- the clips: the best moments of the day, in the order they were played (the day's story) ----
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 7, save: 6, miss: 6, red: 6, offside: 5, tackle: 5, yellow: 5 }, LEAD = 2.5;   // tight: a goal gets its build-up, the shot and a short celebration
-const usedSlot = new Set(), picks = highlightsOf(A.slots, 80).filter((h) => h.trick !== 'chip' && h.real && h.type === 'goal' && !usedSlot.has(h.slot) && usedSlot.add(h.slot)).slice(0, N).sort((a, b) => a.slot - b.slot || a.minute - b.minute);   // real players' goals only, one per match
+const PICKS = [[6, 45, 'goal'], [5, 54, 'red'], [4, 18, 'goal'], [10, 50, 'goal']];   // yesterday: a team goal from open play, a red card, a diving header, a hat-trick (slot, minute, type)
+const all = highlightsOf(A.slots, 400), picks = PICKS.map(([slot, minute, type]) => all.find((h) => h.slot === slot && h.minute === minute && h.type === type)).filter(Boolean);
 const clips = []; let T = 0;
 const INTRO = 2.6, OUTRO = 7;
 T += INTRO;

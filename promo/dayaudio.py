@@ -81,7 +81,8 @@ def load(name):
     return np.frombuffer(p.stdout, dtype=np.float32).astype(np.float64)
 busy = []   # (start, end, prio) of lines that play
 voice = np.zeros(N)
-for s in sorted((x for x in R['sfx'] if x['n'] == 'say'), key=lambda x: x['t']):
+import os
+for s in sorted((x for x in R['sfx'] if x['n'] == 'say' and not os.environ.get('NOSAY')), key=lambda x: x['t']):   # NOSAY=1: the video has its own narration, no match commentary under it
     try: x = load(s['a'])
     except Exception: continue
     if len(x) == 0: continue
