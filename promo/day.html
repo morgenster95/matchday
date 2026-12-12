@@ -32,11 +32,18 @@
   .v .res { grid-template-columns: 1fr; font-size: 40px; gap: 2px; }
   .res div { display: flex; justify-content: space-between; gap: 30px; min-width: 520px; } .res b { color: #f2b53f; font-weight: normal; }
   .gold { color: #f2b53f; }
+  .v .res.big { grid-template-columns: 1fr 1fr; gap: 10px 36px; font-size: 46px; } .v .res.big div { min-width: 0; }
+  .tiers { display: flex; flex-direction: column; gap: 14px; margin-top: 30px; width: 860px; }
+  .h .tiers { flex-direction: row; width: 1500px; }
+  .tiers div { flex: 1; background: #0d1410; border: 5px solid #000; border-bottom: 9px solid #4b8cff; padding: 14px 20px 10px; display: grid; grid-template-columns: 1fr auto; text-align: left; box-shadow: 0 8px 0 rgba(0,0,0,.5); }
+  .tiers div.top { border-bottom-color: #f2b53f; }
+  .tiers b { font-size: 34px; letter-spacing: .08em; } .tiers i { font-style: normal; font-size: 40px; color: #f2b53f; }
+  .tiers span { grid-column: 1 / 3; font-family: 'VT323', monospace; font-size: 38px; color: #c9d2cb; margin-top: 4px; }
 </style></head>
 <body>
 <div id="side"></div><div id="stage"></div>
 <div id="chip" class="plate"></div><div id="count"></div><div id="lt" class="plate"></div>
-<div id="intro" class="card"></div><div id="outro" class="card"></div><div id="fade"></div>
+<div id="intro" class="card"></div><div id="outro" class="card"></div><div id="pat" class="card"></div><div id="fade"></div>
 <script type="module">
 import { sceneAt } from './scan.js';
 import { NATIONS } from '../sim/match.js';
@@ -53,7 +60,8 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 const LEN = { goal: 13, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
 const picks = highlightsOf(A.slots, N + 6).filter((h) => h.trick !== 'chip').slice(0, N).sort((a, b) => a.slot - b.slot || a.minute - b.minute);
 const clips = []; let T = 0;
-const INTRO = FMT === 'v' ? 3.2 : 4.5, OUTRO = FMT === 'v' ? 8 : 13;
+const PAT = Q.get('patreon') === '1';   // adds a Patreon card after the results
+const INTRO = FMT === 'v' ? 3.2 : 4.5, RES = FMT === 'v' ? 8 : 13, PATLEN = PAT ? 6 : 0, OUTRO = RES + PATLEN;
 T += INTRO;
 for (const h of picks) {
   const len = (LEN[h.type] || 10) + (h.trick ? 1.5 : 0) + (h.pen ? 3 : 0), start = Math.max(0, h.t - LEAD);
@@ -67,7 +75,12 @@ window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from:
 const tops = {}; for (const [s, sl] of A.slots.entries()) for (const e of sl.result.events) if (e.type === 'goal') { const k = e.player + '|' + sl.result.xi.flat().includes(e.player); tops[k] = (tops[k] || 0) + 1; }
 $('#intro').innerHTML = `<h2>THE BEST OF THE DAY</h2><h1>MATCHDAY<br><span class="gold">${A.day ? A.day : ''}</span></h1><p>${A.date === '_demo' ? 'demo day' : A.date} · 16 matches · 200 nations</p>`;
 const lines = A.slots.map((s) => `<div><span>${s.h} ${s.a}</span><b>${s.result.score[0]}-${s.result.score[1]}</b></div>`).join('');
-$('#outro').innerHTML = `<h2>ALL RESULTS</h2><div class="res">${lines}</div><h2 style="margin-top:34px">PLAY FREE · COMMENT YOUR COUNTRY</h2><p>@pixkicker on Instagram · pixkicker.app</p>`;
+$('#outro').innerHTML = `<h2>ALL RESULTS</h2><div class="res ${PAT ? 'big' : ''}">${lines}</div><h2 style="margin-top:34px">PLAY FREE · COMMENT YOUR COUNTRY</h2><p>@pixkicker on Instagram · pixkicker.app</p>`;
+const goalsN = A.slots.reduce((n, x) => n + x.result.score[0] + x.result.score[1], 0);
+if (PAT) { $('#intro').innerHTML = `<h2>THE BEST OF THE DAY</h2><h1>MATCHDAY<br><span class="gold">${A.day || ''}</span></h1><p>${goalsN} goals · 16 matches · 200 nations</p>`;
+  $('#pat').innerHTML = `<h2>BACK THE CLUB</h2><h1 style="font-size:84px">PIXKICKER<br><span class="gold">ON PATREON</span></h1>
+  <div class="tiers"><div><b>SUPPORTER</b><i>$4</i><span>halo hat · airplane · sparks</span></div><div><b>SPONSOR</b><i>$6</i><span>top hat · gold boots · slide · fire</span></div><div class="top"><b>CHAIRMAN</b><i>$10</i><span>helicopter · rainbow · YOUR MESSAGE ON THE LED BOARDS</span></div></div>
+  <p>Looks only. Never changes a match.</p><p style="font-size:70px;color:#f2b53f">patreon.com/PIXKICKER</p>`; }
 $('#chip').textContent = `PIXKICKER · MATCHDAY ${A.day || ''}`;
 
 // ---- one iframe per clip, stepped by this page (never real time) ----
@@ -94,7 +107,7 @@ const lower = (h) => {
 // ---- per frame (the recorder awaits it, then takes the screenshot) ----
 window.__frame = async (t, dt = 1 / 30) => {
   const c = clips.find((x) => t >= x.from && t < x.to) || null;
-  $('#intro').classList.toggle('on', t < INTRO); $('#outro').classList.toggle('on', t >= T);
+  $('#intro').classList.toggle('on', t < INTRO); $('#outro').classList.toggle('on', t >= T && t < T + RES); $('#pat').classList.toggle('on', PAT && t >= T + RES);
   if (c !== cur) { cur = c; if (c) { w = await load(c); $('#lt').innerHTML = lower(c.h); $('#count').textContent = `${clips.indexOf(c) + 1} / ${clips.length}`; } else { if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx); w = null; $('#stage').innerHTML = ''; $('#count').textContent = ''; } }
   if (c && w) { w.__vt = t; w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw(); }
   const k = c ? t - c.from : 9, left = c ? c.to - t : 9;

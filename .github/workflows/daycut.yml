@@ -8,12 +8,13 @@ on:
       date: { description: 'archived day (YYYY-MM-DD) or _demo', required: true, default: '_demo' }
       fmt: { description: 'h = YouTube 16:9, v = reel 9:16', required: true, default: 'h' }
       n: { description: 'number of moments (default 14 for h, 5 for v)', required: false, default: '' }
+      patreon: { description: 'add the Patreon card after the results (1 = yes)', required: false, default: '' }
 permissions: { contents: write }
 jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env: { GH_TOKEN: '${{ github.token }}', DATE: '${{ inputs.date }}', FMT: '${{ inputs.fmt }}', N: '${{ inputs.n }}' }
+    env: { GH_TOKEN: '${{ github.token }}', DATE: '${{ inputs.date }}', FMT: '${{ inputs.fmt }}', N: '${{ inputs.n }}', PATREON: '${{ inputs.patreon }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +24,7 @@ jobs:
         run: |
           python3 -m http.server 5190 > /dev/null 2>&1 &
           sleep 2
+          if [ "$PATREON" = 1 ]; then export EXTRA='&patreon=1'; fi
           node tools/record-day.cjs "$DATE" "$FMT" frames "$N"
       - name: Audio and encode
         run: |
