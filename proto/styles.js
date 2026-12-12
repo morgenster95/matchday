@@ -248,7 +248,10 @@ export function buildPosed(V, look, p) {
   const sMid = { x: J.hip.x + (J.sh.x - J.hip.x) * (V.sh / (V.sh + V.th)), y: J.hip.y + (J.sh.y - J.hip.y) * (V.sh / (V.sh + V.th)) };   // the shorts are V.sh rows of the torso, as in the front sprite
   band(J.hip, sMid, V.tw, kit.shorts);
   band(sMid, J.sh, V.tw, kit.shirt);
-  // head: the style's own head pixels, turned in 90 degree steps with the body
+  leg(J.kneeR, J.footR, false);
+  arm(J.elbowR, J.handR, false);
+  // head last: an arm raised in front of the face must never hide the eye
+  // (the style's own head pixels, turned in 90 degree steps with the body)
   const q = Math.round(p.r / 90) * 90 * D2R, cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
   const still = buildSprite(V, { ...look, profile: true }, 'idle').filter((t) => !t.o);   // the same head, drawn in profile (one eye, a nose)
   const yT = -V.leg - V.sh - V.th;                   // top of the shirt in the standing sprite
@@ -258,10 +261,57 @@ export function buildPosed(V, look, p) {
     const dx = t.x, dy = t.y - yT;
     set(J.neck.x + dx * cs + dy * sn, J.neck.y - dx * sn + dy * cs, t.c);
   }
-  leg(J.kneeR, J.footR, false);
-  arm(J.elbowR, J.handR, false);
   if (V.outline) for (const t of [...px.values()]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const k = `${t.x + dx},${t.y + dy}`; if (!px.has(k)) px.set(k, { x: t.x + dx, y: t.y + dy, c: OUT, o: true });
   }
+  return [...px.values()];
+}
+
+// ---------- front-facing posed figure (patron celebrations): the same body as the front sprite, but arms and legs are real limbs ----------
+// Pose in the frontal plane: x = sideways shift, h = hip height (6 = standing), r = roll of the body (+ leans to the right of the screen),
+// la/ra = arm angle from hanging down, outward (90 = straight out, 180 = straight up, beyond = across), le/re = extra elbow bend (same direction),
+// lt/rt = leg swing outward, ls/rs = knee bend (shortens the shin, the leg bends away from the viewer).
+export function buildFrontPosed(V, look, p) {
+  const px = new Map();
+  const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); px.set(`${x},${y}`, { x, y, c }); };
+  const line = (a, b, w, c) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1;
+    for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n; for (let j = 0; j < w; j++) for (let k = 0; k < w; k++) set(x - w / 2 + 0.5 + j, y - w / 2 + 0.5 + k, c); }
+  };
+  const band = (a, b, w, c) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n; for (let k = 0; k < w; k++) set(x - w / 2 + 0.5 + k, y, c); } };
+  const mid = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+  const kit = look.kit, skin = look.skin, S = V.shade, bb = look.bootBody || '#1e1e1e';
+  const R = (p.r || 0) * D2R, cr = Math.cos(R), sr = Math.sin(R);
+  const rot = (x, y) => ({ x: x * cr - y * sr, y: x * sr + y * cr });             // roll about the hip (clockwise on screen)
+  const hip = { x: 0, y: -(p.h / 6) * V.leg };
+  const at = (bx, by) => { const q = rot(bx, by); return { x: hip.x + q.x, y: hip.y + q.y }; };   // a point given in the body frame (x right, y down) relative to the hip
+  const torsoTop = -(V.sh + V.th), shoulderY = torsoTop + 0.5;
+  // limbs: angle a from "hanging down", outward on the figure's own side (sign -1 = left of the screen)
+  const limb = (sx, y0, a, b, l1, l2, n = 0) => {
+    const A = a * D2R, B = (a + b) * D2R, e = { x: sx * Math.sin(A) * l1, y: Math.cos(A) * l1 }, h = { x: e.x + sx * Math.sin(B) * l2 * (1 - n), y: e.y + Math.cos(B) * l2 * (1 - n) };
+    return { e, h, y0 };
+  };
+  const legsFirst = [[-1, p.lt || 0, p.ls || 0], [1, p.rt || 0, p.rs || 0]];
+  const leg = ([sx, a, bend], back) => {
+    const f = back && S ? 0.85 : 1, L1 = V.leg / 2, L2 = V.leg / 2, k = Math.sin((bend * D2R) / 1.2) * 0.45;
+    const o = { x: sx * 1.5, y: 0 }, lm = limb(sx, 0, a, 0, L1, L2, k);
+    const P0 = at(o.x, 0), P1 = at(o.x + lm.e.x, lm.e.y), P2 = at(o.x + lm.h.x, lm.h.y), pt = (t) => (t <= 0.5 ? mid(P0, P1, t * 2) : mid(P1, P2, t * 2 - 1));
+    line(pt(0), pt(0.26), V.lw, sh(skin, f)); line(pt(0.26), pt(0.76), V.lw, sh(kit.socks, f)); line(pt(0.76), P2, V.lw, sh(bb, f));
+    set(P2.x + 1, P2.y, look.boot || '#f2d22e'); set(P2.x - 1, P2.y, look.boot || '#f2d22e');   // the yellow accents of both boots
+  };
+  const arm = (sx, a, b, back) => {
+    const f = back && S ? 0.8 : 1, l1 = V.arm / 2 + 0.5, l2 = V.arm / 2 + 0.5, anchor = { x: sx * (V.tw / 2 + 0.5), y: shoulderY }, lm = limb(sx, 0, a, b, l1, l2);
+    const s0 = at(anchor.x, anchor.y), e0 = at(anchor.x + lm.e.x, anchor.y + lm.e.y), h0 = at(anchor.x + lm.h.x, anchor.y + lm.h.y);
+    line(s0, mid(s0, e0, 0.7), V.aw, sh(kit.shirt, f)); line(mid(s0, e0, 0.7), e0, V.aw, sh(skin, f)); line(e0, h0, V.aw, sh(skin, f));
+  };
+  arm(-1, p.la, p.le || 0, true); leg(legsFirst[0], true);
+  const sMid = at(0, -V.sh), top = at(0, torsoTop + 0.5);
+  band(hip, sMid, V.tw, kit.shorts); band(sMid, top, V.tw, kit.shirt);
+  if (S) { const a1 = at(V.tw / 2 - 0.5, -V.sh - 0.5), a2 = at(V.tw / 2 - 0.5, torsoTop + 0.5); line(a1, a2, 1, sh(kit.shirt, 0.75)); }
+  leg(legsFirst[1], false); arm(1, p.ra, p.re || 0, false);
+  // head (the front sprite's own head, rolled with the body); last, so nothing covers the face
+  const yT = -V.leg - V.sh - V.th, neck = at(0, torsoTop - V.neck);
+  for (const t of buildSprite(V, look, 'idle')) if (!t.o && t.y < yT) { const dy = t.y - yT, q = { x: t.x * cr - dy * sr, y: t.x * sr + dy * cr }; set(neck.x + q.x, neck.y + q.y, t.c); }
+  if (V.outline) for (const t of [...px.values()]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${t.x + dx},${t.y + dy}`; if (!px.has(k)) px.set(k, { x: t.x + dx, y: t.y + dy, c: OUT, o: true }); }
   return [...px.values()];
 }

@@ -10,7 +10,7 @@ import * as sfx from './sfx.js';
 import { say as speak } from './commentary.js';
 import { poseAt, drawPose, joints } from './pose.js';
 import { drawPoseHD, HAIRS, HATS } from './pose-hd.js';
-import { VARIANTS, buildSprite, buildPosed, cuteJoints, HATS as CUTE_HATS } from './styles.js';
+import { VARIANTS, buildSprite, buildPosed, buildFrontPosed, cuteJoints, HATS as CUTE_HATS } from './styles.js';
 
 // ---------- canvas & pitch geometry ----------
 // ?size=14 (default) | 24 | 32: player height in pixels. Bigger players = bigger world, the camera follows the ball.
@@ -152,7 +152,7 @@ const MT = {
   chip: { name: 'CHIP SHOT', t0: 0.62, contact: 0.8, end: 1.1, face: 'goal', joint: 'footR', cross: 0 },
   backflip: { name: 'BACKFLIP', t0: 0.72, end: 1.6, face: 'run' },
 };
-for (const c of CELEBS) MT[c.id] = { name: c.name, t0: c.t0 || 0, end: c.len, face: 'run', slow: 0.7, perk: true };   // patron celebrations: same pose format as the tricks
+for (const c of CELEBS) MT[c.id] = { name: c.name, t0: c.t0 || 0, end: c.len, face: 'run', slow: 0.7, perk: true, view: c.view };   // patron celebrations: same pose format as the tricks
 const sceneKeys = (id) => (SCENES.find((s) => s.id === id) || CELEBS.find((s) => s.id === id)).actors[0].keys;
 // patron perks (preview: ?perk=cel:slide,boots:gold,frame:legend). Cosmetic only, never touches the result.
 const PERK = (() => { const o = {}; for (const kv of (new URLSearchParams(location.search).get('perk') || '').split(',')) { const [k, v] = kv.split(':'); if (k) o[k] = v || '1'; } return Object.keys(o).length ? o : null; })();
@@ -977,7 +977,7 @@ function drawCute(a, kit, x, y) {
   else if (a.anim === 'kick') pose = 'kick';
   else if (a.anim === 'cheer') pose = 'cheer';
   if (posed) {
-    for (const t of buildPosed(VARIANTS.G, cuteLook(a, kit), posed)) { ctx.fillStyle = t.c; ctx.fillRect(x + (flip ? -(t.x + ox) : t.x + ox), y + t.y, 1, 1); }
+    for (const t of (a.trick && a.trick.T.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, cuteLook(a, kit), posed)) { ctx.fillStyle = t.c; ctx.fillRect(x + (flip ? -(t.x + ox) : t.x + ox), y + t.y, 1, 1); }
     return;
   }
   const c = cuteCanvas(a, kit, pose);
