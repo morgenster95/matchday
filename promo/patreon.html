@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIXKICKER on Patreon (reel)</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; overflow: hidden; background: #0b1b3c; } body { position: relative; width: 1080px; height: 1920px; font-family: 'Silkscreen', monospace; color: #fff; }
+  canvas#cv { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; }
+  .abs { position: absolute; left: 0; right: 0; text-align: center; }
+  #top { top: 90px; } #top small { display: block; font-size: 34px; letter-spacing: .14em; color: #ffd84a; } #top h1 { margin: 14px 40px 0; font-size: 104px; line-height: 1.02; text-shadow: 0 8px 0 #07122b; letter-spacing: .05em; font-weight: 400; }
+  #top h1 span { color: #ffd84a; }
+  #card { left: 60px; right: 60px; top: 1380px; padding: 22px 30px 26px; background: linear-gradient(#2a55b8, #14306a); border: 6px solid #07122b; border-bottom: 12px solid var(--c, #ffd84a); box-shadow: 0 10px 0 rgba(0,0,0,.4), inset 0 3px 0 #4a78d8; text-align: left; display: none; }
+  #card .tn { display: flex; justify-content: space-between; align-items: baseline; font-size: 62px; } #card .tn i { font-style: normal; color: #ffd84a; font-size: 66px; }
+  #card ul { margin: 14px 0 0; padding: 0; list-style: none; font-family: 'VT323', monospace; font-size: 54px; line-height: 1.12; color: #dbe6ff; } #card li::before { content: '▸ '; color: var(--c, #ffd84a); }
+  #card li.hot { color: #ffd84a; }
+  #led { left: 60px; right: 60px; top: 585px; height: 96px; background: #05070d; border: 6px solid #07122b; box-shadow: 0 0 0 4px #2a3d63, 0 0 30px rgba(255,150,40,.5); overflow: hidden; display: none; }
+  #led div { position: absolute; top: 4px; white-space: nowrap; font-family: 'VT323', monospace; font-size: 84px; color: #ff9a2a; text-shadow: 0 0 12px #ff7a10; letter-spacing: .08em; }
+  #big { top: 150px; display: none; } #big h1 { font-size: 92px; margin: 0 40px; font-weight: 400; line-height: 1.1; text-shadow: 0 8px 0 #07122b; } #big p { font-family: 'VT323', monospace; font-size: 64px; color: #cfe0ff; margin: 24px 60px 0; }
+  #cta { top: 1400px; display: none; } #cta .u { font-size: 74px; color: #ffd84a; text-shadow: 0 6px 0 #07122b; } #cta p { font-family: 'VT323', monospace; font-size: 60px; color: #dbe6ff; margin: 18px 60px; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+</style></head><body>
+<canvas id="cv" width="120" height="213"></canvas>
+<div id="top" class="abs"><small></small><h1></h1></div>
+<div id="led" class="abs"><div></div></div>
+<div id="card" class="abs"></div>
+<div id="big" class="abs"></div>
+<div id="cta" class="abs"></div>
+<div id="fade"></div>
+<script type="module">
+import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../proto/styles.js';
+import { poseAt } from '../proto/pose.js';
+import { CELEBS } from '../proto/perks.js';
+import { stadiumCanvas } from '../proto/fut.js';
+import { NATIONS } from '../sim/match.js';
+const $ = (s) => document.querySelector(s);
+try { await Promise.all([document.fonts.load('60px Silkscreen'), document.fonts.load('40px VT323')]); } catch (e) { /* offline */ }
+const cv = $('#cv'), c = cv.getContext('2d'), W = 120, H = 213;
+const FIRE = ['#fff3b8', '#ffd84a', '#ff9a2a', '#e0402a', '#7a2a22'], RB = ['#e83a3a', '#ff9a2a', '#ffd84a', '#3fbf5a', '#2a9df4', '#9a5cf0'];
+const LOOK = { kit: NATIONS.CZE.kit, skin: '#dba27a', hair: '#4a3020', number: true, hairStyle: 'short' };
+const dot = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+// scenes: [from, to, kind, ...]
+const SC = [
+  { a: 0, b: 4, title: ['PIXKICKER', 'BACK THE', 'CLUB'], hook: true },
+  { a: 4, b: 10.5, tier: 'SUPPORTER', price: '$4', col: '#4b8cff', perks: ['Halo hat', 'Airplane celebration', 'Power landing', 'Spark trail', 'Patron card frame'], look: { hat: 'halo' }, cel: 'plane', trail: 'spark' },
+  { a: 10.5, b: 17, tier: 'SPONSOR', price: '$6', col: '#ffd84a', perks: ['Top hat, gold boots', 'Knee slide', 'Strong man', 'Speed lines + FIRE trail', 'Brighter card frame'], look: { hat: 'tophat', hatCol: '#2a55c9' }, cel: 'slide', trail: 'fire' },
+  { a: 17, b: 25, tier: 'CHAIRMAN', price: '$10', col: '#b06cff', perks: ['The general + HELICOPTER', 'Rainbow + stars trails', 'Purple card frame', 'YOUR MESSAGE ON THE LED BOARDS'], hot: 3, look: { hat: 'crown' }, cel: 'heli', trail: 'rainbow', led: 'GO BRNO! ... YOUR NAME HERE ...' },
+  { a: 25, b: 30, big: ['LOOKS ONLY.', 'NEVER CHANGES', 'A MATCH.'], sub: 'Nobody can buy a win.', row: true },
+  { a: 30, b: 36, cta: true },
+];
+const DUR = 36;
+const sfx = [{ n: 'stamp', t: 0.3 }, { n: 'whoosh', t: 3.8 }, { n: 'stamp', t: 4.2 }, { n: 'goal', t: 5.2 }, { n: 'whoosh', t: 10.3 }, { n: 'stamp', t: 10.7 }, { n: 'goal', t: 11.6 }, { n: 'whoosh', t: 16.8 }, { n: 'stamp', t: 17.2 }, { n: 'goal', t: 18.2 }, { n: 'whoosh', t: 24.8 }, { n: 'stamp', t: 25.2 }, { n: 'whoosh', t: 29.8 }, { n: 'stamp', t: 30.3 }];
+window.REEL = { dur: DUR, fmt: 'v', clips: [{ from: 0, to: DUR, slot: 0, type: 'goal' }], sfx };
+// the one stage: night stadium crop with the pitch under it
+const CROP = 45, SH = 140, SY = 14, GY = 100;
+function figure(look, kind, t, parts, st) {
+  const bt = (...a) => a;
+  if (kind.startsWith('cel:')) {
+    const sc = CELEBS.find((x) => x.id === kind.slice(4)), keys = sc.actors[0].keys, a0 = sc.t0 || 0, len = sc.len - a0, tt = a0 + (t % (len + 0.9)), p = poseAt(keys, Math.min(tt, sc.len));
+    const xs = keys.map((k) => k[1].x ?? 40), lo = Math.min(...xs), hi = Math.max(...xs), wide = hi - lo > 20, sx = wide ? (W - 44) / (hi - lo) : 1, px = wide ? 22 + (p.x - lo) * sx : W / 2 + (p.x - 40);
+    st.x = px; for (const q of (sc.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, look, { ...p, x: 0 })) dot(px + q.x, SY + GY + q.y, 1, 1, q.c);
+  } else {
+    const id = kind.slice(6), x = 8 + ((t * 34) % (W - 16)); st.x = x;
+    const pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(t * 8) % 4], R = Math.random, i = Math.floor(t * 30), bx = x - 2, y = SY + GY;
+    if (i % 2 === 0) { const P = (o) => parts.push({ t, k: id, ...o });
+      if (id === 'spark') P({ x: bx + (R() - .5) * 3, y: y - R() * 3, life: .6, c: ['#ffd84a', '#f29a2a', '#fff3b8'][i % 3] });
+      else if (id === 'fire') for (const o of [-1, 1]) P({ x: bx + o * .5, y: y - 1 + (R() - .5) * 2, life: .75, v: 5 + R() * 4 });
+      else if (id === 'rainbow') P({ x: bx, y: y - 1, life: 1 }); }
+    const keep = parts.filter((q) => t - q.t < q.life); parts.length = 0; parts.push(...keep);
+    for (const q of parts) { const age = (t - q.t) / q.life; c.globalAlpha = Math.max(0, 1 - age * age);
+      if (q.k === 'fire') dot(q.x, q.y - age * q.v, age < .5 ? 2 : 1, age < .5 ? 2 : 1, FIRE[Math.min(4, Math.floor(age * 5))]);
+      else if (q.k === 'rainbow') for (let r = 0; r < 6; r++) dot(q.x, q.y - 6 + r, 2, 1, RB[r]);
+      else dot(q.x, q.y - age * q.life * 6, 2, 2, q.c); }
+    c.globalAlpha = 1; for (const q of buildSprite(VARIANTS.G, look, pose)) dot(x + q.x, y + q.y, 1, 1, q.c);
+  }
+}
+function idle(look, x) { for (const q of buildSprite(VARIANTS.G, look, 'idle')) dot(x + q.x, SY + GY + q.y, 1, 1, q.c); }
+let cur = -1, parts = [], t0s = 0;
+const show = (id, on) => { $(id).style.display = on ? (id === '#card' ? 'block' : 'block') : 'none'; };
+window.__frame = async (t) => {
+  const i = SC.findIndex((s) => t >= s.a && t < s.b), s = SC[Math.max(0, i)], k = t - s.a;
+  if (i !== cur) { cur = i; parts = [];
+    $('#top small').textContent = s.hook ? 'THE FREE FOOTBALL GAME ON INSTAGRAM' : ''; $('#top h1').innerHTML = s.hook ? 'BACK THE<br><span>CLUB</span>' : '';
+    $('#top').style.display = s.hook ? 'block' : 'none';
+    $('#card').style.display = s.tier ? 'block' : 'none';
+    if (s.tier) { $('#card').style.setProperty('--c', s.col); $('#card').innerHTML = `<div class="tn"><span>${s.tier}</span><i>${s.price} / MONTH</i></div><ul>${s.perks.map((p, j) => `<li class="${j === s.hot ? 'hot' : ''}">${p}</li>`).join('')}</ul>`; }
+    $('#led').style.display = s.led ? 'block' : 'none'; if (s.led) $('#led div').textContent = s.led;
+    $('#big').style.display = s.big ? 'block' : 'none'; if (s.big) $('#big').innerHTML = `<h1>${s.big.join('<br>')}</h1><p>${s.sub}</p>`;
+    $('#cta').style.display = s.cta ? 'block' : 'none'; if (s.cta) $('#cta').innerHTML = `<div class="u">patreon.com/PIXKICKER</div><p>Back the club. Looks only.</p><p style="color:#ffd84a">Free to play: pixkicker.app</p><p>Comment your country on Instagram @pixkicker</p>`;
+  }
+  // stage
+  c.clearRect(0, 0, W, H); c.fillStyle = '#0b1b3c'; c.fillRect(0, 0, W, H);
+  const stad = stadiumCanvas();
+  if (s.hook || s.tier || s.big || s.cta) {
+    c.drawImage(stad, 0, CROP, 120, SH, 0, SY, W, SH);
+    if (s.hook || s.cta) { c.fillStyle = 'rgba(8,18,50,.35)'; c.fillRect(0, SY, W, SH); }
+    c.fillStyle = 'rgba(0,0,0,.3)';
+    const st = { x: W / 2 };
+    if (s.tier) { const look = { ...LOOK, ...s.look, boots: s.tier === 'SUPPORTER' ? LOOK.boots : '#ffd84a' }; const half = (s.b - s.a) / 2; figure(look, k < half ? 'cel:' + s.cel : 'trail:' + s.trail, k < half ? k : k - half, parts, st); }
+    else if (s.hook) { figure({ ...LOOK, hat: 'halo', boots: '#ffd84a' }, 'trail:rainbow', t, parts, st); }
+    else if (s.big) { idle({ ...LOOK, hat: 'halo' }, 28); idle({ ...LOOK, hat: 'tophat', hatCol: '#2a55c9', boots: '#ffd84a' }, 60); idle({ ...LOOK, hat: 'crown', boots: '#ffd84a' }, 92); }
+    else if (s.cta) { figure({ ...LOOK, hat: 'crown', boots: '#ffd84a' }, 'cel:salute', t, parts, st); }
+  }
+  // LED text scroll (chairman)
+  if (s.led) { const d = $('#led div'); d.style.left = (1000 - ((k * 220) % 2600)) + 'px'; }
+  const left = s.b - t; $('#fade').style.opacity = String(Math.max(0, 1 - k * 6, i === SC.length - 1 ? Math.max(0, 1 - left * 2) : 0));
+};
+window.__flush = () => {}; window.__ready = true;
+</script></body></html>
