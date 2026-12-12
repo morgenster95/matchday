@@ -2,7 +2,7 @@
 # promo/vo.json: voices {key: [edge-tts voice, rate]}, scripts {name: [[start_s, sentence], ...]}.
 # Output in out/: vo_<script>_<voice>.mp3 (whole track, each sentence at its start time) and
 # vo_<script>_<voice>.json (real length of every sentence, to check the timing before render).
-import asyncio, json, subprocess, sys, os
+import asyncio, json, re, subprocess, sys, os
 import edge_tts
 
 cfg = json.load(open('promo/vo.json'))
@@ -23,7 +23,7 @@ async def main():
                 f = f'out/parts/{name}_{key}_{i}.mp3'
                 for tries in range(4):   # the service sometimes drops the connection: try again
                     try:
-                        await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(f); break
+                        await edge_tts.Communicate(re.sub(r'\[[^\]]*\]\s*', '', text), voice, rate=rate, pitch=pitch).save(f); break   # the [excited] tags are for ElevenLabs only
                     except Exception as e:
                         print(f'  retry {name}/{key}/{i}: {e.__class__.__name__}'); await asyncio.sleep(3 + 3 * tries)
                 else: raise SystemExit(f'{name}/{key}/{i}: no audio')
