@@ -101,6 +101,20 @@ mix += voice
 if len(sys.argv) > 4:   # a narration track (ElevenLabs) laid over the whole video
     p = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[4], '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True); x = np.frombuffer(p.stdout, dtype=np.float32).astype(np.float64)
     mix[: min(N, len(x))] += x[:N] * 1.0
+if R.get('music'):   # a very quiet synthesized bed under the narration: a warm pad on four chords and a soft pluck arpeggio (own track, no licence)
+    BAR = 3.2; CH = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]; mus = np.zeros(N); f = lambda m: 440 * 2 ** ((m - 69) / 12)
+    for b in range(int(DUR / BAR) + 2):
+        t0 = b * BAR; ch = CH[b % 4]; n = int((BAR + 1.2) * SR); tt = np.arange(n) / SR
+        e = np.minimum(1, tt / 1.1) * np.clip((BAR + 1.2 - tt) / 1.2, 0, 1)
+        pad = sum(np.sin(2 * np.pi * f(m) * tt) + 0.5 * np.sin(2 * np.pi * f(m) * 1.004 * tt) + 0.18 * np.sin(2 * np.pi * f(m) * 2 * tt) for m in ch) * e
+        add_to = int(t0 * SR); j = min(N, add_to + n)
+        if add_to < N: mus[add_to:j] += pad[: j - add_to] * 0.05
+        for k in range(8):   # soft plucks, two octaves up
+            m = ch[(k * 2) % 3] + 12 + (12 if k % 4 == 3 else 0); tk = np.arange(int(0.55 * SR)) / SR; note = np.sin(2 * np.pi * f(m) * tk) * np.exp(-tk * 5) * np.minimum(1, tk / 0.006)
+            i0 = int((t0 + k * BAR / 8) * SR); j0 = min(N, i0 + len(note))
+            if i0 < N: mus[i0:j0] += note[: j0 - i0] * 0.045
+    fi = int(1.5 * SR); fo = int(2.2 * SR); mus[:fi] *= np.linspace(0, 1, fi); mus[-fo:] *= np.linspace(1, 0, fo)
+    mix += mus * duck * 0.9 + mus * 0.1
 pk = np.max(np.abs(mix)); mix = np.tanh(mix * 0.95)   # soft limiter
 with wave.open(OUT, 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32000).astype('<i2').tobytes())
