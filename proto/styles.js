@@ -224,24 +224,30 @@ export function buildPosed(V, look, p) {
   const mid = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
   const kit = look.kit, skin = look.skin, S = V.shade;
   const fw = { x: -J.up.y, y: J.up.x };
+  // side view of the same figure as the front sprite: arms beside the body (far arm behind, near arm in front), two separate legs, flat boots
+  const spread = Math.abs(J.footL.x - J.footR.x) < 2.5 && Math.abs(J.kneeL.x - J.kneeR.x) < 2.5 ? 2 : 0;   // standing: a small stance so both legs show
+  const mv = (pt, dx) => ({ x: pt.x + dx, y: pt.y });
   const arm = (el, ha, back) => {
-    const f = back && S ? 0.78 : 1;
-    line(J.sh, mid(J.sh, el, 0.7), V.aw, sh(kit.shirt, f)); line(mid(J.sh, el, 0.7), el, V.aw, sh(skin, f)); line(el, ha, V.aw, sh(skin, f));
+    const f = back && S ? 0.78 : 1, dx = back ? -1 : 1, s0 = mv(J.sh, dx), e0 = mv(el, dx), h0 = mv(ha, dx);
+    line(s0, mid(s0, e0, 0.7), V.aw, sh(kit.shirt, f)); line(mid(s0, e0, 0.7), e0, V.aw, sh(skin, f)); line(e0, h0, V.aw, sh(skin, f));
   };
-  const leg = (kn, ft, back) => {
-    const f = back && S ? 0.8 : 1, bb = look.bootBody || '#1e1e1e';
-    line(J.hip, mid(J.hip, kn, 0.5), V.lw, sh(kit.shorts, f)); line(mid(J.hip, kn, 0.5), kn, V.lw, sh(skin, f));
-    line(kn, mid(kn, ft, 0.75), V.lw, sh(kit.socks, f));
-    const dir = { x: ft.x - kn.x, y: ft.y - kn.y }, l = Math.hypot(dir.x, dir.y) || 1, toeDir = { x: -dir.y / l, y: dir.x / l }; // boot points forward
-    const toe = { x: ft.x + toeDir.x * 1.5, y: ft.y + toeDir.y * 1.5 };
-    line(mid(kn, ft, 0.75), ft, V.lw, sh(bb, f)); line(ft, toe, V.lw, sh(bb, f));
-    set(toe.x, toe.y, look.boot || '#f2d22e');
+  const leg = (kn0, ft0, back) => {
+    const f = back && S ? 0.8 : 1, bb = look.bootBody || '#1e1e1e', dx = back ? -spread : spread, kn = mv(kn0, dx), ft = mv(ft0, dx);
+    // same colours as the front sprite's leg, from the hip down: a little skin, two rows of sock, a boot (the shorts are on the torso)
+    const at = (t) => (t <= 0.5 ? mid(J.hip, kn, t * 2) : mid(kn, ft, t * 2 - 1));
+    line(at(0), at(0.26), V.lw, sh(skin, f)); line(at(0.26), at(0.76), V.lw, sh(kit.socks, f));
+    // boot: one row high, 3 long, flat and pointing FORWARD (the shin turned 90 degrees towards the face), yellow accent at the toe
+    const dir = { x: ft.x - kn.x, y: ft.y - kn.y }, l = Math.hypot(dir.x, dir.y) || 1, fwd = { x: dir.y / l, y: -dir.x / l };
+    const heel = { x: ft.x - fwd.x * 0.9, y: ft.y - fwd.y * 0.9 }, toe = { x: ft.x + fwd.x * 1.6, y: ft.y + fwd.y * 1.6 };
+    line(at(0.76), ft, V.lw, sh(bb, f)); line(heel, toe, 1, sh(bb, f)); set(toe.x, toe.y, look.boot || '#f2d22e');
   };
   arm(J.elbowL, J.handL, true);
   leg(J.kneeL, J.footL, true);
   // torso: shorts at the hip, shirt up to the shoulders
-  line(J.hip, mid(J.hip, J.sh, 0.3), V.tw - 1, kit.shorts);
-  line(mid(J.hip, J.sh, 0.3), J.sh, V.tw - 1, kit.shirt);
+  const band = (a, b, w, c) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2) + 1; for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n; for (let k = 0; k < w; k++) set(x - w / 2 + 0.5 + k, y, c); } };   // flat brush: w wide, 1 high
+  const sMid = { x: J.hip.x + (J.sh.x - J.hip.x) * (V.sh / (V.sh + V.th)), y: J.hip.y + (J.sh.y - J.hip.y) * (V.sh / (V.sh + V.th)) };   // the shorts are V.sh rows of the torso, as in the front sprite
+  band(J.hip, sMid, V.tw, kit.shorts);
+  band(sMid, J.sh, V.tw, kit.shirt);
   // head: the style's own head pixels, turned in 90 degree steps with the body
   const q = Math.round(p.r / 90) * 90 * D2R, cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
   const still = buildSprite(V, { ...look, profile: true }, 'idle').filter((t) => !t.o);   // the same head, drawn in profile (one eye, a nose)
