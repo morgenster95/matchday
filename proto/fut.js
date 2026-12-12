@@ -1,6 +1,9 @@
 // Pixel art for the game-style player screen: stadium backdrop, locker room scene, stat icons, item icons (all drawn in code, same pixel grid style as the game).
 import { VARIANTS, buildSprite } from './styles.js';
 
+// an older cached index.html may not link fut.css: add it from here, so the new screen is never shown without its styles
+if (typeof document !== 'undefined' && !document.querySelector('link[href*="fut.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./fut.css', import.meta.url).href; document.head.appendChild(l); }
+
 let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
