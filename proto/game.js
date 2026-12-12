@@ -869,8 +869,9 @@ function poseOf(a, t) {
     case 'run': return { ...poseAt([[0, {}]], 0), h: 6 - 0.35 * Math.abs(s), r: -8, lt: 32 * s, rt: -32 * s, ls: 10 + 35 * Math.max(0, -s), rs: 10 + 35 * Math.max(0, s), la: -35 * s, le: 40, ra: 35 * s, re: 40 };
     case 'kick': return { ...poseAt([[0, {}]], 0), r: 8, lt: -10, ls: 10, rt: 60, rs: -5, la: -50, ra: 50 };
     case 'cheer': return { ...poseAt([[0, {}]], 0), h: 6 + Math.max(0, Math.sin(t * 9)) * 1.2, la: 165, ra: 175, le: 10, re: 10 };
-    case 'fall': return { ...poseAt([[0, {}]], 0), h: 1.5, r: 88, lt: 5, rt: -5, ls: 15, la: 100, ra: 70 };
-    case 'dive': return { ...poseAt([[0, {}]], 0), h: a.animT > 0.9 ? 4.5 : 2, r: -82, lt: -10, rt: 10, ls: 20, la: 170, ra: 175 };
+    // nobody lies on the pitch any more (visual only): a tackled player staggers and holds his leg, a keeper jumps on the spot with his hands up
+    case 'fall': { const w = Math.sin(t * 7) * 0.6; return { ...poseAt([[0, {}]], 0), h: 5.2 + w * 0.3, r: -16, lt: 22, ls: 34, rt: -6, rs: 8, la: 115 + w * 10, ra: 70, le: 40 }; }
+    case 'dive': { const up = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (1.2 - a.animT) / 0.75)))); return { ...poseAt([[0, {}]], 0), h: 6 + up * 4.5, r: -6, lt: -16, rt: 16, ls: 18 + up * 20, rs: 18 + up * 20, la: 170, ra: 175, le: 8, re: 8 }; }
     default: { const b = Math.sin(t * 2.5 + a.slot) * 0.15; return { ...poseAt([[0, {}]], 0), h: 6 - Math.abs(b), la: -12 + b * 20, ra: 12 - b * 20, lt: -4, rt: 4 }; }
   }
 }
@@ -938,7 +939,7 @@ function drawSpriteActor(a, kit, x, y) {
   if (a.trick) { an = a.trick.id === 'chip' ? 'kick' : 'bicycle'; const n = an === 'bicycle' ? 13 : 9; fr = Math.min(n - 1, Math.floor((a.trick.t / a.trick.T.end) * n)); }
   else if (a.anim === 'run') fr = 1 + (Math.floor(a.walk * 2) % 8);
   else if (a.anim === 'kick') { an = 'kick'; fr = clamp(Math.floor((1 - a.animT / 0.3) * 6) + 2, 1, 8); }
-  else if (a.anim === 'fall' || a.anim === 'dive') { an = 'bicycle'; fr = 12; }
+  else if (a.anim === 'fall' || a.anim === 'dive') { an = 'run'; fr = a.anim === 'dive' ? 3 : 1; }   // upright, no lying
   const s = strip(an, kit); if (!s) return false;
   const flip = a.trick ? a.trick.flip : a.fx < 0;
   ctx.save(); ctx.translate(x, 0); if (flip) ctx.scale(-1, 1);
@@ -1022,7 +1023,7 @@ function drawPlayer(a) {
   }
   const P = (dx, dy, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x + dx * a.fx - (a.fx < 0 ? w - 1 : 0), y + dy, w, h); };
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x - 2, y + 1, 5, 1);
-  if (a.anim === 'fall' || a.anim === 'dive') { // lying / diving body (horizontal)
+  if (false && (a.anim === 'fall' || a.anim === 'dive')) { // lying / diving body (horizontal), no longer used
     const lift = a.anim === 'dive' && a.animT > 0.9 ? -3 : 0;
     P(-5, -3 + lift, a.hair, 1, 2); P(-4, -3 + lift, a.skin, 2, 2); P(-2, -4 + lift, kit.shirt, 4, 3);
     P(2, -4 + lift, kit.shorts, 2, 3); P(4, -3 + lift, kit.socks, 3, 1); P(4, -2 + lift, kit.socks, 3, 1);
@@ -1054,7 +1055,17 @@ function ballHD(x, y) {
     ctx.fillRect(x + dx, y + dy, 1, 1);
   }
 }
+// the ball never jumps: when its position changes by a lot in one step (a loose ball handed to a player far away, a restart), it glides there instead (visual only, the match state is untouched)
 function drawBall() {
+  const b = S.ball, g = S._gb;
+  if (g && b.mode !== 'fly' && b.mode !== 'screen') { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d > 6) S.gl = { ox: g.x - b.x, oy: g.y - b.y, t0: S.t, dur: Math.min(0.6, Math.max(0.18, d / 90)) }; }
+  S._gb = { x: b.x, y: b.y };
+  const q = S.gl, p = q ? (S.t - q.t0) / q.dur : 1;
+  if (!q || p >= 1) { S.gl = null; return drawBallRaw(); }
+  const x0 = b.x, y0 = b.y, e = (1 - p) * (1 - p); b.x = x0 + q.ox * e; b.y = y0 + q.oy * e;
+  try { return drawBallRaw(); } finally { b.x = x0; b.y = y0; }
+}
+function drawBallRaw() {
   const b = S.ball;
   if (G > 1) {
     if (b.mode === 'screen' && b.scr) return ballHD(Math.round(b.scr.x), Math.round(b.scr.y));
