@@ -5,7 +5,7 @@ import { NATIONS, upgradeCost, MAIN, PAY, pickXI } from '../sim/match.js';
 import { DAY, EMPTY, LIVE, PRESEASON, DAYSTART, WORLD_DATA, teams, team, matches, results, allPlayers, table, scorers } from './demo.js';
 import { drawText } from './font.js';
 import { VARIANTS, buildSprite, HATS } from './styles.js';
-import { stadiumUrl, lockerScene, iconUrl, itemIcon, STAT_ICON } from './fut.js';
+import { stadiumUrl, lockerScene, iconUrl, itemIcon, bootIcon, STAT_ICON } from './fut.js';
 import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos, PERKS, canUse, MSG_RE } from '../engine/shop.js';
 import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
@@ -383,7 +383,7 @@ function mountLocker(box, v, items, own, act) {
     lockerScene(box.querySelector('.scene'));
     const me = box.querySelector('.me'), look = { ...lookOf(v), ...(sel && !locked(sel) ? sel.look : {}) };   // the preview wears the selected item
     paint(me, look, sel && !hatOf(sel) ? 'kick' : 'idle', 1, 30, 38);
-    box.querySelectorAll('[data-ic]').forEach((cv) => { const it = items.find((x) => x.id === cv.dataset.ic); itemIcon(cv, it, lookOf(v), hatOf(it)); });
+    box.querySelectorAll('[data-ic]').forEach((cv) => { const it = items.find((x) => x.id === cv.dataset.ic); (hatOf(it) ? itemIcon(cv, it, lookOf(v), true) : bootIcon(cv, it)); });
     box.querySelectorAll('[data-sel]').forEach((b) => b.onclick = () => { lockSel = b.dataset.sel; draw(); });
     box.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { lockTab = b.dataset.tab; lockSel = null; draw(); });
     box.querySelector('.go').onclick = (e) => { if (sel && can(sel)) act(sel, wornOf(sel), has(sel), e.currentTarget); };

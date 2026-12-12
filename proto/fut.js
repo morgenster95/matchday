@@ -89,3 +89,11 @@ export function itemIcon(cv, it, look, hat, px = 4) {
   cv.width = w * s; cv.height = h * s; const c = cv.getContext('2d');
   for (const t of diff) R(c, (t.x - x0) * s, (t.y - y0) * s, s, s, t.c);
 }
+
+// a boot drawn in profile in the item's colours (body, sole accent)
+export function bootIcon(cv, it, px = 4) {
+  const rows = ['..KKKK......', '..KBBK......', '..KBBK......', '..KBBBK.....', '..KBBBBKKK..', '.KBBBBBBBBK.', '.KBBBBBBBBK.', '.KAAAAAAAAK.', '..KKKKKKKKK.'];
+  const cols = { K: '#0a0d1a', B: it.look.bootBody || '#888', A: it.look.boot || '#fff' };
+  cv.width = 12 * px; cv.height = 9 * px; const c = cv.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') R(c, x * px, y * px, px, px, cols[ch]); }));
+}

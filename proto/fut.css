@@ -113,3 +113,5 @@ h3.sub { font: 400 11px 'Silkscreen', monospace; color: var(--muted); letter-spa
 .fut .kbtn { background: #1d3f86; border: 2px solid var(--line2); color: #fff; }
 .fut .diary p { color: #dbe6ff; }
 .fs .btn.up { white-space: nowrap; flex-wrap: nowrap; } .fs { grid-template-columns: 27px minmax(60px, 1fr) minmax(60px, 1.3fr) 24px auto; gap: 6px; }
+#panel .fut .card { background: #14336f; border-color: var(--line2); }
+#panel .fut .tile { background: linear-gradient(180deg, #1d3f86, #12275a); }
