@@ -133,13 +133,22 @@
    }
   },
   {
-   "id": "story-schedule-1212",
+   "id": "story-schedule-1212-1",
    "type": "story",
    "files": [
-    "pixkicker_schedule_1212.jpg"
+    "pixkicker_schedule_1212_1.jpg"
    ],
    "publishAt": "2026-12-12T14:02:00Z",
-   "approved": "user 12. 12. 2026: 'Mohl bys dat do storicka rozpis dnesnich zapasu'"
+   "approved": "user 12. 12. 2026: schedule as 2 nicer stories"
+  },
+  {
+   "id": "story-schedule-1212-2",
+   "type": "story",
+   "files": [
+    "pixkicker_schedule_1212_2.jpg"
+   ],
+   "publishAt": "2026-12-12T14:12:00Z",
+   "approved": "user 12. 12. 2026: schedule as 2 nicer stories"
   }
  ]
 }
