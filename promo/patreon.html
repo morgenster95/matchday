@@ -71,11 +71,8 @@ const PAT = true;
 const PERKS = [   // the patron looks, big and close: [label, sub, kind, look, trail/celebration]
   ['GOLD BOOTS', 'FIRE TRAIL', 'trail:fire', { boots: '#ffd84a' }],
   ['NEON BOOTS', 'SPARK TRAIL', 'trail:spark', { boots: '#5fe0ff' }],
-  ['RAINBOW TRAIL', '', 'trail:rainbow', { boots: '#ffd84a', hat: 'crown' }],
-  ['HELICOPTER', '', 'cel:heli', { boots: '#ffd84a', hat: 'crown' }],
   ['STRONG MAN', '', 'cel:flex', { boots: '#ffd84a', hat: 'tophat', hatCol: '#2a55c9' }],
-  ['AIRPLANE', '', 'cel:plane', { boots: '#ffd84a', hat: 'halo' }],
-], PER = 2.7, INTRO = PERKS.length * PER, RES = 6, PATLEN = 5.5, OUTRO = RES + PATLEN;
+], PER = 3.6, INTRO = PERKS.length * PER, RES = 8, PATLEN = 5.5, OUTRO = RES + PATLEN;
 T += INTRO;
 for (const h of picks) {
   const len = (LEN[h.type] || 10) + (h.trick ? 1.5 : 0) + (h.pen ? 3 : 0), start = Math.max(0, h.t - LEAD);
