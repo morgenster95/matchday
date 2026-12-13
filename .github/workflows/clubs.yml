@@ -1,4 +1,4 @@
-# Clubs reel (9:16, ~61 s): build a crest, invite, a made-up club match (data/archive/clubdemo.json), seasons, link. Page: promo/clubs.html. Nothing is published from here.
+# Clubs reel (9:16, ~44 s): build a crest, invite, a made-up club match (data/archive/clubdemo.json), seasons, link. Page: promo/clubs.html. Nothing is published from here.
 name: clubs
 on:
   workflow_dispatch:
