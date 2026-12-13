@@ -98,7 +98,7 @@ function liveTable() {
 }
 
 function tableView() {
-  let h = `<h2>Live table · ${finishedToday().length} of 16 today's matches in</h2><div class="card"><table>
+  let h = `<h2>Live table · ${finishedToday().length} of ${matches.length} today's matches in</h2><div class="card"><table>
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
   liveTable().forEach((t, i) => {
     h += `<tr class="${t.code === ME.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>

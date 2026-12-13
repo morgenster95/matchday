@@ -122,10 +122,10 @@ function matchesView() {
   else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p><b>New?</b> Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><p><b>Already commented?</b> Find your player and tap <b>Claim</b> to train and shop. Claiming happens here on the site, not on Instagram.</p><a class="kbtn red" href="#me">Claim my player</a> <a class="kbtn" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
   else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from ${atUTC(13)} (your local time). Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
-  h += `<div class="mdhead"><div><b>MATCHDAY ${DAY}</b><small>${ft.length} / 16 completed</small></div><div class="nxt"><canvas class="sky" width="96" height="40"></canvas><span><small>NEXT EDITION</small><b>${atUTC(21)}</b></span></div></div>`;
+  h += `<div class="mdhead"><div><b>MATCHDAY ${DAY}</b><small>${ft.length} / ${matches.length} completed</small></div><div class="nxt"><canvas class="sky" width="96" height="40"></canvas><span><small>NEXT EDITION</small><b>${atUTC(21)}</b></span></div></div>`;
   h += `<h3 class="hl">Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
   h += `<h3 class="hn">Up next <span class="dim">· times in ${TZ}</span></h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : `All matches played. Evening edition at ${atUTC(21)}.`}</p>`}`;
-  h += `<h3 class="hf">${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of 16`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
+  h += `<h3 class="hf">${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of ${matches.length}`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
   h += `<p class="muted small">Matches with the most real players kick off last, in prime time.</p>
     <label class="muted small"><input type="checkbox" id="hide" ${hideScores ? 'checked' : ''}> hide scores (no spoilers)</label>`;
   view.innerHTML = h + '<div id="lineup"></div>';
@@ -173,7 +173,7 @@ function liveTable() {
 }
 
 function tableView() {
-  let h = `<h2>Live table · ${finishedToday().length} of 16 today's matches in</h2><div class="card"><table>
+  let h = `<h2>Live table · ${finishedToday().length} of ${matches.length} today's matches in</h2><div class="card"><table>
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
   liveTable().forEach((t, i) => {
     h += `<tr class="${t.code === ME?.nation ? 'mine' : ''}"><td>${i + 1}</td><td class="n">${kit(t.code)} ${t.code}${t.today ? ' <small class="live">•</small>' : ''}</td>

@@ -1,7 +1,7 @@
 // PIXKICKER game core: players from Instagram comments, one matchday per UTC day, evening settlement.
 // The state lives in data/state.json (git), the bot loop (tools/loop.sh) calls step() every ~5 minutes.
 //
-// Day timeline (UTC): 00:00 new matchday (fixtures, kick-off order) · 13:00-20:30 a kick-off every 30 min,
+// Day timeline (UTC): 00:00 new matchday (fixtures, kick-off order) · 13:00-20:30 (from 2026-12-14: 10:30-20:30, 21 matches) a kick-off every 30 min,
 // each match is locked (squads frozen, result computed) ~10 min before kick-off · 21:00 evening edition
 // (table, coins, diaries, injuries). The web replays every locked match from the same frozen squads and seed,
 // so everyone sees the same match and the same result.
@@ -9,7 +9,7 @@ import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
-import { kickoff, EVENING, FIRST_KO, hhmm } from '../proto/schedule.js';
+import { kickoff, EVENING, firstKo, matchesOn, hhmm } from '../proto/schedule.js';
 
 export const CODES = Object.keys(NATIONS);
 export const MATCHES = 16;                            // matches a day: 32 nations play, the rest of the world rests and takes turns
@@ -50,7 +50,7 @@ export function startDay(state, nowMs) {
   const real = (c) => squadOf(state, c).length;
   // 32 of the nations play today: the longer a nation has waited (and the more players it has), the likelier it is drawn
   const score = (c) => (state.day - (state.teams[c].last || 0)) * (1 + Math.min(real(c), 5)) + (hash(`${date}:${c}`) % 1000) / 1000;
-  const picked = [...CODES].sort((x, y) => score(y) - score(x)).slice(0, MATCHES * 2);
+  const picked = [...CODES].sort((x, y) => score(y) - score(x)).slice(0, matchesOn(dayStartMs(date)) * 2);
   picked.sort((x, y) => hash(`${date}:p:${x}`) - hash(`${date}:p:${y}`));
   const pairs = []; for (let i = 0; i < picked.length; i += 2) pairs.push({ h: picked[i], a: picked[i + 1], i: i / 2 });
   // prime time: the matches with the most real players kick off last
@@ -244,12 +244,12 @@ export function step(state, nowMs) {
   const date = dateKey(nowMs);
   for (const c of CODES) if (!state.teams[c]) state.teams[c] = blankRow(); // nations added later
   // nations were added before anything was played today: draw today's fixtures again
-  if (state.today && !state.today.settled && state.today.slots.length !== MATCHES && !state.today.slots.some((x) => x.lock)) { state.day--; state.today = null; log.push('fixtures redrawn for the new nation list'); }
+  if (state.today && !state.today.settled && state.today.slots.length !== matchesOn(dayStartMs(state.today.date)) && !state.today.slots.some((x) => x.lock)) { state.day--; state.today = null; log.push('fixtures redrawn for the new nation list'); }
   if (state.today && !state.today.settled && (state.today.date < date || nowMs >= dayStartMs(state.today.date) + EVENING * 60000)) {
     settle(state); log.push(`evening edition: day ${state.today.day} settled`);
   }
   // the very first matchday starts only if it can be played in full (launch after the first kick-off = preseason until midnight)
-  const late = !state.today && nowMs - dayStartMs(date) > (FIRST_KO - LOCK_MIN) * 60000;
+  const late = !state.today && nowMs - dayStartMs(date) > (firstKo(dayStartMs(date)) - LOCK_MIN) * 60000;
   if (late) log.push('preseason: the first matchday starts at 00:00 UTC');
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   log.push(...ensurePlayers(state));
