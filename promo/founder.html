@@ -33,6 +33,13 @@
   .v .res { grid-template-columns: 1fr; font-size: 40px; gap: 2px; }
   .res div { display: flex; justify-content: space-between; gap: 30px; min-width: 520px; } .res b { color: #f2b53f; font-weight: normal; }
   .gold { color: #f2b53f; }
+  .board { width: 920px; display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 26px; }
+  .mr { display: grid; grid-template-columns: 1fr 170px 1fr; align-items: center; background: #0d1410; border: 4px solid #000; border-left: 10px solid #4b8cff; box-shadow: 0 5px 0 rgba(0,0,0,.5); height: 66px; font-family: 'VT323', monospace; font-size: 54px; }
+  .mr:nth-child(odd) { background: #12211a; } .mr.dr { border-left-color: #8a949b; }
+  .mr .t { color: #7d8a82; padding: 0 22px; letter-spacing: .06em; } .mr .t.h { text-align: right; } .mr .t.a { text-align: left; } .mr .t.w { color: #fff; text-shadow: 0 0 12px rgba(255,216,74,.55); }
+  .mr b { display: block; background: #07122b; color: #f2b53f; font-weight: normal; letter-spacing: .08em; line-height: 66px; height: 66px; margin: 0; border-left: 4px solid #000; border-right: 4px solid #000; font-size: 60px; } .mr b i { color: #5b6a8a; font-style: normal; padding: 0 6px; }
+  .card h2.ft { font-size: 64px; margin: 0; letter-spacing: .16em; } .card .sub { font-family: 'VT323', monospace; font-size: 46px; color: #9fb3a6; letter-spacing: .12em; margin-top: 6px; }
+  .card p.foot { font-size: 44px; color: #ffd84a; letter-spacing: .12em; margin: 30px 0 0; font-family: inherit; }
   #perk { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; z-index: 3; display: none; }
   #plab { position: absolute; left: 60px; right: 60px; bottom: 150px; z-index: 4; text-align: center; display: none; }
   #plab b { display: block; font-size: 66px; letter-spacing: .06em; text-shadow: 0 6px 0 #07122b; color: #fff; font-weight: 400; } #plab span { display: block; font-size: 38px; color: #ffd84a; margin-top: 8px; letter-spacing: .1em; }
@@ -103,8 +110,9 @@ window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from:
 // ---- cards ----
 const tops = {}; for (const [s, sl] of A.slots.entries()) for (const e of sl.result.events) if (e.type === 'goal') { const k = e.player + '|' + sl.result.xi.flat().includes(e.player); tops[k] = (tops[k] || 0) + 1; }
 $('#intro').innerHTML = `<h2>THE BEST OF THE DAY</h2><h1>MATCHDAY<br><span class="gold">${A.day ? A.day : ''}</span></h1><p>${A.date === '_demo' ? 'demo day' : A.date} · 16 matches · 200 nations</p>`;
-const lines = A.slots.map((s) => `<div><span>${s.h} ${s.a}</span><b>${s.result.score[0]}-${s.result.score[1]}</b></div>`).join('');
-$('#outro').innerHTML = `<h2>ALL RESULTS</h2><div class="res ${PAT ? 'big' : ''}">${lines}</div><h2 style="margin-top:34px">PLAY FREE · COMMENT YOUR COUNTRY</h2><p>@pixkicker on Instagram · pixkicker.app</p>`;
+const lines = A.slots.map((s) => { const [x, y] = s.result.score; return `<div class="mr${x === y ? ' dr' : ''}"><span class="t h${x > y ? ' w' : ''}">${s.h}</span><b>${x}<i>-</i>${y}</b><span class="t a${y > x ? ' w' : ''}">${s.a}</span></div>`; }).join('');
+const goalsAll = A.slots.reduce((n, x) => n + x.result.score[0] + x.result.score[1], 0);
+$('#outro').innerHTML = `<h2 class="ft">FULL TIME</h2><div class="sub">${A.slots.length} MATCHES · ${goalsAll} GOALS</div><div class="board">${lines}</div><p class="foot">PLAY FREE · PIXKICKER.APP</p>`;
 const goalsN = A.slots.reduce((n, x) => n + x.result.score[0] + x.result.score[1], 0);
 if (PAT) { $('#intro').innerHTML = `<h2>THE BEST OF THE DAY</h2><h1>MATCHDAY<br><span class="gold">${A.day || ''}</span></h1><p>${goalsN} goals · 16 matches · 200 nations</p>`;
   $('#pat').innerHTML = `<h2>THE FOUNDER PASS</h2><h1 style="font-size:84px">$5 ONCE<br><span class="gold">YOURS FOREVER</span></h1><p style="margin-top:50px">All celebrations. All boot trails.<br>Gold card frame and a ribbon by your name.<br>Looks only. Never changes a match.</p><p style="font-size:70px;color:#f2b53f">patreon.com/PIXKICKER</p><p>Play free: pixkicker.app</p>`; }

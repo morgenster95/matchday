@@ -779,6 +779,10 @@ function update(dt) {
       else if (holderTeam() >= 0) tx -= dirOf(a.ti) * 2;
     }
     tx = clamp(tx, -3, 108); ty = clamp(ty, 1, 67);
+    if (!a.gk) {   // outfield players stay on the pitch: never behind the goal line, never inside the goal mouth
+      tx = clamp(tx, 2.5, 102.5);
+      if (ty > 28.5 && ty < 39.5 && (tx < 4.5 || tx > 100.5)) tx = tx < 52.5 ? 4.5 : 100.5;
+    }
     if (a.anim === 'fall' || (a.anim === 'dive' && a.animT > 0 && !a.force)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; continue; }
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
     const stepLen = Math.min(d, sp * dt);
