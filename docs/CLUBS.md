@@ -43,3 +43,8 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 - Entry: only 11 players per club (the 7 trainings + rating 55 condition does NOT apply to club members, user's decision).
 - "7 trainings" in the game = days on which the player commented TRAIN under a training post (`p.trainings`), not coins spent on skills.
 - Web: Clubs list and club page show the divisions (promotion ▲ / relegation ▼ marks), season progress and the last club day. Leaderboards and scorers show the club crest and name next to the flag.
+
+## Timing change (13 Dec 2026, user: pair clubs as they appear, play any time of day)
+- `playClubsNow` runs in every loop step (not only in the evening edition): as soon as two clubs of the same division can be paired, the match is played. An odd club waits for the next one that appears.
+- Tue/Thu/Sat stay the regular club days (every club that has not played that day is paired; 6 club days = a season). On other days only clubs that have never played (`ever`) are paired, so a new club does not wait for the next club day.
+- At the end of a club day (evening edition) the club without an opponent rests (1 point) and the day counts for the season.

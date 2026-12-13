@@ -67,7 +67,7 @@ function leagueCard(esc, L, byId, only) {
   if (!L || !L.table) return '';
   const nm = (id) => (byId[id] ? esc(byId[id].name) : esc(id)), days = (L.days || [2, 4, 6]).map((d) => DAYN[d]).join(' · ');
   const last = (L.rounds || []).at(-1), mineDiv = only && (L.table.find((r) => r.id === only) || {}).div;
-  const head = `<div class="hd">CLUB LEAGUE · SEASON ${L.season || 1} · club day ${Math.min(L.played || 0, L.seasonLen || 6)} of ${L.seasonLen || 6}</div><div class="muted small">Matches ${days} (evening edition). A season is 2 weeks: the top ${L.move || 2} of a division go up, the bottom ${L.move || 2} go down (once it has ${L.minDiv || 6} clubs).</div>`;
+  const head = `<div class="hd">CLUB LEAGUE · SEASON ${L.season || 1} · club day ${Math.min(L.played || 0, L.seasonLen || 6)} of ${L.seasonLen || 6}</div><div class="muted small">Club days: ${days}. A new club plays its first match as soon as an opponent is ready, on any day. A season is 2 weeks: the top ${L.move || 2} of a division go up, the bottom ${L.move || 2} go down (once it has ${L.minDiv || 6} clubs).</div>`;
   if (!L.table.length) return `<div class="card">${head}<p class="muted small">No club has played yet. A club with ${MIN} players joins the next club day.</p></div>`;
   let h = '';
   for (const div of ['elite', 'one', 'two']) {

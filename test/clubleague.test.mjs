@@ -53,3 +53,15 @@ test('club league: a 2-week season ends with promotion; coins and a fresh table'
   // next club day: two divisions play separately
   const r = playClubDay(st, { date: '2026-12-29', day: 16 }, snap, {}); assert.ok(r.fixtures.some((f) => f.div === 'one') && r.fixtures.some((f) => f.div === 'two'));
 });
+
+test('club league: a new club plays its debut right away on a normal day, an odd one waits for the next club', async () => {
+  const { playClubsNow } = await import('../engine/clubleague.js');
+  const st = world(3); const T = { date: '2026-12-13', day: 8 };   // a Sunday, no club day
+  const r = playClubsNow(st, T, snap); assert.equal(r.fixtures.length, 1); assert.equal(playClubsNow(st, T, snap), null);   // the third club waits
+  const waiting = Object.keys(st.clubs).find((id) => !st.clubLeague.table[id].ever);
+  assert.ok(waiting);
+  // a fourth club appears later the same day: it plays the waiting one at once
+  Object.assign(st.clubs, world(4).clubs); for (const [h, p] of Object.entries(world(4).players)) if (!st.players[h]) st.players[h] = p;
+  const r2 = playClubsNow(st, T, snap); assert.equal(r2.fixtures.length, 2);
+  assert.equal(st.clubLeague.days, 0);   // a debut day is not a club day: the season does not advance
+});
