@@ -55,11 +55,11 @@ if (IMG === 'cover') {
   bg(0, true);
   g.fillStyle = '#0a1330'; g.fillRect(190, 0, 290, 270);                                   // right panel
   dot(190, 0, 1, 270, '#f6a826');
-  const BX = [['#ffd84a', 'halo', 'spark', 'idle', 'cheer'], ['#f6a826', 'tophat', 'fire'], ['#b56cff', 'crown', 'rainbow']];
+  const BX = [['#ffd84a', 'tophat', 'fire'], ['#b56cff', 'crown', 'rainbow']];
   BX.forEach((b, i) => {
-    const y0 = 43 + i * 65; g.fillStyle = '#0d1b3f'; g.fillRect(200, y0, 270, 62); dot(200, y0, 270, 1, b[0]); dot(200, y0 + 61, 270, 1, b[0]); dot(200, y0, 1, 62, b[0]); dot(469, y0, 1, 62, b[0]);
+    const y0 = 43 + i * 100; g.fillStyle = '#0d1b3f'; g.fillRect(200, y0, 270, 94); dot(200, y0, 270, 1, b[0]); dot(200, y0 + 93, 270, 1, b[0]); dot(200, y0, 1, 94, b[0]); dot(469, y0, 1, 94, b[0]);
     const ex = b[1] === 'halo' ? { hat: 'halo' } : b[1] === 'tophat' ? { hat: 'tophat', hatCol: '#2a55c9', bootBody: '#ffd84a', boot: '#c8962a' } : { hat: 'crown' };
-    trail(b[2], 226, y0 + 52, 18); stand(NAT[i % NAT.length], i, 230, y0 + 52, 'run1', { boots: '#ffd84a', ...ex });
+    trail(b[2], 222, y0 + 80, 18); stand(NAT[i % NAT.length], i, 228, y0 + 80, 'run1', { boots: '#ffd84a', ...ex });
   });
   g.fillStyle = '#000'; g.fillRect(0, 0, 190, 60);                                           // headline bar on the scene
   trail('rainbow', 30, 236, 26); stand(NAT[0], 0, 34, 236, 'run1', { hat: 'crown', boots: '#ffd84a' });
@@ -81,20 +81,19 @@ function led(x, y, w, h, txt, size) {
 }
 if (IMG === 'cover') {
   panel(840, 70, 700, 190); T('PIXKICKER', 880, 130, 88, '#f4f1e4'); T('BACK THE CLUB', 880, 215, 40, '#f2b53f');
-  led(0, 346, 1600, 54, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  CHAIRMEN ON THE LED BOARDS', 28);
+  led(0, 346, 1600, 54, 'FOUNDER PASS  -  $5 ONCE  -  CELEBRATIONS  -  TRAILS  -  GOLD FRAME  -  RIBBON', 28);
 } else if (IMG === 'cover2500') {
-  panel(1760, 120, 680, 250); T('PIXKICKER', 1800, 190, 84, '#f4f1e4'); T('BACK THE CLUB', 1800, 290, 38, '#f2b53f'); T('CELEBRATIONS  -  TRAILS  -  LED BOARDS', 1800, 340, 20, '#a9c0ea');
-  led(0, 562, 2500, 63, 'THANKS TO OUR PATRONS  -  GOAL CELEBRATIONS  -  BOOT TRAILS  -  CHAIRMEN ON THE LED BOARDS  -  PIXKICKER.APP', 28);
+  panel(1760, 120, 680, 250); T('PIXKICKER', 1800, 190, 84, '#f4f1e4'); T('BACK THE CLUB', 1800, 290, 38, '#f2b53f'); T('FOUNDER PASS  -  $5 ONCE', 1800, 340, 20, '#a9c0ea');
+  led(0, 562, 2500, 63, 'FOUNDER PASS  -  $5 ONCE  -  ALL CELEBRATIONS  -  ALL TRAILS  -  GOLD FRAME  -  THE RIBBON  -  PIXKICKER.APP', 28);
 } else if (IMG.startsWith('tier')) {
   const n = { tier1: ['SUPPORTER', '$4', '#ffd84a'], tier2: ['SPONSOR', '$6', '#fff3b8'], tier3: ['CHAIRMAN', '$10', '#e6a8ff'] }[IMG];
   panel(250, 18, 190, 78); T(n[0], 345, 44, 24, n[2], 'center'); T(n[1] + ' / MONTH', 345, 76, 18, '#fff', 'center');
 } else if (IMG === 'summary') {
-  T('BACK THE CLUB', 380, 110, 64, '#f4f1e4', 'center'); T('PERKS FOR EVERY FAN', 380, 190, 30, '#f6a826', 'center');
+  T('BACK THE CLUB', 380, 110, 64, '#f4f1e4', 'center'); T('FOUNDER PASS $5 ONCE', 380, 190, 30, '#f6a826', 'center');
   T('SUPPORT PIXKICKER', 800, 70, 40, '#f4f1e4'); T('ON PATREON', 800, 124, 40, '#f6a826');
-  const TX = [['SUPPORTER', '$4', '#ffd84a', ['HALO HAT AND GOLD CARD FRAME', 'AIRPLANE + POWER LANDING', 'SPARKS BOOT TRAIL']],
-    ['SPONSOR', '$6', '#f6a826', ['EVERYTHING IN SUPPORTER', 'TOP HAT + GOLD AND NEON BOOTS', 'KNEE SLIDE + STRONG MAN', 'FIRE + SPEED LINES TRAILS']],
-    ['CHAIRMAN', '$10', '#b56cff', ['EVERYTHING IN SPONSOR', 'HELICOPTER + THE GENERAL', 'RAINBOW + STARS TRAILS', 'PURPLE CARD FRAME', 'YOUR MESSAGE ON THE LED BOARDS']]];
-  TX.forEach(([n, pr, col, ls], i) => { const y = 172 + i * 260; T(n, 1000, y + 38, 40, col); T(pr + ' / MONTH', 1850, y + 38, 30, '#fff', 'right'); ls.forEach((l, k) => T((k || n === 'SUPPORTER' ? '+ ' : '') + l, 1000, y + 86 + k * 33, 24, k === 0 && n !== 'SUPPORTER' ? '#a9c0ea' : '#e8eefc')); });
+  const TX = [['FOUNDER PASS', '$5 ONCE', '#ffd84a', ['ALL CELEBRATIONS, ALL BOOT TRAILS', 'GOLD AND NEON BOOTS, HALO, TOP HAT', 'GOLD CARD FRAME WITH THE FOUNDER MARK', 'THE RIBBON BY YOUR NAME IN THE GAME', 'YOURS FOREVER. NO MONTHLY BILL.']],
+    ['CHAIRMAN', '$10 / MONTH', '#b56cff', ['EVERYTHING IN THE FOUNDER PASS', 'YOUR MESSAGE ON THE LED BOARDS', 'PURPLE CARD FRAME', 'MY THANKS BY NAME IN A POST']]];
+  TX.forEach(([n, pr, col, ls], i) => { const y = 178 + i * 400; T(n, 1000, y + 38, 44, col); T(pr, 1850, y + 38, 34, '#fff', 'right'); ls.forEach((l, k) => T((k ? '+ ' : '') + l, 1000, y + 100 + k * 44, 28, k === 0 && i ? '#a9c0ea' : '#e8eefc')); });
   led(0, 975, 1920, 85, 'LOOKS ONLY. NEVER CHANGES THE MATCH.  -  PLAY FREE AT PIXKICKER.APP  -  LOOKS ONLY. NEVER CHANGES THE MATCH.', 34);
 } else if (IMG === 'founder') {
   panel(100, 40, 1060, 400); T('FOUNDER PASS', 150, 110, 84, '#ffd84a'); T('$5 ONCE', 150, 215, 120, '#f4f1e4'); T('YOURS FOREVER. NO MONTHLY PAYMENT.', 150, 330, 34, '#a9c0ea'); T('PIXKICKER.APP', 150, 392, 28, '#f2b53f');
