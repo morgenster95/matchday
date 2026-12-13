@@ -1,7 +1,23 @@
 // Clubs page (docs/CLUBS.md): create a club, join one, club page with the captain's buttons. Orders go to orders/{uid} (op 'club'),
 // the bot applies them within ~10 minutes (engine/clubs.js). The code of an invite-only club never leaves the captain's browser and the order.
-export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c'];
-export const ICONS = { star: '★', knight: '♞', anchor: '⚓', eagle: '🦅', flame: '🔥', bolt: '⚡', crown: '♛', clover: '☘' };
+export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f', '#ff7a4e', '#38d2ff', '#d94fa0', '#7a4a2b', '#6b7480', '#1b2a6b'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c', '#c8483a', '#2c63d6', '#8a6bff', '#d94fa0', '#b8c0cc', '#7a4a2b'];
+// 8x8 pixel icons ('#' = pixel), drawn white with a dark outline
+export const ICONS = {
+  star: ['...##...', '...##...', '########', '.######.', '..####..', '..####..', '.##..##.', '##....##'],
+  knight: ['......##', '.....###', '....###.', '#..###..', '.####...', '..##....', '.#..#...', '#.......'],
+  anchor: ['...##...', '..#..#..', '...##...', '.######.', '...##...', '#..##..#', '.#.##.#.', '..####..'],
+  eagle: ['#......#', '##....##', '###..###', '########', '.######.', '..####..', '...##...', '...##...'],
+  flame: ['...#....', '..##....', '..###.#.', '.#####.#', '.######.', '########', '########', '.######.'],
+  bolt: ['....##..', '...##...', '..##....', '.######.', '...##...', '..##....', '.##.....', '##......'],
+  crown: ['#..##..#', '#.####.#', '########', '########', '########', '.######.', '........', '........'],
+  clover: ['.##..##.', '.##..##.', '..#..#..', '###..###', '..####..', '.##..##.', '.##..##.', '...##...'],
+  ball: ['..####..', '.######.', '##.##.##', '#.####.#', '#.####.#', '##.##.##', '.######.', '..####..'],
+  skull: ['.######.', '########', '#.####.#', '#.####.#', '########', '..#..#..', '.######.', '.#.##.#.'],
+  heart: ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
+  moon: ['..####..', '.###....', '###.....', '###.....', '###.....', '.###....', '..####..', '........'],
+};
+const iconRects = (name, ox, oy, col, d = 0) => (ICONS[name] || ICONS.star).flatMap((row, y) => [...row].map((ch, x) => (ch === '#' ? `<rect x="${ox + x + d}" y="${oy + y}" width="1" height="1" fill="${col}"/>` : ''))).join('');
+export const iconSvg = (name, w = 24) => `<svg width="${w}" height="${w}" viewBox="-1 -1 10 10" shape-rendering="crispEdges">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(name, 0, 0, '#07122b')}</g>`).join('')}${iconRects(name, 0, 0, '#fff')}</svg>`;
 import { rating } from './cards.js';
 const MAX = 20, MIN = 11;
 // the game's pick for a club: 4-4-2, the best by position (rating), missing places are filled with the best of the rest
@@ -25,8 +41,10 @@ export function clubXI(members) {
   return xi;
 }
 const ROWY = { GK: 90, DEF: 72, MID: 50, FWD: 26 };
-const SHIELD = 'M2 2h28v18c0 8-8 12-14 15C10 32 2 28 2 20z';
-export const logoSvg = (l, w = 56) => `<svg class="clogo" width="${w}" height="${Math.round(w * 1.12)}" viewBox="0 0 32 36"><path d="${SHIELD}" fill="${l.shield}" stroke="#07122b" stroke-width="2"/><rect x="2" y="15" width="28" height="6" fill="${l.stripe}"/><text x="16" y="12.5" text-anchor="middle" font-size="9" fill="#fff" stroke="#07122b" stroke-width=".4">${ICONS[l.icon] || '★'}</text></svg>`;
+// pixel crest on a 18 x 20 grid: shield (rows widths), a stripe band, an 8x8 icon
+const CW = [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 14, 14, 12, 10, 8, 6, 4, 2];
+const row = (r, g, col) => { const w = CW[Math.max(0, Math.min(17, r))] + g * 2; return `<rect x="${9 - w / 2}" y="${r + 1}" width="${w}" height="1" fill="${col}"/>`; };
+export const logoSvg = (l, w = 56) => `<svg class="clogo" width="${w}" height="${Math.round(w * 20 / 18)}" viewBox="0 0 18 20" shape-rendering="crispEdges">${Array.from({ length: 20 }, (_, r) => row(r - 1, 1, '#07122b')).join('')}${CW.map((_, r) => row(r, 0, l.shield)).join('')}${[10, 11, 12].map((r) => row(r, 0, l.stripe)).join('')}<g transform="translate(5 2)">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(l.icon, 0, 0, '#07122b')}</g>`).join('')}${iconRects(l.icon, 0, 0, '#fff')}</g></svg>`;
 const segBar = (n) => `<div class="seg">${Array.from({ length: MAX }, (_, i) => `<i class="${i < n ? 'on' + (i >= MIN ? ' sub' : '') : ''} ${i === MIN - 1 ? 'min' : ''}"></i>`).join('')}</div>`;
 const randCode = (name) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(4)); return `${(name.replace(/[^A-Za-z]/g, '').toUpperCase() + 'CLUB').slice(0, 4)}-${[...r].map((x) => a[x % a.length]).join('')}`; };
 const codeKey = (id) => `pk_club_code_${id}`;
@@ -42,11 +60,12 @@ export function clubsPage(c) {
   let busy = false;
   const send = async (k, extra, msg, btn) => {
     if (busy) return; busy = true; if (btn) { btn.textContent = '…'; btn.disabled = true; }
-    try { const o = await acc.sendOrder(acct.user.uid, ME.handle, 'club', k, ME.ordersDone || [], extra); acct.orders = [...(acct.orders || []), o]; view.querySelector('#cmsg').innerHTML = `<div class="card okc">✔ Orders received. ${esc(msg)} It shows up here in a few minutes (up to 10).</div>`; view.scrollTop = 0; scrollTo(0, 0); }
+    try { const o = await acc.sendOrder(acct.user.uid, ME.handle, 'club', k, ME.ordersDone || [], extra); acct.orders = [...(acct.orders || []), o]; if (btn) { btn.textContent = '✔ SENT'; btn.classList.remove('red'); btn.classList.add('gr'); } const fm = view.querySelector('#cForm'); if (fm) fm.hidden = true; view.querySelector('#cmsg').innerHTML = `<div class="card okc"><b>✔ Order sent!</b> ${esc(msg)} The coach applies orders every few minutes, so it appears here in up to 10 minutes. No need to press anything again.</div>`; view.scrollTop = 0; scrollTo(0, 0); }
     catch (e) { busy = false; if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } view.querySelector('#cmsg').innerHTML = `<div class="card errc">${esc(e.message || 'Order failed. Try again.')}</div>`; }
   };
   const need = () => !signedIn ? `<div class="card"><div class="hd">CLUBS</div><p>Claim your player first (tab <b>My player</b>), then you can found or join a club.</p><a class="kbtn red" href="#me">MY PLAYER</a></div>` : '';
-  const pend = pending.length ? `<div class="card okc">⏳ ${pending.length} club order${pending.length > 1 ? 's' : ''} on the way. The coach applies them within 10 minutes.</div>` : '';
+  const founding = pending.filter((o) => o.k === 'create' && o.name).map((o) => o.name);
+  const pend = pending.length ? `<div class="card okc">⏳ ${founding.length ? `<b>${esc(founding[0])}</b> is being founded.` : `${pending.length} club order${pending.length > 1 ? 's' : ''} on the way.`} The coach applies club orders every few minutes (up to 10). Come back then and your club is here.</div>` : '';
 
   // ---- one club ----
   if (id && byId[id]) {
@@ -103,7 +122,7 @@ export function clubsPage(c) {
     const prev = () => { view.querySelector('#cPrev').innerHTML = logoSvg({ shield: sh, stripe: st, icon: ic }, 72); };
     const sw = (el, arr, cur, set) => { el.innerHTML = arr.map((v) => `<span class="sw ${v === cur() ? 'sel' : ''}" data-v="${v}" style="background:${v}"></span>`).join(''); el.querySelectorAll('.sw').forEach((s) => s.onclick = () => { set(s.dataset.v); paintAll(); }); };
     const paintAll = () => { sw(view.querySelector('#cSh'), SHIELDS, () => sh, (v) => (sh = v)); sw(view.querySelector('#cSt'), STRIPES, () => st, (v) => (st = v));
-      view.querySelector('#cIc').innerHTML = Object.entries(ICONS).map(([k, g]) => `<span class="ic ${k === ic ? 'sel' : ''}" data-i="${k}">${g}</span>`).join(''); view.querySelectorAll('#cIc .ic').forEach((s) => s.onclick = () => { ic = s.dataset.i; paintAll(); });
+      view.querySelector('#cIc').innerHTML = Object.keys(ICONS).map((k) => `<span class="ic ${k === ic ? 'sel' : ''}" data-i="${k}">${iconSvg(k, 26)}</span>`).join(''); view.querySelectorAll('#cIc .ic').forEach((s) => s.onclick = () => { ic = s.dataset.i; paintAll(); });
       view.querySelector('#cOp').classList.toggle('ghost', !open); view.querySelector('#cOp').classList.toggle('gr', open); view.querySelector('#cIn').classList.toggle('ghost', open); view.querySelector('#cIn').classList.toggle('gr', !open); prev(); };
     nw.onclick = () => { const f = view.querySelector('#cForm'); f.hidden = !f.hidden; paintAll(); };
     view.querySelector('#cOp').onclick = () => { open = true; paintAll(); }; view.querySelector('#cIn').onclick = () => { open = false; paintAll(); };
