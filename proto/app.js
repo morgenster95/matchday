@@ -251,6 +251,14 @@ function renderLineup() {
 let fromMatch = null;
 // match page: both squads (real players clickable), back to the list, button to watch it on the TV
 const ROWY = { home: { GK: 7, DEF: 19, MID: 32, FWD: 44 }, away: { FWD: 56, MID: 68, DEF: 81, GK: 93 } };
+// the goals of the match: who scored (real players by name, the computer's as 'player'), minute and assist; only what has happened by now
+function goalsHtml(x, st, el) {
+  if (!x.m || hideScores || !(st === 'ft' || st === 'live')) return '';
+  const real = new Set(allPlayers.map((q) => q.handle)), who = (n, t) => (real.has(n) ? esc(n) : `<i class="dim">${esc(nm(t ? x.a : x.h))} player</i>`);
+  const gl = (x.m.events || []).filter((e) => e.type === 'goal' && (st === 'ft' || clockMinute(el) >= e.minute));
+  if (!gl.length) return '';
+  return `<h3>Goals</h3><div class="card">${gl.map((e) => `<div class="row" ${real.has(e.player) ? `data-h="${esc(e.player)}" style="cursor:pointer"` : ''}>${e.minute}' ⚽ ${who(e.player, e.team)}${e.assist ? ` <span class="muted">(assist ${who(e.assist, e.team)})</span>` : ''}</div>`).join('')}</div>`;
+}
 function pitchHtml(xiH, xiA, x) {
   const side = (xi, key) => {
     let h = '';
@@ -276,12 +284,14 @@ function matchView(slot) {
   const xi = x.m ? x.m.xi : [pickXI(team(x.h).squad, x.h), pickXI(team(x.a).squad, x.a)];
   const inXI = new Set([...xi[0], ...xi[1]].map((q) => q.handle));
   const bench = [...team(x.h).squad, ...team(x.a).squad].filter((q) => !inXI.has(q.handle));
+  const gl = (x.m && !hideScores ? x.m.events || [] : []).filter((e) => e.type === 'goal' && (st === 'ft' || (st === 'live' && clockMinute(el) >= e.minute))), gcount = (hd) => gl.filter((e) => e.player === hd).length;
   view.innerHTML = `<a class="kbtn" href="#matches" style="display:inline-block;margin-bottom:8px">◀ Matches</a>
     <h2>${esc(nm(x.h))} v ${esc(nm(x.a))}</h2><p class="muted">${mid}${x.m ? '' : ' · projected line-ups'}</p>
     ${st === 'next' ? '' : '<button class="kbtn red" id="watch" style="width:100%;margin-bottom:8px">▶ Watch on TV</button>'}
     ${pitchHtml(xi[0], xi[1], x)}
     <p class="muted small">Players with a name are real. Tap one to see the card. The rest are played by the computer.</p>
-    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => { const sm = (x.m?.subs || []).find((e) => e.on === q.handle), came = sm && (st === 'ft' || (st === 'live' && clockMinute(el) >= sm.minute)); return `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${came ? `on ${sm.minute}'` : q.pos}</i></span>`; }).join('')}</div><p class="muted small">Real players on the bench come on during the match (a change every 15 match minutes), so everyone gets a game.</p>` : ''}`;
+    ${goalsHtml(x, st, el)}
+    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => { const sm = (x.m?.subs || []).find((e) => e.on === q.handle), came = sm && (st === 'ft' || (st === 'live' && clockMinute(el) >= sm.minute)); return `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${came ? `on ${sm.minute}'` : q.pos}</i>${gcount(q.handle) ? ' ⚽'.repeat(gcount(q.handle)) : ''}</span>`; }).join('')}</div><p class="muted small">Real players on the bench come on during the match (a change every 15 match minutes), so everyone gets a game.</p>` : ''}`;
   view.querySelectorAll('canvas[data-pp]').forEach((cv) => {
     const real = allPlayers.find((pl) => pl.handle === cv.dataset.pp);
     paint(cv, lookOf(real || { handle: 'cpu' + cv.dataset.n + cv.dataset.pos + (cv.offsetLeft || ''), nation: cv.dataset.n, pos: cv.dataset.pos }));
