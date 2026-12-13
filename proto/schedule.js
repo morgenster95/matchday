@@ -19,9 +19,9 @@ export function scoreAt(m, el) {
 }
 
 // kick-off time (ms) of slot i on the day that starts at dayStartMs (00:00 UTC)
-// From 2026-12-14 the matchday starts earlier: 21 matches, 10:30-20:30 UTC (11:30-21:30 CET); before that 16 matches from 13:00 UTC. The evening edition stays at 21:00 UTC.
+// From 2026-12-14 the matchday starts earlier: 26 matches, 08:00-20:30 UTC (09:00-21:30 CET); before that 16 matches from 13:00 UTC. The evening edition stays at 21:00 UTC.
 export const NEW_FROM = Date.UTC(2026, 11, 14);
-export const firstKo = (dayStartMs) => (dayStartMs >= NEW_FROM ? 10.5 * 60 : dayStartMs === Date.UTC(2026, 11, 13) ? 11 * 60 : FIRST_KO);   // 2026-12-13 (switch-over day): 11:00 UTC = 12:00 CET, 20 matches
+export const firstKo = (dayStartMs) => (dayStartMs >= NEW_FROM ? 8 * 60 : dayStartMs === Date.UTC(2026, 11, 13) ? 11 * 60 : FIRST_KO);   // 2026-12-13 (switch-over day): 11:00 UTC = 12:00 CET, 20 matches
 export const matchesOn = (dayStartMs) => (1260 - firstKo(dayStartMs)) / GAP;
 export const kickoff = (dayStartMs, i) => dayStartMs + (firstKo(dayStartMs) + GAP * i) * 60000;
 export const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);

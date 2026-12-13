@@ -1,7 +1,7 @@
 // PIXKICKER game core: players from Instagram comments, one matchday per UTC day, evening settlement.
 // The state lives in data/state.json (git), the bot loop (tools/loop.sh) calls step() every ~5 minutes.
 //
-// Day timeline (UTC): 00:00 new matchday (fixtures, kick-off order) · 13:00-20:30 (from 2026-12-14: 10:30-20:30, 21 matches) a kick-off every 30 min,
+// Day timeline (UTC): 00:00 new matchday (fixtures, kick-off order) · 13:00-20:30 (from 2026-12-14: 08:00-20:30, 26 matches) a kick-off every 30 min,
 // each match is locked (squads frozen, result computed) ~10 min before kick-off · 21:00 evening edition
 // (table, coins, diaries, injuries). The web replays every locked match from the same frozen squads and seed,
 // so everyone sees the same match and the same result.
