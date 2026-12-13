@@ -79,7 +79,7 @@ let PS = 0;
 // a clip is only used when the ball never jumps (a loose ball handed to a far player) inside its window: this plays the window invisibly and looks for jumps
 async function clean(c) {
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-9999px;top:0;width:540px;height:960px';
-  f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20&portrait=1`;
+  f.src = `../proto/index.html?embed=1&rec=1&nosay=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20&portrait=1`;
   document.body.appendChild(f); await new Promise((ok) => { f.onload = ok; });
   const x = f.contentWindow; for (let i = 0; i < 400 && !x.__tick; i++) await new Promise((r) => setTimeout(r, 50));
   const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60);
@@ -114,7 +114,7 @@ function load(c) {
   return new Promise((ok) => {
     if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx);
     const f = ifr();
-    f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20${FMT === 'v' ? '&portrait=1' : ''}`;
+    f.src = `../proto/index.html?embed=1&rec=1&nosay=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20${FMT === 'v' ? '&portrait=1' : ''}`;
     f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); if (c.origin !== undefined) { const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60); } x.__sfx = []; ok(x); }; wait(); };
     $('#stage').innerHTML = ''; $('#stage').appendChild(f);
   });
@@ -125,7 +125,7 @@ const lower = (h) => {
   const verb = { goal: 'GOAL', save: 'SAVE', miss: 'CHANCE', red: 'RED CARD', offside: 'OFFSIDE', tackle: 'TACKLE', yellow: 'YELLOW CARD' }[h.type] || h.type.toUpperCase();
   const name = who(h.player) || (h.type === 'save' ? who(h.keeper) : null) || `${nm(h.team ? h.a : h.h)} player`;
   const l2 = `${h.minute}' ${verb}${h.type === 'goal' ? ` ${h.score[0]}-${h.score[1]}` : ''} · ${name}${h.assist && who(h.assist) ? ` (assist ${who(h.assist)})` : ''}`;
-  const chips = [...h.why.map((x) => x.toUpperCase()), ...(h.trick && !h.why.includes(h.trick) ? [h.trick.toUpperCase()] : [])];
+  const chips = [...h.why.filter((x) => !/real player/i.test(x)).map((x) => x.toUpperCase()), ...(h.trick && !h.why.includes(h.trick) ? [h.trick.toUpperCase()] : [])];
   return `<div class="l1">${l1}</div><div class="l2">${l2}</div><div class="l3">${chips.map((x) => `<span class="${/REAL/.test(x) ? 'real' : ''}">${x}</span>`).join('')}</div>`;
 };
 

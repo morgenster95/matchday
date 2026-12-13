@@ -1117,7 +1117,7 @@ function drawHud() {
   }
   if (!new URLSearchParams(QS).has('embed') && (CUTE || SPRITE || G > 1 || new URLSearchParams(QS).has('size'))) { const s = CUTE ? 'STYLE F - CUTE 20' : SPRITE ? `PIXELLAB TEST ${SPRITE.toUpperCase()}` : `${SIZE} PX PLAYERS${BRAND ? ' - BRAND STYLE' : ''}`; ctx.fillStyle = 'rgba(16,20,26,0.8)'; ctx.fillRect(4, H - 18, textWidth(s) + 8, 12); drawText(ctx, s, 8, H - 15, '#f2d22e'); }
   if (S.highlights) drawText(ctx, 'HIGHLIGHTS', W - 46, 8, '#9fd0ff', 1, '#10141a');
-  if (S.say && !S.done) {   // commentary strip: wrapped to the screen width
+  if (S.say && !S.done && !new URLSearchParams(location.search).has('nosay')) {   // commentary strip (nosay=1: a video with its own narration shows no match commentary): wrapped to the screen width
     const words = S.say.text.split(' '), lines = []; let cur = '';
     for (const w of words) { const n = cur ? `${cur} ${w}` : w; if (textWidth(n) > W - 16 && cur) { lines.push(cur); cur = w; } else cur = n; }
     lines.push(cur);
