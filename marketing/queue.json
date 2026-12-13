@@ -202,6 +202,25 @@
         "permalink": "https://www.instagram.com/stories/pixkicker/4051446907108510389",
         "at": "2026-12-13T19:29:01.730Z"
       }
+    },
+    {
+      "id": "reel-clubs-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_clubs.mp4"
+      ],
+      "publishAt": "2026-12-14T17:00:00Z",
+      "approved": "user 13. 12. 2026: 'Nasaď to' (clubs reel v2, caption as proposed, 14. 12. 17:00 UTC)",
+      "caption": "Build your own club in PIXKICKER. 🏟️\n\nPick a name, colours, a pattern and a pixel icon. Send the link to your friends. With 11 players and a goalkeeper you are in the league, and your club plays in its own colours.\n\nSeasons last two weeks. The clubs with the most points go up. Tab CLUBS at pixkicker.app. The match in the video is a made-up example.\n\n#pixkicker #footballgame #pixelart #indiegame #clubfootball"
+    },
+    {
+      "id": "story-reel-clubs-1",
+      "type": "story",
+      "files": [
+        "pixkicker_clubs.mp4"
+      ],
+      "publishAt": "2026-12-14T17:10:00Z",
+      "approved": "user 13. 12. 2026: 'Nasaď to' (clubs reel v2, caption as proposed, 14. 12. 17:00 UTC)"
     }
   ]
 }
