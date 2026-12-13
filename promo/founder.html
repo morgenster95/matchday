@@ -74,7 +74,7 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 11, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
 const cands = highlightsOf(A.slots, 60).filter((h) => h.type === 'goal' && !h.trick).sort((a, b) => (b.why.some((x) => /real player/i.test(x)) - a.why.some((x) => /real player/i.test(x))) || (b.why.includes('hat-trick') - a.why.includes('hat-trick')) || (!!b.pen - !!a.pen) || a.slot - b.slot || a.minute - b.minute);
-const LENS = [8.5, 11, 10];   // fixed clip lengths: the narration is timed to them
+const LENS = [5.5, 5.5, 5.5];   // fixed clip lengths: the narration is timed to them
 const clips = []; let T = 0;
 const PAT = true;
 const PERKS = [   // the Founder Pass boot trails: one runner, the trail changes every PER seconds [label, sub, kind, look]
@@ -83,7 +83,7 @@ const PERKS = [   // the Founder Pass boot trails: one runner, the trail changes
   ['FIRE', 'CHANGE IT ANY TIME', 'trail:fire', { boots: '#ffd84a', hat: 'tophat', hatCol: '#2a55c9' }],
   ['RAINBOW', 'FOUNDER PASS: $5 ONCE', 'trail:rainbow', { boots: '#ffd84a', hat: 'tophat', hatCol: '#2a55c9' }],
   ['STARS', 'ALL TRAILS, FOREVER', 'trail:stars', { boots: '#ffd84a', hat: 'crown' }],
-], PER = 2.2, INTRO = PERKS.length * PER, RES = 7, PATLEN = 5.5, OUTRO = RES + PATLEN;
+], PER = 1.1, INTRO = PERKS.length * PER, RES = 4.5, PATLEN = 3.5, OUTRO = RES + PATLEN;
 let PS = 0;
 // a clip is only used when the ball never jumps (a loose ball handed to a far player) inside its window: this plays the window invisibly and looks for jumps
 async function clean(c) {
@@ -158,7 +158,7 @@ function perkScene(i, k) {
     pc.fillStyle = 'rgba(0,0,0,.3)'; pc.beginPath(); pc.ellipse(x, PGY + 1, 7, 1.6, 0, 0, 7); pc.fill();
     for (const q of (sc.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, look, { ...p, x: 0 })) pdot(x + q.x, PGY + q.y, 1, 1, q.c);
   } else {
-    const id = kind.slice(6), kk = i * PER + k; x = 5 + ((((i * PER + k) / 3.3) % 1) * (PW - 10)); const pose = ['run1', 'idle', 'run3', 'idle'][Math.floor(k * 14) % 4], R = Math.random, n = Math.floor(k * 30), bx = x - 2;
+    const id = kind.slice(6), kk = i * PER + k; x = 5 + ((((i * PER + k) / 1.8) % 1) * (PW - 10)); const pose = ['run1', 'idle', 'run3', 'idle'][Math.floor(k * 14) % 4], R = Math.random, n = Math.floor(k * 30), bx = x - 2;
     { const P = (o) => pparts.push({ t: kk, k: id, ...o });
       if (id === 'spark') for (let j = 0; j < 4; j++) P({ x: bx + (R() - .5) * 3 - j * 1.5, y: PGY - R() * 4, life: .8 + R() * .3, c: ['#ffd84a', '#f29a2a', '#fff3b8'][n % 3] });
       else if (id === 'fire') for (const o of [-1, 0, 1]) P({ x: bx + o * .8 - 1, y: PGY - 1 + (R() - .5) * 2, life: 1.0, v: 4 + R() * 4 });
