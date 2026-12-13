@@ -66,14 +66,14 @@ You get:
 
 It is looks only. It never changes a match, a stat or a result. The game stays free for everybody.
 
-How to switch it on: after you buy it, send your Instagram name (the one your player uses) to @pixkicker. I switch it on by hand, usually within a day. Then open pixkicker.app, tap My player and pick your look.
+How to switch it on: after you buy it, send me your Instagram name (the one your player uses) in a **private message here on Patreon**. I switch it on by hand, usually within a day. Then open pixkicker.app, tap My player and pick your look.
 
 Play free: pixkicker.app
 
 ## Welcome message (sent to every new patron; paste per tier)
 Thank you for backing PIXKICKER!
 
-To switch your perks on, send **your Instagram name** (the one your player uses) to @pixkicker on Instagram, and tell me whether you bought the Founder Pass or joined Chairman. I add you by hand, usually within a day. Then open pixkicker.app, tap My player, and pick your celebration, trail and look in the Patron perks box. Tap any option to see a preview first.
+To switch your perks on, send me **your Instagram name** (the one your player uses) in a **private message here on Patreon**, and tell me whether you bought the Founder Pass or joined Chairman. I add you by hand, usually within a day. Then open pixkicker.app, tap My player, and pick your celebration, trail and look in the Patron perks box. Tap any option to see a preview first.
 
 Chairman only: your LED message. Type it in the same box (up to 40 letters, numbers and . , ! ? - :). I read every message before it goes on the boards.
 
@@ -94,7 +94,7 @@ What you get, for good:
 
 Looks only. It never changes a match, a stat or a result. The match is the same for everyone.
 
-How to get it: buy the Founder Pass in the Shop tab, then send your Instagram name to @pixkicker. I switch it on by hand, usually within a day.
+How to get it: buy the Founder Pass in the Shop tab, then send me your Instagram name in a private message here on Patreon. I switch it on by hand, usually within a day.
 
 Want your own message on the stadium LED boards? That is the Chairman tier, $10 a month.
 
