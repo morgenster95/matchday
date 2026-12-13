@@ -785,6 +785,7 @@ function update(dt) {
       if (a.anim === 'idle' || a.anim === 'run') a.anim = 'run';
     } else if (a.anim === 'run') a.anim = 'idle';
     if (a.anim === 'idle') a.fx = Math.sign(b.x - a.x) || a.fx;      // idle players watch the ball
+    else if (a.gk && a.anim !== 'cheer' && !(b.mode === 'held' && b.holder === a)) a.fx = Math.sign(b.x - a.x) || a.fx;   // a keeper always looks at the ball, also while he runs or dives
     if (['kick', 'cheer', 'dive'].includes(a.anim)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; }
   }
 
