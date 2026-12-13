@@ -1,5 +1,6 @@
 // Clubs page (docs/CLUBS.md): create a club, join one, club page with the captain's buttons. Orders go to orders/{uid} (op 'club'),
 // the bot applies them within ~10 minutes (engine/clubs.js). The code of an invite-only club never leaves the captain's browser and the order.
+import { rating } from './cards.js';
 export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f', '#ff7a4e', '#38d2ff', '#d94fa0', '#7a4a2b', '#6b7480', '#1b2a6b'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c', '#c8483a', '#2c63d6', '#8a6bff', '#d94fa0', '#b8c0cc', '#7a4a2b'];
 const MAX = 20, MIN = 11;
 export const ICONS = {
