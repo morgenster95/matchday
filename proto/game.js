@@ -35,6 +35,7 @@ const ZT = G > 1 ? Math.max(2, Math.round(3 / G)) : 3;   // whole-number zoom ke
 const PX0 = 20 * G, PY0 = 32 * G, PW = 280 * G, PH = 160 * G;      // pitch rectangle in pixels
 const SX = PW / 105, SY = PH / 68;                  // metres -> pixels
 const px = (x) => PX0 + x * SX, py = (y) => PY0 + y * SY;
+window.__px = (x, y) => [px(x), py(y)];   // debug/recording: pitch units to world pixels (a test can aim the camera at one player)
 const cv = document.getElementById('pitch');
 const sctx = cv.getContext('2d');          // screen
 const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
@@ -972,9 +973,9 @@ function cuteCanvas(a, kit, pose) {
   return c;
 }
 function drawCute(a, kit, x, y) {
-  let posed = null, ox = 0, flip = a.fx < 0, pose = 'idle';
+  let posed = null, ox = 0, flip = a.fx < 0, pose = 'idle', hop = 0;
   if (a.trick) { const tr = a.trick, p = poseAt(tr.keys, tr.t); posed = p; ox = Math.round((p.x - tr.x0) * G); flip = tr.flip; }
-  else if (a.anim === 'fall' || a.anim === 'dive') posed = poseOf(a, S.t);
+  else if (a.anim === 'fall' || a.anim === 'dive') { const up = a.anim === 'dive' ? Math.sin(Math.PI * Math.min(1, Math.max(0, (1.2 - a.animT) / 0.75))) : 0; pose = up > 0.35 ? 'cheer' : 'idle'; hop = Math.round(up * 6); }   // same front-facing body as everyone else: a hop with the arms up, no side-view pose
   else if (a.anim === 'run') pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(a.walk) % 4];
   else if (a.anim === 'kick') pose = 'kick';
   else if (a.anim === 'cheer') pose = 'cheer';
@@ -983,7 +984,7 @@ function drawCute(a, kit, x, y) {
     return;
   }
   const c = cuteCanvas(a, kit, pose);
-  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.save(); ctx.translate(x, y - hop); if (flip) ctx.scale(-1, 1);
   ctx.drawImage(c, -24, -40); ctx.restore();
 }
 function drawPlayer(a) {
@@ -1180,6 +1181,7 @@ function draw(t) {
   // the camera moves in update() (same fixed steps as the players), here it only crops: no rounding to whole pixels,
   // so players and camera no longer round at different moments (that made everything hop by 1 px while the camera moved)
   const cx = clamp(S.cam.x - vw / 2, 0, BW - vw), cy = clamp(S.cam.y - vh / 2, 0, BH - vh);
+  window.__view = { cx, cy, z, W, H };
   sctx.imageSmoothingEnabled = false;
   sctx.drawImage(buf, cx, cy, vw, vh, 0, 0, W, H);
   ctx = sctx;
