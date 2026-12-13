@@ -11,7 +11,7 @@ import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos, PE
 import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
-import { clubsPage } from './clubs.js';
+import { clubsPage, logoSvg } from './clubs.js';
 
 const $ = (s) => document.querySelector(s);
 const VIEWER = new URL('./index.html', import.meta.url).href;   // match viewer next to this file
@@ -173,6 +173,8 @@ function liveTable() {
   return rows.sort((x, y) => y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF);
 }
 
+// a player's club: small crest + name (empty without a club)
+const clubTag = (p) => { const k = p && p.club && (WORLD_DATA?.clubs || []).find((x) => x.id === p.club); return k ? ` <span class="ctag" title="${esc(k.name)}">${logoSvg(k.logo, 14)}<i>${esc(k.name)}</i></span>` : ''; };
 function tableView() {
   let h = `<h2>Live table · ${finishedToday().length} of ${matches.length} today's matches in</h2><div class="card"><table>
     <tr><th>#</th><th class="n">Nation</th><th>Pl</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`;
@@ -182,7 +184,7 @@ function tableView() {
       <td>${t.GF - t.GA > 0 ? '+' : ''}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td><td>${formHtml(t.form)}</td></tr>`;
   });
   h += `</table><p class="dim">Pl = players who claimed this nation.</p></div><h2>Top scorers</h2><div class="card"><table>`;
-  for (const p of scorers()) h += `<tr><td class="n">${kit(p.nation)} ${p.handle}</td><td class="n dim">${p.pos}</td><td>${p.goals} goals</td><td class="dim">${p.assists} ast</td></tr>`;
+  for (const p of scorers()) h += `<tr><td class="n">${kit(p.nation)} ${p.handle}${clubTag(p)}</td><td class="n dim">${p.pos}</td><td>${p.goals} goals</td><td class="dim">${p.assists} ast</td></tr>`;
   view.innerHTML = h + '</table></div>';
 }
 
@@ -633,7 +635,7 @@ function topView() {
     <div class="card"><table class="lbt">`;
   rows.forEach((x, i) => {
     const m = ME && x.p.handle === ME.handle;
-    h += `<tr class="${m ? 'mine' : ''}" data-h="${esc(x.p.handle)}"><td class="rk">${i + 1}</td><td class="n">${kit(x.p.nation)} ${esc(x.p.handle)}${x.p.patron ? ' <span class="gm" title="Patron">🎗</span>' : ''}</td><td class="n dim">${x.p.pos}</td><td class="vv"><b>${x.v}</b><span class="dim">${B[2]}</span></td></tr>`;
+    h += `<tr class="${m ? 'mine' : ''}" data-h="${esc(x.p.handle)}"><td class="rk">${i + 1}</td><td class="n">${kit(x.p.nation)} ${esc(x.p.handle)}${clubTag(x.p)}${x.p.patron ? ' <span class="gm" title="Patron">🎗</span>' : ''}</td><td class="n dim">${x.p.pos}</td><td class="vv"><b>${x.v}</b><span class="dim">${B[2]}</span></td></tr>`;
   });
   if (!rows.length) h += `<tr><td class="dim">Nobody on this board yet. It fills up after the first matches.</td></tr>`;
   h += `</table>${mine >= 20 ? `<p class="dim small" style="margin:6px 0 0">You are number ${mine + 1} on this board.</p>` : ''}</div><p class="dim small">Best individual players in all of PIXKICKER, counted after every match.</p>`;
