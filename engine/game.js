@@ -9,7 +9,6 @@ import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
 import { applyClubOrder, publicClubs } from './clubs.js';
-import { autoClubs } from './autoclubs.js';
 import { playClubsNow, closeClubDay, publicLeague } from './clubleague.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, firstKo, matchesOn, hhmm } from '../proto/schedule.js';
@@ -258,8 +257,6 @@ export function step(state, nowMs) {
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   log.push(...ensurePlayers(state));
   for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
-  // players without a club are placed in auto clubs (balanced by position), so every player has a club and a league
-  for (const l of autoClubs(state)) log.push(l);
   // club league: matches are played as soon as two clubs can be paired (any time of the day), separate from the nations' draw
   if (state.today && !state.today.settled) { worldLevel(state); const r = playClubsNow(state, state.today, snap); if (r) log.push(`club league: ${r.fixtures.length} match(es) today`); }
   // a match that has been played to the end counts right away: statistics, coins, table (not only in the evening edition)
