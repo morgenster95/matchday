@@ -649,7 +649,7 @@ function route() {
   curTab = tab;
   if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView, clubs: async () => { if (!acct.known) await loadAcct(); if (curTab === 'clubs') clubsPage({ view, esc, ME, acct, acc, allPlayers, clubs: WORLD_DATA?.clubs || [], paint, lookOf, arg, owner: isOwner() }); } }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView, clubs: async () => { if (!acct.known) await loadAcct(); if (curTab === 'clubs') clubsPage({ view, esc, ME, acct, acc, allPlayers, clubs: WORLD_DATA?.clubs || [], league: WORLD_DATA?.clubLeague || null, paint, lookOf, arg, owner: isOwner() }); } }[tab] || matchesView)();
   view.scrollTop = 0; if (tab !== 'matches') scrollTo(0, 0);
   document.body.classList.toggle('sheet', tab !== 'matches');
 }

@@ -5,6 +5,19 @@ export const ICONS = { star: '★', knight: '♞', anchor: '⚓', eagle: '🦅',
 import { rating } from './cards.js';
 const MAX = 20, MIN = 11;
 // the game's pick for a club: 4-4-2, the best by position (rating), missing places are filled with the best of the rest
+
+const DAYN = { 2: 'Tue', 4: 'Thu', 6: 'Sat' };
+// the club league: table and last results; `only` = a club id (shows its table row and its matches)
+function leagueCard(esc, L, byId, only) {
+  if (!L || !L.table) return '';
+  const nm = (id) => (byId[id] ? esc(byId[id].name) : esc(id)), days = (L.days || [2, 4, 6]).map((d) => DAYN[d]).join(' · ');
+  const rows = L.table.map((r, i) => `<tr class="${only === r.id ? 'me' : ''}"><td>${i + 1}</td><td class="tl"><a href="#clubs/${r.id}">${nm(r.id)}</a></td><td>${r.P}</td><td>${r.W}-${r.D}-${r.L}</td><td>${r.GF - r.GA >= 0 ? '+' : ''}${r.GF - r.GA}</td><td><b>${r.Pts}</b></td></tr>`).join('');
+  const last = (L.rounds || []).at(-1);
+  const fx = last ? last.fixtures.filter((f) => !only || f.h === only || f.a === only) : [];
+  return `<div class="card"><div class="hd">CLUB LEAGUE · matches ${days} (evening edition)</div>${rows ? `<table class="ctab"><tr><th></th><th class="tl">Club</th><th>P</th><th>W-D-L</th><th>GD</th><th>Pts</th></tr>${rows}</table>` : '<p class="muted small">No club has played yet. A club with 11 players joins the next club day.</p>'}
+    ${fx.length ? `<div class="hd" style="margin-top:10px">LAST CLUB DAY · ${esc(last.date)}</div>${fx.map((f) => `<div class="row"><span class="sp">${nm(f.h)}</span><b class="hd2">${f.score[0]} - ${f.score[1]}</b><span class="sp" style="text-align:right">${nm(f.a)}</span></div>`).join('')}` : ''}
+    ${last && last.rest && (!only || last.rest === only) ? `<div class="muted small">${nm(last.rest)} rested (1 point).</div>` : ''}</div>`;
+}
 export function clubXI(members) {
   const want = { GK: 1, DEF: 4, MID: 4, FWD: 2 }, left = [...members].sort((a, b) => rating(b) - rating(a)), xi = [];
   for (const pos of ['GK', 'DEF', 'MID', 'FWD']) for (const p of left.filter((q) => q.pos === pos).slice(0, want[pos])) { xi.push({ p, slot: pos }); left.splice(left.indexOf(p), 1); }
@@ -21,7 +34,7 @@ const codeKey = (id) => `pk_club_code_${id}`;
 // c = { view, esc, ME, acct, acc, allPlayers, clubs, paint, lookOf, arg, reload, nav }
 export function clubsPage(c) {
   const { view, esc, ME, acct, acc, allPlayers, clubs, paint, lookOf, nav } = c;
-  const [id, joinCode] = (c.arg || '').split('/');
+  const L = c.league, [id, joinCode] = (c.arg || '').split('/');
   const byId = Object.fromEntries(clubs.map((x) => [x.id, x]));
   const mine = ME && ME.club && byId[ME.club];
   const pending = (acct.orders || []).filter((o) => o.op === 'club');
@@ -49,6 +62,7 @@ export function clubsPage(c) {
         <div style="margin-top:8px">${cap && !k.open ? `<button class="kbtn sm gr" id="cInvite">🔗 COPY INVITE LINK</button> ` : ''}${cap ? `<button class="kbtn sm" id="cOpen">${k.open ? '🔒 MAKE INVITE ONLY' : '🔓 MAKE OPEN'}</button> ${!k.open ? '<button class="kbtn sm" id="cCode">♻ NEW CODE</button>' : ''}` : ''}
         ${!inIt && signedIn && !mine && members.length < MAX ? `<button class="kbtn red" id="cJoin">JOIN THIS CLUB</button>` : ''}${inIt ? `<button class="kbtn sm ghost" id="cLeave" ${cap && members.length > 1 ? 'disabled title="Pass the armband first"' : ''}>LEAVE CLUB</button>${cap && members.length > 1 ? '<span class="muted"> pass the armband first</span>' : ''}` : ''}</div></div>
       <div class="card"><div class="hd">STARTING 11 · 4-4-2 · picked by the game</div><div class="cpitch"><div class="l pb"></div><div class="l pm"></div><div class="l cc"></div>${clubXI(members).length ? ['GK', 'DEF', 'MID', 'FWD'].map((pos) => { const row = clubXI(members).filter((x) => x.slot === pos); return row.map((x, i) => `<div class="pp real ${x.p.handle === (ME && ME.handle) ? 'mine' : ''}" data-h="${esc(x.p.handle)}" style="left:${(100 / row.length) * (i + 0.5)}%;top:${ROWY[pos]}%"><canvas data-px="${esc(x.p.handle)}"></canvas><span class="nm">${esc(x.p.handle)}</span>${x.p.handle === k.captain ? '<span class="cap2">©</span>' : ''}</div>`).join(''); }).join('') : ''}</div>${members.length < MIN ? `<p class="muted small">Only ${members.length} players so far: the line-up is complete from ${MIN}.</p>` : '<p class="muted small">The best by position. The others are subs. Tap a player to see the card.</p>'}</div>
+      ${ready ? leagueCard(esc, L, byId, k.id) : ''}
       <div class="card"><div class="hd">ALL PLAYERS</div><div class="chips">${members.map((p) => `<div class="chip" data-h="${esc(p.handle)}"><canvas data-pc="${esc(p.handle)}"></canvas><span class="pos ${p.pos}">${p.pos}</span><b>${esc(p.handle)}</b>${p.handle === k.captain ? '<span class="cap2">©</span>' : ''}${cap && p.handle !== ME.handle ? `<button class="xb" data-kick="${esc(p.handle)}" title="Drop from the club">✕</button><button class="xb gold" data-arm="${esc(p.handle)}" title="Pass the armband">©</button>` : ''}</div>`).join('')}</div>
         ${cap ? '<p class="muted small">✕ drops a player from the club · © passes the captain\'s armband.</p>' : ''}</div>`;
     view.querySelectorAll('canvas[data-px]').forEach((cv) => { const p = members.find((m) => m.handle === cv.dataset.px); if (p) paint(cv, lookOf(p)); });
@@ -76,6 +90,7 @@ export function clubsPage(c) {
         <div class="hd" style="margin-top:8px">WHO CAN JOIN?</div><div class="tog"><button class="kbtn gr" id="cOp">🔓 OPEN</button><button class="kbtn ghost" id="cIn">🔒 INVITE ONLY</button></div>
         <button class="kbtn red" id="cGo" style="width:100%;margin-top:10px">CREATE CLUB</button><div class="muted small">You become the captain. Up to ${MAX} players, ${MIN} to play in the league.</div></div>` : ''}
     <input id="cSearch" class="in" placeholder="🔍 search clubs…" value="${esc(view.dataset.cq || '')}" style="margin:6px 0">
+    ${leagueCard(esc, L, byId)}
     ${list.map((x) => `<div class="card cl" data-c="${x.id}"><div class="row">${logoSvg(x.logo, 44)}<div class="sp"><b class="hd2">${esc(x.name)}</b><div class="muted">${x.members.length} / ${MAX} · ${x.open ? 'open' : '🔒 invite only'}${x.members.length >= MIN ? '' : ' · forming'}</div>${segBar(x.members.length).replace('class="seg"', 'class="seg mini"')}</div>${signedIn && !mine ? (x.members.length >= MAX ? '<span class="kbtn sm ghost">FULL</span>' : x.open ? `<button class="kbtn gr sm" data-join="${x.id}">JOIN</button>` : `<button class="kbtn sm" data-code="${x.id}">CODE</button>`) : '<span class="kbtn sm">VIEW</span>'}</div></div>`).join('') || '<p class="muted">No clubs yet. Be the first: create one!</p>'}
     <div class="card"><div class="hd">RULES</div><div class="muted">• one club at a time, your national team stays<br>• switch clubs once every 7 days<br>• the captain can drop players and pass the armband<br>• a club needs ${MIN} players to enter the league; max ${MAX}</div></div>`;
   view.querySelector('#cSearch').oninput = (e) => { view.dataset.cq = e.target.value; clubsPage(c); const i = view.querySelector('#cSearch'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };

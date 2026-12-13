@@ -1,4 +1,4 @@
-# Clubs (design, agreed with the user 13 Dec 2026) — NOT BUILT YET
+# Clubs (design, agreed with the user 13 Dec 2026) — steps 1-4 BUILT (13 Dec 2026)
 
 Players can found and join clubs; clubs play the club leagues (League Two → One → Elite). The national team (National Cup) stays alongside.
 
@@ -27,4 +27,11 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 1. Data model + Firestore rules (clubs, members, invite codes, kick, armband).
 2. Create / join / leave UI in the app.
 3. Club page with the pitch lineup (reuse `pitchHtml`).
-4. Pairing + fixtures + table.
+4. Pairing + fixtures + table. BUILT: `engine/clubleague.js`.
+
+## Step 4 as built (13 Dec 2026)
+- Club days: **Tue, Thu, Sat (UTC)**, user confirmed. Matches are simulated in the evening edition (`settle`), after the nations' matches, with the frozen member squads (`snap`), engine v4, seed from date + clubs. They do NOT use the nations' slots (the nations' draw and results are untouched).
+- Pairing: Swiss, by points then goal difference; no immediate rematch if avoidable; odd club out = rest (1 point), a club does not rest twice before the others. A club needs 11 members.
+- State: `state.clubLeague = { table, rounds (last 6) }`; web gets `world.clubLeague` (table + last 3 rounds). Club page and Clubs list show the table and the last club day.
+- Club matches give only a diary line (no coins, no stats, no fatigue) while the nations stay the main job; the match is not live in the viewer yet.
+- NOT built yet: watching a club match live/as a replay, the per-player entry condition (7 trainings + rating 55), splitting into League Two/One/Elite with promotion, coins and stats for club matches.

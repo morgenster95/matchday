@@ -9,6 +9,7 @@ import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
 import { applyClubOrder, publicClubs } from './clubs.js';
+import { playClubDay, publicLeague } from './clubleague.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, firstKo, matchesOn, hhmm } from '../proto/schedule.js';
 
@@ -235,6 +236,7 @@ export function settle(state) {
   // the last two days stay replayable (seed + frozen squads): the web shows them as recordings before a match goes live
   state.history.push({ day: T.day, date: T.date, season: T.season, results, hl: highlightsOf(T.slots), rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } })) });
   for (const h of state.history.slice(0, -2)) delete h.rec;
+  playClubDay(state, T, snap, worldLevel(state));   // club league (Tue/Thu/Sat), after the nations' matches; separate state
   T.settled = true;
   return results;
 }
@@ -355,7 +357,7 @@ export function publicWorld(state, nowMs = Date.now()) {
     injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], ...(p.patron ? { patron: p.patron, perks: { ...perksOf(p), ...(p.perks && p.perks.msg ? { msg: p.perks.msg, msgOk: !!p.perks.msgOk } : {}) } } : {}), claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
-    teams: sortedTable(state), clubs: publicClubs(state), players: Object.values(state.players).map(pl),
+    teams: sortedTable(state), clubs: publicClubs(state), clubLeague: publicLeague(state), players: Object.values(state.players).map(pl),
     today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, fin: !!s.fin, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
     led: Object.values(state.players).filter((p) => p.patron === 'chairman' && p.perks && p.perks.msg && p.perks.msgOk).slice(0, 30).map((p) => ({ n: p.handle.toUpperCase().slice(0, 14), t: p.perks.msg })),

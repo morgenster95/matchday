@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newState, snap, publicWorld } from '../engine/game.js';
+import { playClubDay, isClubDay, pairClubs, clubTable } from '../engine/clubleague.js';
+
+const POSS = ['GK', 'DEF', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'MID', 'FWD', 'FWD'];
+function world(nClubs, size = 11) {
+  const st = newState(); st.day = 8;
+  for (let c = 0; c < nClubs; c++) {
+    const id = `club${c}`; st.clubs[id] = { id, name: `Club ${c}`, logo: {}, open: true, captain: `p${c}_0`, members: [], createdDay: 1 };
+    for (let i = 0; i < size; i++) { const h = `p${c}_${i}`; st.players[h] = { handle: h, nation: 'CZE', pos: POSS[i % 11], club: id, stats: { pace: 50 + c, shoot: 50, pass: 50, def: 50, gk: 50 }, fatigue: 0, injured: 0, coins: 0, diary: [], goals: 0, assists: 0, apps: 0, form: [], ordersDone: [] }; st.clubs[id].members.push(h); }
+  }
+  return st;
+}
+test('club days are Tue, Thu, Sat', () => {
+  assert.equal(isClubDay('2026-12-15'), true); assert.equal(isClubDay('2026-12-16'), false); assert.equal(isClubDay('2026-12-17'), true);
+  assert.equal(isClubDay('2026-12-19'), true); assert.equal(isClubDay('2026-12-13'), false);
+});
+test('club league: pairing, odd club rests, table adds up, same result twice', () => {
+  const st = world(3); const T = { date: '2026-12-15', day: 9 };
+  const r = playClubDay(st, T, snap, {}); assert.equal(r.fixtures.length, 1); assert.ok(r.rest);
+  assert.equal(st.clubLeague.table[r.rest].Pts, 1);
+  assert.equal(playClubDay(st, T, snap, {}), null);   // once per date
+  const tab = clubTable(st); assert.equal(tab.reduce((s, x) => s + x.P, 0), 2);
+  const again = world(3); const r2 = playClubDay(again, T, snap, {}); assert.deepEqual(r2.fixtures[0].score, r.fixtures[0].score);
+  assert.equal(playClubDay(st, { date: '2026-12-16', day: 10 }, snap, {}), null);   // Wednesday
+  assert.ok(st.players.p0_0.diary.length >= 1);
+  assert.ok(publicWorld(st).clubLeague.table.length === 3);
+});
+test('club league: a club under 11 does not play; a rest does not repeat; no rematch in a row', () => {
+  const st = world(2); st.clubs.club1.members.pop(); delete st.players.p1_10;
+  assert.equal(playClubDay(st, { date: '2026-12-15', day: 9 }, snap, {}), null);
+  const t = { a: { Pts: 3, rest: 1, last: null }, b: { Pts: 3, rest: 0, last: null }, c: { Pts: 0, rest: 0, last: null } };
+  assert.equal(pairClubs(['a', 'b', 'c'], t, 'd').rest, 'c');
+  const t2 = { a: { Pts: 3, rest: 0, last: 'b' }, b: { Pts: 3, rest: 0, last: 'a' }, c: { Pts: 1, rest: 0, last: 'd' }, d: { Pts: 1, rest: 0, last: 'c' } };
+  const { pairs } = pairClubs(['a', 'b', 'c', 'd'], t2, 'x'); assert.ok(!pairs.some(([x, y]) => (x === 'a' && y === 'b') || (x === 'b' && y === 'a')));
+});
