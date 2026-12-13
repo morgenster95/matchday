@@ -249,7 +249,7 @@ export function step(state, nowMs) {
     settle(state); log.push(`evening edition: day ${state.today.day} settled`);
   }
   // the very first matchday starts only if it can be played in full (launch after the first kick-off = preseason until midnight)
-  const late = !state.today && nowMs - dayStartMs(date) > (firstKo(dayStartMs(date)) - LOCK_MIN) * 60000;
+  const late = !state.today && !(state.history && state.history.length) && nowMs - dayStartMs(date) > (firstKo(dayStartMs(date)) - LOCK_MIN) * 60000;
   if (late) log.push('preseason: the first matchday starts at 00:00 UTC');
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   log.push(...ensurePlayers(state));
