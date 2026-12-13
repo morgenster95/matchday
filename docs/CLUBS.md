@@ -57,3 +57,8 @@ Clubs are made only by players (found, invite, join, or the button 'Join a club 
 - `scheduleClubs` (every loop step) pairs ready clubs without a match and **announces** the match at once: kick-off = 30 min after both clubs became ready (at least 10 min after the pairing). Regular club days (Tue/Thu/Sat): kick-off from 17:00 UTC, 10 min apart. A debut can be on any day.
 - Squads are frozen 5 min before kick-off (`lock`, like a nation's match), the result counts 28 min after kick-off (table, coins, diary), fixtures stay in `clubLeague.fixtures` for 3 hours (replay).
 - Web: Matches tab has a "Club league" section (countdown, LIVE, FT, replay) and a "YOUR CLUB PLAYS" card for members; the club page and Clubs list show the same rows. Tap = the big screen loads the viewer with `?club=<fixture id>`: `proto/demo.js` registers the two clubs as pseudo nations ('~club-id', kit from the crest colours) and plays the frozen squads with the fixture's seed (same match for everybody). Not announced on Instagram yet (needs the user's go-ahead).
+
+## Fairness (13 Dec 2026, user: every club should have the same number of matches in the 14 days)
+- A rest (odd club out) counts as a played match (P+1, 1 point), so with an odd number of clubs nobody falls behind.
+- At most `SEASON_DAYS + 1` = 7 matches per club per season (6 club days, +1 for a first match on a normal day). The table is ordered by **points per match** (Avg), then goal difference per match, so a club that joined late or lost a match to a cancelled fixture is not punished.
+- A club needs `MIN_P` = 3 matches in the season to be promoted or relegated.

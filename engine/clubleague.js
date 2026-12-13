@@ -8,7 +8,7 @@ export const CLUB_DAYS = [2, 4, 6];
 export const SEASON_DAYS = 6;                       // a season = 6 club days = 2 weeks
 export const DIVS = ['elite', 'one', 'two'];        // top to bottom; every new club starts in 'two'
 export const DIV_NAME = { two: 'League Two', one: 'League One', elite: 'Elite League' };
-export const MOVE = 2, MIN_DIV = 6;                 // 2 go up / 2 go down, only in a division with at least 6 clubs
+export const MOVE = 2, MIN_DIV = 6, MIN_P = 3;      // MIN_P: a club needs 3 played matches (a rest counts) in the season to be promoted or relegated                 // 2 go up / 2 go down, only in a division with at least 6 clubs
 export const PROMO_COINS = 30;
 export const DEBUT_MIN = 30, LOCK_MIN = 5, MATCH_MIN = 28, ANNOUNCE_MIN = 10, CLUB_HOUR = 17;   // a club match kicks off 30 min after both clubs have 11 players (at the earliest 10 min after the pairing, so people can be told); regular club days from 17:00 UTC   // UTC weekday: Tue, Thu, Sat
 export const isClubDay = (date) => CLUB_DAYS.includes(new Date(`${date}T12:00:00Z`).getUTCDay());
@@ -16,9 +16,11 @@ const hash = (s) => [...s].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0
 const blank = (div = 'two') => ({ div, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [], rest: 0, last: null });
 
 // ready = 11 real players and at least one goalkeeper (no computer stand-in in goal)
+// the table is ordered by points per match (a club that joined late, or lost a match to a cancelled fixture, is not punished for fewer matches)
+export const avg = (r) => (r.P ? r.Pts / r.P : 0), gdm = (r) => (r.P ? (r.GF - r.GA) / r.P : 0);
 export const readyClubs = (state) => Object.values(state.clubs || {}).filter((c) => { const m = c.members.map((h) => state.players[h]).filter(Boolean); return m.length >= CLUB_MIN && m.some((p) => p.pos === 'GK'); });
 export const clubTable = (state) => Object.entries(state.clubLeague?.table || {}).filter(([id]) => state.clubs?.[id])
-  .map(([id, r]) => ({ id, ...r })).sort((x, y) => DIVS.indexOf(x.div || 'two') - DIVS.indexOf(y.div || 'two') || y.Pts - x.Pts || (y.GF - y.GA) - (x.GF - x.GA) || y.GF - x.GF || x.id.localeCompare(y.id));
+  .map(([id, r]) => ({ id, ...r })).sort((x, y) => DIVS.indexOf(x.div || 'two') - DIVS.indexOf(y.div || 'two') || avg(y) - avg(x) || gdm(y) - gdm(x) || y.GF - x.GF || x.id.localeCompare(y.id));
 
 // Swiss pairing: neighbours in the table, no immediate rematch if it can be avoided. Returns { pairs, rest }.
 export function pairClubs(ids, table, date) {
@@ -59,7 +61,7 @@ export function scheduleClubs(state, T, nowMs) {
   const date = dkey(nowMs), cd = isClubDay(date), act = activeOf(L), out = [];
   const today = (id) => act.some((f) => (f.h === id || f.a === id) && dkey(f.ko) === date) || L.rounds.some((r) => r.date === date && r.played.includes(id));
   const busy = (id) => act.some((f) => (f.h === id || f.a === id) && !f.fin);
-  const eligible = clubs.filter((c) => !busy(c.id) && (cd ? !today(c.id) : !L.table[c.id].ever && !today(c.id)));
+  const eligible = clubs.filter((c) => !busy(c.id) && L.table[c.id].P < SEASON_DAYS + 1 && (cd ? !today(c.id) : !L.table[c.id].ever && !today(c.id)));
   for (const div of DIVS) {
     const inDiv = eligible.filter((c) => (L.table[c.id].div || 'two') === div); if (inDiv.length < 2) continue;
     const { pairs } = pairClubs(inDiv.map((c) => c.id), L.table, date);
@@ -128,7 +130,7 @@ export function closeClubDay(state, T) {
   const L = league(state), r = L.rounds.find((x) => x.date === T.date); if (!r || r.closed || !r.fixtures.length) return null;
   r.closed = true;
   const sched = (id) => activeOf(L).some((f) => (f.h === id || f.a === id) && dkey(f.ko) === T.date && !f.void);
-  for (const c of readyClubs(state)) if (!r.played.includes(c.id) && !sched(c.id) && L.table[c.id]) { const t = L.table[c.id]; t.Pts += 1; t.rest++; t.last = null; r.rests.push(c.id); }
+  for (const c of readyClubs(state)) if (!r.played.includes(c.id) && !sched(c.id) && L.table[c.id]) { const t = L.table[c.id]; t.P++; t.Pts += 1; t.rest++; t.last = null; r.rests.push(c.id); }
   r.rest = r.rests[0] || null;
   L.days++;
   const ended = L.days >= SEASON_DAYS ? endSeason(state, T) : null;
@@ -137,7 +139,7 @@ export function closeClubDay(state, T) {
 
 // the end of a 2-week season: the top 2 of a division go up, the bottom 2 of the divisions above go down (only where a division has 6+ clubs); the table starts again
 export function endSeason(state, T) {
-  const L = state.clubLeague, ids = (div) => clubTable(state).filter((r) => (r.div || 'two') === div).map((r) => r.id);
+  const L = state.clubLeague, ids = (div) => clubTable(state).filter((r) => (r.div || 'two') === div && r.P >= MIN_P).map((r) => r.id);
   const moves = [], size = Object.fromEntries(DIVS.map((d) => [d, ids(d).length]));
   for (const [div, up] of [['two', 'one'], ['one', 'elite']]) if (size[div] >= MIN_DIV) ids(div).slice(0, MOVE).forEach((id) => moves.push([id, up, true]));
   for (const [div, down] of [['elite', 'one'], ['one', 'two']]) if (size[div] >= MIN_DIV) ids(div).slice(-MOVE).forEach((id) => moves.push([id, down, false]));
@@ -154,7 +156,7 @@ export function endSeason(state, T) {
 
 // public view: the table and the last rounds (goal lists are kept short)
 export const publicLeague = (state) => { const L = state.clubLeague || {}; return { season: L.season || 1, days: CLUB_DAYS, seasonLen: SEASON_DAYS, played: L.days || 0, move: MOVE, minDiv: MIN_DIV,
-  table: clubTable(state).map((r) => ({ id: r.id, div: r.div || 'two', P: r.P, W: r.W, D: r.D, L: r.L, GF: r.GF, GA: r.GA, Pts: r.Pts, form: r.form, rest: r.rest })),
+  table: clubTable(state).map((r) => ({ id: r.id, div: r.div || 'two', avg: +avg(r).toFixed(2), P: r.P, W: r.W, D: r.D, L: r.L, GF: r.GF, GA: r.GA, Pts: r.Pts, form: r.form, rest: r.rest })),
   rounds: (L.rounds || []).filter((r) => r.fixtures.length).slice(-1).map((r) => ({ date: r.date, rest: r.rest, fixtures: r.fixtures.map(({ div, h, a, score }) => ({ div, h, a, score })) })),
   // the scheduled, live and just finished club matches: the web shows the countdown and replays a locked one from its frozen squads (same seed, same match)
   fixtures: (L.fixtures || []).filter((f) => !f.void).map((f) => ({ id: f.id, div: f.div, h: f.h, a: f.a, ko: f.ko, seed: f.seed, fin: !!f.fin, lock: f.lock || null, score: f.result ? f.result.score : null })),

@@ -66,3 +66,11 @@ test('a 2-week season: 6 club days, then promotion, a fresh table, two divisions
   assert.ok(Object.values(st.clubLeague.table).every((t) => t.P === 0 && t.Pts === 0));
   assert.equal(publicWorld(st).clubLeague.table.filter((r) => r.div === 'one').length, 2);
 });
+
+test('fairness: with an odd number of clubs everybody has played the same number of matches (a rest counts), the table goes by points per match', () => {
+  const st = world(5); tick(st, at('2026-12-14T10:00:00Z'));
+  for (const d of ['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-22']) { const t = at(`${d}T00:05:00Z`); tick(st, t); for (let m = 0; m < 24 * 60; m += 5) tick(st, t + m * MIN); closeClubDay(st, { day: 9, date: d }); }
+  const P = Object.values(st.clubLeague.table).map((r) => r.P), spread = Math.max(...P) - Math.min(...P);
+  assert.ok(spread <= 1, `matches per club: ${P}`);
+  const tab = publicWorld(st).clubLeague.table; for (let i = 1; i < tab.length; i++) assert.ok(tab[i - 1].avg >= tab[i].avg, 'ordered by points per match');
+});

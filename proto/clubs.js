@@ -67,16 +67,16 @@ function leagueCard(esc, L, byId, only, myClub) {
   if (!L || !L.table) return '';
   const nm = (id) => (byId[id] ? esc(byId[id].name) : esc(id)), days = (L.days || [2, 4, 6]).map((d) => DAYN[d]).join(' · ');
   const last = (L.rounds || []).at(-1), mineDiv = only && (L.table.find((r) => r.id === only) || {}).div;
-  const head = `<div class="hd">CLUB LEAGUE · SEASON ${L.season || 1} · club day ${Math.min(L.played || 0, L.seasonLen || 6)} of ${L.seasonLen || 6}</div><div class="muted small">Club days: ${days}. A new club plays its first match as soon as an opponent is ready, on any day. A season is 2 weeks: the top ${L.move || 2} of a division go up, the bottom ${L.move || 2} go down (once it has ${L.minDiv || 6} clubs).</div>`;
+  const head = `<div class="hd">CLUB LEAGUE · SEASON ${L.season || 1} · club day ${Math.min(L.played || 0, L.seasonLen || 6)} of ${L.seasonLen || 6}</div><div class="muted small">Club days: ${days}. A new club plays its first match as soon as an opponent is ready, on any day. A season is 2 weeks, every club plays about 6 matches (a rest counts as one; a first match on a normal day can make it 7). The table is ordered by points per match (Avg), so a club that joined later is not punished. A club needs 3 matches to go up or down. The top ${L.move || 2} of a division go up, the bottom ${L.move || 2} go down (once it has ${L.minDiv || 6} clubs).</div>`;
   if (!L.table.length) return `<div class="card">${head}<p class="muted small">No club has played yet. A club with ${MIN} players joins the next club day.</p></div>`;
   let h = '';
   for (const div of ['elite', 'one', 'two']) {
     const rows = L.table.filter((r) => r.div === div); if (!rows.length || (only && mineDiv && div !== mineDiv)) continue;
     const big = rows.length >= (L.minDiv || 6), mv = L.move || 2;
     const cut = !only && rows.length > 16 ? rows.filter((r, i) => i < 14 || r.id === myClub) : rows, hid = rows.length - cut.length;
-    h += `<div class="hd dv">${DIVN[div]} <span class="muted">· ${rows.length} clubs</span></div><table class="ctab"><tr><th></th><th class="tl">Club</th><th>P</th><th>W-D-L</th><th>GD</th><th>Pts</th></tr>${cut.map((r) => {
+    h += `<div class="hd dv">${DIVN[div]} <span class="muted">· ${rows.length} clubs</span></div><table class="ctab"><tr><th></th><th class="tl">Club</th><th>P</th><th>W-D-L</th><th>GD</th><th>Pts</th><th>Avg</th></tr>${cut.map((r) => {
       const i = rows.indexOf(r), up = big && div !== 'elite' && i < mv, down = big && div !== 'two' && i >= rows.length - mv;
-      return `<tr class="${only === r.id ? 'me' : ''} ${up ? 'up' : down ? 'down' : ''}"><td>${i + 1}${up ? '▲' : down ? '▼' : ''}</td><td class="tl"><a href="#clubs/${r.id}">${nm(r.id)}</a></td><td>${r.P}</td><td>${r.W}-${r.D}-${r.L}</td><td>${r.GF - r.GA >= 0 ? '+' : ''}${r.GF - r.GA}</td><td><b>${r.Pts}</b></td></tr>`; }).join('')}</table>${hid > 0 ? `<div class="muted small">… ${hid} more clubs (open your club to see its place)</div>` : ''}`;
+      return `<tr class="${only === r.id ? 'me' : ''} ${up ? 'up' : down ? 'down' : ''}"><td>${i + 1}${up ? '▲' : down ? '▼' : ''}</td><td class="tl"><a href="#clubs/${r.id}">${nm(r.id)}</a></td><td>${r.P}</td><td>${r.W}-${r.D}-${r.L}</td><td>${r.GF - r.GA >= 0 ? '+' : ''}${r.GF - r.GA}</td><td><b>${r.Pts}</b></td><td class="muted">${(r.avg ?? 0).toFixed(2)}</td></tr>`; }).join('')}</table>${hid > 0 ? `<div class="muted small">… ${hid} more clubs (open your club to see its place)</div>` : ''}`;
   }
   const fx = last ? last.fixtures.filter((f) => !only || f.h === only || f.a === only).slice(0, only ? 10 : 8) : [];
   return `<div class="card">${head}${h}
