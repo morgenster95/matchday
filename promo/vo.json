@@ -316,6 +316,40 @@
     29.4,
     "Follow us, so you never miss a post."
    ]
+  ],
+  "k": [
+   [
+    0.3,
+    "[excited] Meet the Pixkicker patrons. Gold boots, with a fire trail."
+   ],
+   [
+    3.9,
+    "Neon boots. Sparks fly."
+   ],
+   [
+    7.4,
+    "[excited] And the strong man!"
+   ],
+   [
+    11.2,
+    "South Korea against Kosovo. A penalty. A real player steps up, and scores!"
+   ],
+   [
+    27.2,
+    "[excited] Uzbekistan. A real player scores a hat-trick!"
+   ],
+   [
+    40.2,
+    "Eighty-fourth minute. A real player scores the go-ahead goal."
+   ],
+   [
+    53.2,
+    "Sixteen matches today. Here are all the results."
+   ],
+   [
+    61.0,
+    "[softly] Boots, trails, celebrations. Join the club on Patreon."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
