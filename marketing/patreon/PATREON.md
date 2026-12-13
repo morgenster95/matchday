@@ -79,6 +79,23 @@ Everything is looks only. The match is the same for everyone.
 
 How to join: pick a tier, then send your Instagram name to @pixkicker. Play free: pixkicker.app
 
+## News post: Clubs (use `clubs_1920x1080.png` as the image, 1920 x 1080)
+**Title:** Clubs are here
+
+**Text:**
+You can now build your own club in PIXKICKER, together with your friends.
+
+How it works:
+- Create a club: pick a name, two colours, a pattern and a pixel icon for your crest
+- Invite friends with one link. Open to all or invite only
+- With 11 players and a goalkeeper, your club is in the league
+- Your club plays in your own colours, kick-off 30 minutes after you are ready, and the match is shown on the big screen
+- Seasons last 2 weeks. Win and go up from League Two to League One and the Elite League. Promoted clubs earn coins for every member
+
+Patron perks (goal celebrations, boot trails) are looks only, same as always. The match is the same for everyone.
+
+Please use your own club names, not real club names. Play free: pixkicker.app
+
 ## Rules for me (the owner)
 - Add a patron: command `{ "id": "patron-<handle>-<n>", "cmd": "patron", "handle": "<handle>", "level": "supporter|sponsor|chairman" }` in `data/commands.json` (Claude does it from "nick + level").
 - Remove: `unpatron`. Approve an LED message: `msgOk` (see `node tools/led.mjs` for pending ones).

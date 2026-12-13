@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>PIXKICKER clubs promo</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;font-family:'Silkscreen',monospace;color:#fff;image-rendering:pixelated}
+.st{width:1080px;height:1920px;position:relative;overflow:hidden;background:#0b1a3a}
+.pt{width:1920px;height:1080px;position:relative;overflow:hidden;background:#0b1a3a}
+.bg{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#1d6b2c 0 90px,#1a5f27 90px 180px);opacity:.55}
+.sky{position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(#0a1230,#16285a)}
+.lights{position:absolute;left:0;right:0;top:0;height:46%;background:radial-gradient(circle at 12% 18%,rgba(255,246,200,.35),transparent 30%),radial-gradient(circle at 88% 18%,rgba(255,246,200,.35),transparent 30%)}
+.pill{display:inline-block;background:#ffd84a;color:#1a1400;padding:14px 30px;font-size:40px;letter-spacing:.08em;border:6px solid #07122b}
+h1{font-size:132px;line-height:1.02;letter-spacing:.04em;text-shadow:0 8px 0 #07122b}
+h1 b{color:#ffd84a;font-weight:700}
+.sub{font-size:46px;color:#bcd0ff;letter-spacing:.06em}
+.crests{display:flex;gap:18px;justify-content:center;align-items:flex-end}
+.crests svg{filter:drop-shadow(0 10px 0 rgba(0,0,0,.4))}
+.step{display:flex;gap:34px;align-items:center;background:rgba(7,18,43,.86);border:6px solid #2c63d6;padding:28px 34px;margin-bottom:26px}
+.step .n{flex:none;width:100px;height:100px;background:#ffd84a;color:#1a1400;font-size:70px;display:flex;align-items:center;justify-content:center;border:6px solid #07122b}
+.step b{display:block;font-size:54px;color:#ffd84a;letter-spacing:.05em}
+.step span{font-size:36px;color:#dbe6ff;line-height:1.25;letter-spacing:.03em}
+.cta{position:absolute;left:0;right:0;text-align:center}
+.cta .url{font-size:62px;color:#fff;letter-spacing:.06em}
+.kit{display:inline-block;width:150px;height:130px;position:relative}
+</style></head><body><div id="root"></div>
+<script type="module">
+import { logoSvg, SHIELDS, STRIPES, ICONS, PATTERNS } from '../proto/clubs.js';
+await document.fonts.load('40px Silkscreen'); await document.fonts.load('bold 40px Silkscreen');
+const which = new URLSearchParams(location.search).get('s') || '1', root = document.getElementById('root');
+const L = (shield, stripe, icon, pattern) => ({ shield, stripe, icon, pattern });
+const set = [L('#2c63d6','#ffd84a','star','chevron'), L('#c8483a','#ffffff','bolt','bend'), L('#2e9a5c','#ffffff','crown','cross'), L('#8a6bff','#ffd84a','eagle','halves'), L('#111111','#ff7a4e','flame','saltire'), L('#f2c43f','#1b2a6b','anchor','checks')];
+const sky = '<div class="bg"></div><div class="sky"></div><div class="lights"></div>';
+if (which === '1') root.innerHTML = `<div class="st">${sky}
+  <div style="position:absolute;left:0;right:0;top:330px;text-align:center"><span class="pill">NEW IN PIXKICKER</span></div>
+  <div style="position:absolute;left:60px;right:60px;top:470px;text-align:center"><h1>BUILD YOUR<br><b>OWN CLUB</b></h1></div>
+  <div class="crests" style="position:absolute;left:0;right:0;top:1010px">${set.map((l, i) => logoSvg(l, [120, 140, 160, 160, 140, 120][i])).join('')}</div>
+  <div class="sub" style="position:absolute;left:40px;right:40px;top:1330px;text-align:center;font-size:36px">YOUR NAME · YOUR COLOURS · YOUR CREST</div>
+  <div class="cta" style="top:1500px"><div class="url">pixkicker.app</div><div class="sub" style="margin-top:14px">tab CLUBS</div></div></div>`;
+if (which === '2') root.innerHTML = `<div class="st">${sky}
+  <div style="position:absolute;left:60px;right:60px;top:230px;text-align:center"><span class="pill">HOW IT WORKS</span></div>
+  <div style="position:absolute;left:60px;right:60px;top:360px">
+    <div class="step"><div class="n">1</div><div><b>CREATE</b><span>Pick a name, colours, a pattern and an icon.</span></div></div>
+    <div class="step"><div class="n">2</div><div><b>INVITE</b><span>Send the link to your friends. Open to all or invite only.</span></div></div>
+    <div class="step"><div class="n">3</div><div><b>11 PLAYERS</b><span>Eleven players with a goalkeeper and you are in the league.</span></div></div>
+    <div class="step"><div class="n">4</div><div><b>PLAY</b><span>Kick-off 30 min after you are ready. Seasons last 2 weeks: win and go up.</span></div></div>
+  </div>
+  <div class="sub" style="position:absolute;left:40px;right:40px;top:1465px;text-align:center;font-size:36px">YOUR CLUB PLAYS IN YOUR COLOURS</div>
+  <div class="crests" style="position:absolute;left:0;right:0;top:1530px;gap:70px;align-items:center">${logoSvg(set[0], 120)}<span style="font-size:56px;color:#ffd84a">VS</span>${logoSvg(set[1], 120)}</div>
+  <div class="cta" style="top:1700px"><div class="url" style="font-size:54px">pixkicker.app</div></div></div>`;
+if (which === 'p') root.innerHTML = `<div class="pt"><div class="bg"></div><div class="sky" style="height:52%"></div><div class="lights"></div>
+  <div style="position:absolute;left:110px;top:150px;width:1000px"><span class="pill" style="font-size:34px">PIXKICKER NEWS</span><h1 style="font-size:130px;margin-top:34px">CLUBS<br><b>ARE HERE</b></h1>
+    <div class="sub" style="margin-top:36px;font-size:40px;line-height:1.5">BUILD A CLUB WITH FRIENDS<br>11 PLAYERS = YOU ARE IN THE LEAGUE<br>PLAY IN YOUR OWN COLOURS<br>2-WEEK SEASONS, WIN AND GO UP</div></div>
+  <div style="position:absolute;right:90px;top:170px;width:620px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px;justify-items:center">${set.map((l) => logoSvg(l, 170)).join('')}</div>
+  <div style="position:absolute;right:90px;bottom:90px;font-size:48px;color:#fff;letter-spacing:.06em">pixkicker.app</div></div>`;
+document.title = 'ready';
+</script></body></html>
