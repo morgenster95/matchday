@@ -119,5 +119,5 @@ export function endSeason(state, T) {
 // public view: the table and the last rounds (goal lists are kept short)
 export const publicLeague = (state) => { const L = state.clubLeague || {}; return { season: L.season || 1, days: CLUB_DAYS, seasonLen: SEASON_DAYS, played: L.days || 0, move: MOVE, minDiv: MIN_DIV,
   table: clubTable(state).map((r) => ({ id: r.id, div: r.div || 'two', P: r.P, W: r.W, D: r.D, L: r.L, GF: r.GF, GA: r.GA, Pts: r.Pts, form: r.form, rest: r.rest })),
-  rounds: (L.rounds || []).filter((r) => r.fixtures.length).slice(-3).map((r) => ({ date: r.date, rest: r.rest, fixtures: r.fixtures.map(({ div, h, a, score, goals, motm }) => ({ div, h, a, score, goals, motm })) })),
+  rounds: (L.rounds || []).filter((r) => r.fixtures.length).slice(-1).map((r) => ({ date: r.date, rest: r.rest, fixtures: r.fixtures.map(({ div, h, a, score }) => ({ div, h, a, score })) })),
   seasons: (L.seasons || []).slice(-3) }; };

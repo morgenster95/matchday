@@ -24,9 +24,11 @@ export function applyClubOrder(state, p, o) {
   state.clubs = state.clubs || {};
   const act = String(o.k || ''), day = state.day, mine = clubOf(state, p), isCap = mine && mine.captain === p.handle;
   const waited = (p.clubLeftDay || -99) + SWITCH_DAYS > day;
-  const join = (c) => { c.members.push(p.handle); p.club = c.id; return `Joined ${c.name}.`; };
+  const leaveAuto = () => { if (mine && mine.auto) { drop(state, p); if (isCap && mine.members.length) mine.captain = mine.members[0]; } };   // a player placed by the league moves to a club he chose without any wait
+  const join = (c) => { leaveAuto(); c.members.push(p.handle); p.club = c.id; return `Joined ${c.name}.`; };
+  const free = !p.club || (mine && mine.auto);
   if (act === 'create') {
-    if (p.club || waited) return null;
+    if (!free || waited) return null;
     const name = String(o.name || '').trim().replace(/\s+/g, ' '), id = clubId(name);
     if (!NAME_RE.test(name) || BAD.test(name) || !id || state.clubs[id]) return null;
     const logo = { shield: SHIELDS.includes(o.shield) ? o.shield : SHIELDS[0], stripe: STRIPES.includes(o.stripe) ? o.stripe : STRIPES[0], icon: ICONS.includes(o.icon) ? o.icon : ICONS[0], pattern: PATTERNS.includes(o.pattern) ? o.pattern : PATTERNS[0] };
@@ -34,7 +36,7 @@ export function applyClubOrder(state, p, o) {
     return join(c) + ' You are the captain.';
   }
   if (act === 'join') {
-    const c = state.clubs[String(o.club || '')]; if (!c || p.club || waited || c.members.length >= CLUB_MAX) return null;
+    const c = state.clubs[String(o.club || '')]; if (!c || !free || waited || c.members.length >= CLUB_MAX || c === mine) return null;
     if (!c.open && !(c.codeHash && CODE_RE.test(String(o.code || '')) && sha(o.code) === c.codeHash)) return null;
     return join(c);
   }
@@ -47,8 +49,9 @@ export function applyClubOrder(state, p, o) {
   }
   if (!mine) return null;
   if (act === 'leave') {
-    if (isCap && mine.members.length > 1) return null;   // the captain passes the armband first
-    const name = mine.name; drop(state, p); p.clubLeftDay = day;
+    if (isCap && mine.members.length > 1 && !mine.auto) return null;   // the captain passes the armband first (an auto club passes it on by itself)
+    const name = mine.name; drop(state, p); if (!mine.auto) p.clubLeftDay = day; p.noAuto = true;   // leaving an auto club is free; the league stops placing him
+    if (mine.auto && isCap && mine.members.length) mine.captain = mine.members[0];
     if (!mine.members.length) delete state.clubs[mine.id];   // the last one leaves: the club ends
     return `Left ${name}.`;
   }
@@ -71,4 +74,4 @@ export function applyClubOrder(state, p, o) {
 function addNote(p, day, text) { p.diary = p.diary || []; const last = p.diary.at(-1); if (last && last[0] === day) last[1] += ` ${text}`; else p.diary.push([day, text]); }
 
 // public view for world.json (never the code hash)
-export const publicClubs = (state) => Object.values(state.clubs || {}).map((c) => ({ id: c.id, name: c.name, logo: c.logo, open: c.open, captain: c.captain, members: c.members.slice(), createdDay: c.createdDay }));
+export const publicClubs = (state) => Object.values(state.clubs || {}).map((c) => ({ id: c.id, name: c.name, logo: c.logo, open: c.open, captain: c.captain, members: c.members.slice(), createdDay: c.createdDay, auto: !!c.auto }));

@@ -48,3 +48,10 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 - `playClubsNow` runs in every loop step (not only in the evening edition): as soon as two clubs of the same division can be paired, the match is played. An odd club waits for the next one that appears.
 - Tue/Thu/Sat stay the regular club days (every club that has not played that day is paired; 6 club days = a season). On other days only clubs that have never played (`ever`) are paired, so a new club does not wait for the next club day.
 - At the end of a club day (evening edition) the club without an opponent rests (1 point) and the day counts for the season.
+
+## Auto clubs (13 Dec 2026, user: no computer stand-ins; with 3333 players something must always be happening)
+- `engine/autoclubs.js`, runs in every loop step: every player without a club is placed by the league. New auto clubs are full elevens (1 GK, 4 DEF, 4 MID, 2 FWD, about 15 players per club, the most active players first); everybody else is added to the club with the fewest players of that position, up to 20. With the live mix (3346 players) that is about 220 clubs of 15-16 players, all ready to play at once (no computer players needed).
+- Open clubs founded by players that are still under 11 are filled up to 11 first. Invite-only clubs are never filled.
+- A player in an auto club can create or join another club at once (no 7 day wait; leaving by choice sets `p.noAuto`, the league stops placing him). An auto club passes the captaincy on by itself.
+- Web: the list shows clubs founded by players first, 24 at a time (SHOW MORE); a big division table shows the top 14 and your club; the public league data has only the last club day (scores only).
+- Names come from two word lists (30 x 30), logos are generated from the club id.
