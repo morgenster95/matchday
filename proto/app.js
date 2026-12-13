@@ -104,6 +104,29 @@ $('#fsb').onclick = () => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.tv').classList.remove('fs'); });
 $('#chPrev').onclick = () => zap(-1);
 $('#chNext').onclick = () => zap(1);
+// ---------- club league matches: announced, countdown, watch on the big screen (the viewer gets ?club=<fixture id>) ----------
+const clubFx = () => (WORLD_DATA?.clubLeague?.fixtures || []);
+const clubById = (id) => (WORLD_DATA?.clubs || []).find((c) => c.id === id);
+const clubRows = (only, max = 8) => {
+  const now = NOW(), list = clubFx().filter((f) => !only || f.h === only || f.a === only).sort((x, y) => (+!!x.fin - +!!y.fin) || x.ko - y.ko).slice(0, max);
+  return list.map((f) => {
+    const H = clubById(f.h), A = clubById(f.a); if (!H || !A) return '';
+    const el = (now - f.ko) / 1000, fin = f.fin || el >= LEN, live = !fin && el >= 0;
+    const mins = Math.max(1, Math.ceil((f.ko - now) / 60000));
+    const mid = fin ? (hideScores || !f.score ? 'FT' : `${f.score[0]}-${f.score[1]}`) : live ? '<span class="live">● LIVE</span>' : `${mins >= 60 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + ' min'}<small> · ${lt(f.ko)}</small>`;
+    const mine = ME && (ME.club === f.h || ME.club === f.a);
+    return `<div class="row cm ${live ? 'live' : fin ? 'ft' : 'next'}" data-watch="${esc(f.id)}"><span class="tm">${logoSvg(H.logo, 18)} ${esc(H.name)}</span><span class="sc">${mid}</span><span class="tm r">${esc(A.name)} ${logoSvg(A.logo, 18)}</span><span class="who">${mine ? '<b style="color:#f2d22e">★ YOUR CLUB</b>' : fin ? 'replay' : live ? 'watch live' : 'kick-off in your time'}</span></div>`;
+  }).join('');
+};
+function watchClub(id) {
+  const f = clubFx().find((x) => x.id === id), H = f && clubById(f.h), A = f && clubById(f.a); if (!f || !H || !A) return;
+  if (!f.lock) { $('#onair').innerHTML = `CLUB MATCH · ${esc(H.name)} v ${esc(A.name)} <span class="dim">· the line-ups are frozen 5 min before kick-off, then the match is here</span>`; scrollTo(0, 0); return; }
+  const el = (NOW() - f.ko) / 1000, fin = f.fin || el >= LEN;
+  $('#screen').src = `${VIEWER}${EMB}&club=${encodeURIComponent(id)}&style=cute20${fin ? '' : `&live=${f.ko - offset}&ko=${hhmm(f.ko)}`}`;
+  $('#onair').innerHTML = `${fin ? 'REPLAY' : el >= 0 ? '<span class="live">● LIVE</span>' : 'NEXT'} · CLUB MATCH · ${esc(H.name)} v ${esc(A.name)}`;
+  $('#chName').textContent = `CLUB MATCH · ${H.name} v ${A.name}`; scrollTo(0, 0); view.scrollTop = 0;
+}
+view.addEventListener('click', (e) => { const r = e.target.closest('[data-watch]'); if (r) watchClub(r.dataset.watch); });
 function matchRow(slot) {
   const i = slots[slot], x = matches[i], st = statusOf(slot), el = (NOW() - ko(slot)) / 1000;
   let mid;
@@ -119,11 +142,13 @@ function matchesView() {
   const live = [], next = [], ft = [];
   slots.forEach((i, slot) => ({ live, next, ft })[statusOf(slot)].push(slot));
   let h = '';
+  { const mine = ME && ME.club && clubFx().filter((f) => !f.fin && (f.h === ME.club || f.a === ME.club) && (NOW() - f.ko) / 1000 < LEN); if (mine && mine.length) h += `<div class="card okc"><b>🏟 YOUR CLUB PLAYS</b><div class="muted small">Kick-off ${lt(mine[0].ko)} ${TZ}. Tap the match to watch it on the big screen.</div>${clubRows(ME.club, 1)}</div>`; }
   if (EMPTY) h += SOON;
   else if (LIVE && !ME) h += `<div class="welcome"><b>GET YOUR OWN FOOTBALLER</b><p><b>New?</b> Comment your country under any post on our Instagram. Your player joins your nation and plays every day.</p><p><b>Already commented?</b> Find your player and tap <b>Claim</b> to train and shop. Claiming happens here on the site, not on Instagram.</p><a class="kbtn red" href="#me">Claim my player</a> <a class="kbtn" href="${IG}" target="_blank" rel="noopener">Open @pixkicker</a></div>`;
   else if (!LIVE && !localStorage.getItem('md_claimed')) h += `<div class="welcome"><b>CLAIM A FOOTBALLER</b><p>Play for your nation. One match a day, live from ${atUTC(13)} (your local time). Win coins, train, buy boots and hats.</p>
     <button class="kbtn red" id="wClaim">Claim a player</button></div>`;
   h += `<div class="mdhead"><div><b>MATCHDAY ${DAY}</b><small>${ft.length} / ${matches.length} completed</small></div><div class="nxt"><canvas class="sky" width="96" height="40"></canvas><span><small>NEXT EDITION</small><b>${atUTC(21)}</b></span></div></div>`;
+  { const cr = clubRows(null, 6); if (cr) h += `<h3 class="hl">Club league <span class="dim">· times in ${TZ}</span></h3>${cr}`; }
   h += `<h3 class="hl">Live now</h3>${live.map(matchRow).join('') || '<p class="muted">No match on right now.</p>'}`;
   h += `<h3 class="hn">Up next <span class="dim">· times in ${TZ}</span></h3>${next.map(matchRow).join('') || `<p class="muted">${PRESEASON ? FIRSTDAY + '.' : `All matches played. Evening edition at ${atUTC(21)}.`}</p>`}`;
   h += `<h3 class="hf">${PRESEASON ? 'Preseason friendlies' : `Full time · ${ft.length} of ${matches.length}`}</h3>${[...ft].reverse().map(matchRow).join('')}`;
@@ -651,7 +676,7 @@ function route() {
   curTab = tab;
   if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView, clubs: async () => { if (!acct.known) await loadAcct(); if (curTab === 'clubs') clubsPage({ view, esc, ME, acct, acc, allPlayers, clubs: WORLD_DATA?.clubs || [], league: WORLD_DATA?.clubLeague || null, paint, lookOf, arg, owner: isOwner() }); } }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView, clubs: async () => { if (!acct.known) await loadAcct(); if (curTab === 'clubs') clubsPage({ view, esc, ME, acct, acc, allPlayers, clubs: WORLD_DATA?.clubs || [], league: WORLD_DATA?.clubLeague || null, cm: clubRows, paint, lookOf, arg, owner: isOwner() }); } }[tab] || matchesView)();
   view.scrollTop = 0; if (tab !== 'matches') scrollTo(0, 0);
   document.body.classList.toggle('sheet', tab !== 'matches');
 }

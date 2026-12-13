@@ -68,6 +68,9 @@ function awayKit(home, away) {
   if (cdist(home.shirt, swap.shirt) > 90 && cdist(home.shorts, swap.shirt) > 60) return swap;
   return { shirt: '#f2f2f2', shorts: cdist(home.shirt, "#1b1f3a") > 90 ? '#1b1f3a' : away.shirt, socks: '#f2f2f2' };
 }
+// club matches use pseudo nation codes ('~club-id', see demo.js): a short tag for the scoreboard, the full name for the commentary
+const tag = (c) => (c[0] === '~' ? (NATIONS[c]?.name || c).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() : c);
+const tnm = (c) => (c[0] === '~' ? NATIONS[c]?.name || c : c);
 function startMatch(idx, highlights, liveStart = null) {
   const mx = matches[idx], h = !mx.m && mx.fmH ? mx.fmH : mx.h, a = !mx.m && mx.fmA ? mx.fmA : mx.a, m = mx.m || mx.fm;
   const rng = makeRng(900 + idx);
@@ -75,7 +78,7 @@ function startMatch(idx, highlights, liveStart = null) {
   for (const ti of [0, 1]) {
     m.xi[ti].forEach((p, slot) => {
       const hh = hash(p.handle);
-      const label = p.ai || ANON ? `${ti ? a : h} ${slot + 1}` : p.handle;   // anon=1: public demo, no made-up handles
+      const label = p.ai || ANON ? `${tag(ti ? a : h)} ${slot + 1}` : p.handle;   // anon=1: public demo, no made-up handles
       const base = FORM[slot];
       const x = ti === 0 ? base[0] : 105 - base[0];
       actors.push({
@@ -544,7 +547,7 @@ function v4Shot(e) {
 function phaseSteps(ph) {
   S.goalBuild = ph.kind === 'goal' && !ph.ev.trick ? ph.ev : null;
   if (ph.kind === 'liveHT') {
-    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: S.h, opp: S.a }); S.resetting = true; }),
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`], 999); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: tnm(S.h), opp: tnm(S.a) }); S.resetting = true; }),
       { update() { return S.el >= HALF + HTL - 2.6; } },
       Step.call(() => { S.big = null; S.resetting = false; S.half = 2; comment('second', null); }), Step.reset(1)];
   }
@@ -678,7 +681,7 @@ function phaseSteps(ph) {
     return [Step.call(() => {
       const a = byHandle(ph.ev.player), on = S.m.played?.[ph.ev.team]?.find((q) => q.handle === ph.ev.on); if (!a || !on) return;
       const off = a.label, hh = hash(on.handle);
-      a.p = on; a.label = on.ai || ANON ? `${a.ti ? S.a : S.h} ${a.slot + 1}` : on.handle; a.skin = SKIN[hh % SKIN.length]; a.hair = HAIR[(hh >>> 3) % HAIR.length];
+      a.p = on; a.label = on.ai || ANON ? `${tag(a.ti ? S.a : S.h)} ${a.slot + 1}` : on.handle; a.skin = SKIN[hh % SKIN.length]; a.hair = HAIR[(hh >>> 3) % HAIR.length];
       toast(`SUB  ${off} > ${a.label}`, '#9fe3ff', 2); addLog(`${ph.ev.minute}' substitution: ${a.label} for ${off}`);
     })];
   }
@@ -688,12 +691,12 @@ function phaseSteps(ph) {
   if (ph.kind === 'yellow') { addLog(`${ph.ev.minute}' yellow card ${byHandle(ph.ev.player).label}`); comment('yellow', ph.ev); return [Step.foul(ph.ev.player), Step.wait(0.3)]; }
   if (ph.kind === 'injury') { addLog(`${ph.ev.minute}' injury ${byHandle(ph.ev.player).label}`); comment('injury', ph.ev); return [Step.injury(ph.ev)]; }
   if (ph.kind === 'ht') {
-    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`]); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: S.h, opp: S.a }); }),
+    return [Step.call(() => { bigText(['HALF TIME', `${S.score[0]} - ${S.score[1]}`]); addLog(`half time ${S.score[0]}-${S.score[1]}`); comment('halftime', null, { tm: tnm(S.h), opp: tnm(S.a) }); }),
       Step.wait(1.2), Step.call(() => { S.half = 2; comment('second', null); }), Step.reset(1)];
   }
   if (ph.kind === 'ft') {
     return [Step.call(() => {
-      bigText(['FULL TIME', `${S.h} ${S.score[0]} - ${S.score[1]} ${S.a}`], 99);
+      bigText(['FULL TIME', `${tag(S.h)} ${S.score[0]} - ${S.score[1]} ${tag(S.a)}`], 99);
       addLog(`full time ${S.score[0]}-${S.score[1]}` + (S.m.motm ? `, player of the match ${byHandle(S.m.motm)?.label || S.m.motm}` : ''));
       { const w = S.score[0] === S.score[1] ? null : S.score[0] > S.score[1] ? 0 : 1; comment(w === null ? 'fullDraw' : 'fullWin', null, { tm: NATIONS[w === 1 ? S.a : S.h].name, opp: NATIONS[w === 1 ? S.h : S.a].name }); }
       S.excite = 2; S.done = true; renderList();
@@ -790,7 +793,7 @@ function update(dt) {
     if (['kick', 'cheer', 'dive'].includes(a.anim)) { a.animT -= dt; if (a.animT <= 0) a.anim = 'idle'; }
   }
 
-  if (!S.kicked && (!S.live || S.el >= 0)) { S.kicked = true; comment('kickoff', null, { tm: S.h, opp: S.a }); }
+  if (!S.kicked && (!S.live || S.el >= 0)) { S.kicked = true; comment('kickoff', null, { tm: tnm(S.h), opp: tnm(S.a) }); }
   if (S.say) { S.say.t -= dt; if (S.say.t <= 0) S.say = null; }
   if (S.toast) { S.toast.t -= dt; if (S.toast.t <= 0) S.toast = null; }
   if (S.big) { S.big.t -= dt; if (S.big.t <= 0) S.big = null; }
@@ -1100,8 +1103,8 @@ function drawHud() {
   ctx.fillStyle = '#10141a'; ctx.fillRect(4, 4, 104, 13);
   ctx.fillStyle = S.kits[0].shirt; ctx.fillRect(6, 6, 3, 9);
   ctx.fillStyle = S.kits[1].shirt; ctx.fillRect(65, 6, 3, 9);
-  drawText(ctx, `${S.h} ${S.score[0]}-${S.score[1]}`, 11, 8, '#fff');
-  drawText(ctx, S.a, 70, 8, '#fff');
+  drawText(ctx, `${tag(S.h)} ${S.score[0]}-${S.score[1]}`, 11, 8, '#fff');
+  drawText(ctx, tag(S.a), 70, 8, '#fff');
   const clock = S.live && S.el < 0 ? '--' : S.live && isHalfTime(S.el) ? 'HT' : `${String(Math.min(90, S.minute)).padStart(2, '0')}'`;
   drawText(ctx, clock, 88, 8, '#f2d22e');
   if (S.live && !S.done && S.el >= 0) {

@@ -9,7 +9,7 @@ import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
 import { applyClubOrder, publicClubs } from './clubs.js';
-import { playClubsNow, closeClubDay, publicLeague } from './clubleague.js';
+import { markReady, scheduleClubs, advanceClubs, closeClubDay, publicLeague } from './clubleague.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, firstKo, matchesOn, hhmm } from '../proto/schedule.js';
 
@@ -236,7 +236,7 @@ export function settle(state) {
   // the last two days stay replayable (seed + frozen squads): the web shows them as recordings before a match goes live
   state.history.push({ day: T.day, date: T.date, season: T.season, results, hl: highlightsOf(T.slots), rec: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, lock: { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } })) });
   for (const h of state.history.slice(0, -2)) delete h.rec;
-  worldLevel(state); playClubsNow(state, T, snap); closeClubDay(state, T);   // club league: whatever has not been played yet, then the day is closed (separate state, see clubleague.js)
+  closeClubDay(state, T);   // club league: the club day is closed in the evening edition (the matches themselves run in step, see clubleague.js)
   T.settled = true;
   return results;
 }
@@ -257,8 +257,8 @@ export function step(state, nowMs) {
   else if (!state.today || (state.today.date < date && state.today.settled)) { startDay(state, nowMs); log.push(`day ${state.day} (${date}) started`); }
   log.push(...ensurePlayers(state));
   for (const s of lockDue(state, nowMs)) log.push(`locked ${s.h}-${s.a}: ${s.result.score.join('-')}`);
-  // club league: matches are played as soon as two clubs can be paired (any time of the day), separate from the nations' draw
-  if (state.today && !state.today.settled) { worldLevel(state); const r = playClubsNow(state, state.today, snap); if (r) log.push(`club league: ${r.fixtures.length} match(es) today`); }
+  // club league: club matches are announced when two clubs can be paired, kick off 30 min after both have 11 players, locked 5 min before and finished 28 min after kick-off
+  { const Tc = state.today || { day: state.day, date: dateKey(nowMs) }; markReady(state, nowMs); for (const f of scheduleClubs(state, Tc, nowMs)) log.push(`club match announced ${f.h}-${f.a} for ${new Date(f.ko).toISOString().slice(11, 16)} UTC`); for (const f of advanceClubs(state, Tc, nowMs, snap, worldLevel(state))) log.push(`club match finished ${f.h}-${f.a}: ${f.result.score.join('-')}`); }
   // a match that has been played to the end counts right away: statistics, coins, table (not only in the evening edition)
   const T = state.today;
   if (T && !T.settled) T.slots.forEach((s, i) => { if (s.lock && s.result && !s.fin && nowMs >= kickoff(dayStartMs(T.date), i) + MATCH_MIN * 60000) { finishSlot(state, T, s, makeRng(hash(`fin:${T.date}:${s.h}${s.a}`))); log.push(`finished ${s.h}-${s.a}: stats counted`); } });

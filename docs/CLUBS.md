@@ -51,3 +51,9 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 
 ## No auto clubs (13 Dec 2026, user decision)
 Clubs are made only by players (found, invite, join, or the button 'Join a club for me'). The game never places players in clubs and never fills clubs up; no computer stand-ins. An auto-club engine was written and removed the same day (git history: be8dd68, 09269a4).
+
+## Club match schedule and broadcast (13 Dec 2026, user: show the match, announce it, not at once but 30 min after the 11th player)
+- A club is READY with 11 real players and at least one goalkeeper (no computer keeper). `readyAt` is stored when it becomes ready.
+- `scheduleClubs` (every loop step) pairs ready clubs without a match and **announces** the match at once: kick-off = 30 min after both clubs became ready (at least 10 min after the pairing). Regular club days (Tue/Thu/Sat): kick-off from 17:00 UTC, 10 min apart. A debut can be on any day.
+- Squads are frozen 5 min before kick-off (`lock`, like a nation's match), the result counts 28 min after kick-off (table, coins, diary), fixtures stay in `clubLeague.fixtures` for 3 hours (replay).
+- Web: Matches tab has a "Club league" section (countdown, LIVE, FT, replay) and a "YOUR CLUB PLAYS" card for members; the club page and Clubs list show the same rows. Tap = the big screen loads the viewer with `?club=<fixture id>`: `proto/demo.js` registers the two clubs as pseudo nations ('~club-id', kit from the crest colours) and plays the frozen squads with the fixture's seed (same match for everybody). Not announced on Instagram yet (needs the user's go-ahead).

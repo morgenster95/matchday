@@ -6,8 +6,21 @@ import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIO
 // ?arch=<date>: a finished day from data/archive/<date>.json (the same matches again, e.g. for the day cut-downs on YouTube)
 const ARCH = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('arch') : null;
 export const LIVE = typeof location !== 'undefined' && (/[?#&]world=1/.test(location.href) || !!globalThis.PK_LAUNCH || !!ARCH);
-const W = ARCH ? await fetch(new URL(`../data/archive/${ARCH}.json`, import.meta.url)).then((r) => r.json()).then((a) => ({ day: a.day, today: { date: a.date, slots: a.slots }, players: [{ handle: 'archive', nation: 'ZZZ', pos: 'MID', stats: {}, diary: [] }], teams: null })).catch(() => null)
+const W0 = ARCH ? await fetch(new URL(`../data/archive/${ARCH}.json`, import.meta.url)).then((r) => r.json()).then((a) => ({ day: a.day, today: { date: a.date, slots: a.slots }, players: [{ handle: 'archive', nation: 'ZZZ', pos: 'MID', stats: {}, diary: [] }], teams: null })).catch(() => null)
   : LIVE ? await fetch(new URL('../data/world.json', import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+// ?club=<fixture id>: a match of the club league on the big screen. The two clubs are registered as pseudo nations ('~club-id') with their colours,
+// the squads are the frozen ones of the fixture (same seed = same match for everybody). Only this one match is in the list.
+const CLUBQ = typeof location !== 'undefined' ? new URLSearchParams(location.search || '?' + location.hash.slice(1)).get('club') : null;
+const clubKit = (l) => { const sh = l.stripe === l.shield ? '#ffffff' : l.stripe; return { shirt: l.shield, shorts: sh, socks: sh }; };
+function clubWorld(w) {
+  const f = (w?.clubLeague?.fixtures || []).find((x) => x.id === CLUBQ); if (!f) return w;
+  const by = Object.fromEntries((w.clubs || []).map((c) => [c.id, c])), H = by[f.h], A = by[f.a]; if (!H || !A) return w;
+  const ch = '~' + f.h, ca = '~' + f.a;
+  NATIONS[ch] = { name: H.name, kit: clubKit(H.logo) }; NATIONS[ca] = { name: A.name, kit: clubKit(A.logo) };
+  const tm = (code, c) => ({ code, club: c.id, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
+  return { ...w, teams: [tm(ch, H), tm(ca, A)], rec: [], today: { date: new Date(f.ko).toISOString().slice(0, 10), slots: [{ h: ch, a: ca, seed: f.seed, lock: f.lock || undefined }] } };
+}
+const W = CLUBQ ? clubWorld(W0) : W0;
 export const WORLD_DATA = W;
 export const DAY = LIVE ? (W?.day || 0) : 6;
 // launch mode (empty=1 in the URL or hash, or a live game nobody has joined yet): every nation is played by AI
@@ -113,7 +126,7 @@ for (let d = 1; d <= (LIVE ? 0 : DAY); d++) {
 function liveWorld() {
   const players = (W?.players || []).map((p) => ({ ...p, diary: p.diary.map(([day, text]) => ({ day, text })) }));
   const T = (W?.teams || codes.map((code) => ({ code, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] })))
-    .map((t) => ({ ...t, form: [...(t.form || [])], squad: players.filter((p) => p.nation === t.code) }));
+    .map((t) => ({ ...t, form: [...(t.form || [])], squad: players.filter((p) => (t.club ? p.club === t.club : p.nation === t.code)) }));
   const replay = (s) => { WORLD.reserve = s.lock.level.reserve; WORLD.aiOnly = s.lock.level.aiOnly;
     const m = playMatch({ code: s.h, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4, squad: s.lock.squads[0] }, { code: s.a, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4, squad: s.lock.squads[1] }, makeRng(s.seed));
     if (s.events) { m.events = s.events; m.score = s.score; }   // an archived match plays its stored events, whatever the simulation code does later
