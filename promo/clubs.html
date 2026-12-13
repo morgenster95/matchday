@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIXKICKER clubs reel: build a club, invite, play</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; overflow: hidden; background: #070a0e; }
+  body { position: relative; width: 1080px; height: 1920px; font-family: 'Silkscreen', monospace; color: #eef0e6; }
+  .sc { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(#14325a, #08101f 75%); text-align: center; }
+  .sc.on { display: flex; }
+  .pill { margin-top: 0; background: #ffd84a; color: #111; border: 6px solid #000; padding: 12px 30px 8px; font-size: 40px; letter-spacing: .1em; }
+  h1 { font-size: 88px; line-height: 1.1; margin: 30px 40px 0; text-shadow: 0 8px 0 #000; letter-spacing: .05em; font-weight: 400; }
+  h2 { font-size: 46px; color: #ffd84a; margin: 24px 40px 0; font-weight: 400; letter-spacing: .08em; text-shadow: 0 6px 0 #000; }
+  p { font-family: 'VT323', monospace; font-size: 60px; color: #c9d2cb; margin: 16px 60px; }
+  #crest svg { image-rendering: pixelated; display: block; }
+  .lab { font-size: 44px; letter-spacing: .1em; color: #ffd84a; margin-top: 18px; min-height: 56px; text-shadow: 0 5px 0 #000; }
+  #nm { font-size: 78px; margin-top: 26px; letter-spacing: .06em; text-shadow: 0 7px 0 #000; min-height: 96px; }
+  .dots { display: grid; grid-template-columns: repeat(6, 110px); gap: 18px; margin-top: 50px; justify-content: center; }
+  .dots i { width: 110px; height: 110px; background: #0d1410; border: 6px solid #000; box-sizing: border-box; display: block; opacity: .35; }
+  .dots i.on { opacity: 1; background: #2c63d6; border-color: #ffd84a; } .dots i.gk { background: #2e9a5c; }
+  .link { font-size: 34px; margin-top: 44px; background: #0d1410; border: 6px solid #000; border-bottom: 10px solid #ffd84a; padding: 20px 28px 14px; letter-spacing: .02em; white-space: nowrap; }
+  #match { position: absolute; inset: 0; background: #000; display: none; } #match iframe { border: 0; width: 100%; height: 100%; }
+  #lt { position: absolute; z-index: 4; left: 60px; right: 60px; bottom: 120px; background: #0d1410; border: 5px solid #000; border-bottom: 9px solid #ffd84a; padding: 16px 26px 12px; display: none; text-align: center; }
+  #lt .l1 { font-size: 46px; letter-spacing: .04em; } #lt .l2 { font-family: 'VT323', monospace; font-size: 50px; color: #ffd84a; margin-top: 4px; }
+  .rows { margin-top: 40px; width: 860px; display: flex; flex-direction: column; gap: 16px; }
+  .rows div { background: #0d1410; border: 5px solid #000; border-left: 14px solid var(--c); padding: 14px 22px 10px; display: flex; justify-content: space-between; font-size: 42px; text-align: left; }
+  .rows b { font-weight: 400; color: #ffd84a; } .rows span { font-family: 'VT323', monospace; font-size: 46px; color: #c9d2cb; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9; }
+</style></head>
+<body>
+<div id="s1" class="sc"><span class="pill">NEW IN PIXKICKER</span><h1>BUILD YOUR<br><span style="color:#ffd84a">OWN CLUB</span></h1><div id="crest0" style="margin-top:50px"></div><p style="margin-top:30px">YOUR NAME · YOUR COLOURS · YOUR CREST</p></div>
+<div id="s2" class="sc"><span class="pill" style="margin-top:0">1 · CREATE</span><div id="crest" style="margin-top:50px"></div><div class="lab" id="lab"></div><div id="nm"></div></div>
+<div id="s3" class="sc"><span class="pill" style="margin-top:0">2 · INVITE</span><div id="crest3" style="margin-top:40px"></div><h2>SEND THE LINK TO FRIENDS</h2><div class="link">pixkicker.app/#clubs/harbour-hawks</div><div class="dots" id="dots"></div><h2 id="cnt" style="margin-top:36px"></h2><p>11 PLAYERS + A GOALKEEPER = IN THE LEAGUE</p></div>
+<div id="match"></div><div id="lt"><div class="l1"></div><div class="l2"></div></div>
+<div id="s5" class="sc"><span class="pill" style="margin-top:0">3 · CLIMB</span><h1 style="font-size:70px">2-WEEK SEASONS</h1><div class="rows"><div style="--c:#c8483a"><b>ELITE LEAGUE</b><span>the best clubs</span></div><div style="--c:#ffd84a"><b>LEAGUE ONE</b><span>2.0 pts per match: go up</span></div><div style="--c:#2c63d6"><b>LEAGUE TWO</b><span>every club starts here</span></div></div><p style="margin-top:50px">Promoted clubs earn coins for every member.</p></div>
+<div id="s6" class="sc" style="justify-content:center"><h1>BUILD YOUR CLUB</h1><h2 style="margin-top:40px">TAB: CLUBS</h2><div id="crest6" style="margin-top:50px;display:flex;gap:60px;align-items:center"></div><h1 style="font-size:70px;margin-top:70px">PIXKICKER.APP</h1><p>Play free. Made-up example match shown.</p></div>
+<div id="fade"></div>
+<script type="module">
+import { logoSvg, SHIELDS, STRIPES, PATTERNS, ICONS } from '../proto/clubs.js';
+const $ = (s) => document.querySelector(s);
+try { await Promise.all([document.fonts.load('60px Silkscreen'), document.fonts.load('40px VT323')]); } catch (e) { /* offline */ }
+const HAWK = { shield: '#2c63d6', stripe: '#ffd84a', icon: 'anchor', pattern: 'fess' }, OWL = { shield: '#c8483a', stripe: '#ffffff', icon: 'knight', pattern: 'pale' };
+const PAT = Array.isArray(PATTERNS) ? PATTERNS : Object.keys(PATTERNS), ICO = Object.keys(ICONS);
+const T1 = 4, T2 = 12, T3 = 21, T4 = 48, T5 = 55, DUR = 61, SEGS = [[9, 0], [49, 9], [355, 18]];   // match: from the viewer's clock (s), at video second T3 + offset; goals at 12.8, 52.8, 360.6
+window.REEL = { dur: DUR, fmt: 'v', clips: [{ from: T3, to: T4 }], sfx: [], music: true, crowd: 0.3, musicGain: 0.4 };
+const put = (sel, l, w) => { $(sel).innerHTML = logoSvg(l, w); };
+const crowd = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#f2c43f'];
+// the match: one iframe, stepped by this page (never real time)
+let w = null, cur = false, segI = -1;
+function load() { return new Promise((ok) => { const f = document.createElement('iframe');
+  f.src = '../proto/index.html?embed=1&rec=1&nosay=1&world=1&anon=1&cworld=clubdemo&club=2026-12-14:iron-owls:harbour-hawks&style=cute20&v=cute20&portrait=1';
+  f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); x.__sfx = []; ok(x); }; wait(); };
+  $('#match').innerHTML = ''; $('#match').appendChild(f); }); }
+const show = (id) => { for (const e of document.querySelectorAll('.sc')) e.classList.toggle('on', e.id === id); };
+window.__frame = async (t, dt = 1 / 30) => {
+  const inMatch = t >= T3 && t < T4;
+  $('#match').style.display = inMatch ? 'block' : 'none'; $('#lt').style.display = inMatch && t > T3 + 1 ? 'block' : 'none';
+  show(t < T1 ? 's1' : t < T2 ? 's2' : t < T3 ? 's3' : t >= T4 && t < T5 ? 's5' : t >= T5 ? 's6' : '');
+  if (t < T1) { const k = t / T1, l = { ...HAWK }; l.shield = SHIELDS[Math.floor(t * 4) % SHIELDS.length]; if (k > .75) Object.assign(l, HAWK); put('#crest0', l, 520); }
+  else if (t < T2) { const k = t - T1, l = { ...HAWK };   // 8 s: shield, stripe, pattern, icon, name
+    l.shield = k < 1.2 ? SHIELDS[Math.floor(k * 9) % SHIELDS.length] : HAWK.shield; l.stripe = k < 2.4 ? STRIPES[Math.floor(k * 9) % STRIPES.length] : HAWK.stripe;
+    l.pattern = k < 4.2 ? PAT[Math.floor(k * 5) % PAT.length] : HAWK.pattern; l.icon = k < 5.6 ? ICO[Math.floor(k * 5) % ICO.length] : HAWK.icon;
+    put('#crest', l, 560); $('#lab').textContent = k < 1.2 ? 'PICK A COLOUR' : k < 2.4 ? 'PICK A SECOND COLOUR' : k < 4.2 ? 'PICK A PATTERN' : k < 5.6 ? 'PICK A PIXEL ICON' : 'NAME IT';
+    $('#nm').textContent = 'HARBOUR HAWKS'.slice(0, Math.max(0, Math.floor((k - 5.6) * 6))); }
+  else if (t < T3) { const k = t - T2; put('#crest3', HAWK, 260); const n = Math.min(11, 1 + Math.floor(Math.max(0, k - 2.2) * 1.2));
+    $('#dots').innerHTML = Array.from({ length: 11 }, (_, i) => `<i class="${i < n ? 'on' : ''} ${i === 0 ? 'gk' : ''}"></i>`).join(''); $('#cnt').textContent = `${n} / 11 PLAYERS`; }
+  else if (t >= T5) { put('#crest6', HAWK, 200); $('#crest6').innerHTML += '<span style="font-size:60px">VS</span>' + logoSvg(OWL, 200); }
+  if (inMatch) { if (!cur) { cur = true; w = await load(); segI = -1; $('#lt .l1').textContent = 'IRON OWLS v HARBOUR HAWKS'; $('#lt .l2').textContent = 'MADE-UP EXAMPLE MATCH · CLUB LEAGUE'; }
+    const k = t - T3, si = SEGS.reduce((a, g, i) => (k >= g[1] ? i : a), 0);
+    if (si !== segI) { segI = si; const S = w.__state(); window.REEL.sfx.push(...(w.__sfx || [])); for (let i = 0; i < 60 * 600 && S.t < SEGS[si][0]; i++) w.__tick(1 / 60); w.__sfx = []; }
+    w.__vt = t; w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw(); }
+  else if (cur && w) { window.REEL.sfx.push(...(w.__sfx || [])); w = null; cur = false; $('#match').innerHTML = ''; }
+  const edge = [0, T1, T2, T3, T3 + 9, T3 + 18, T4, T5].map((e) => Math.abs(t - e)).reduce((a, b) => Math.min(a, b));
+  $('#fade').style.opacity = String(t > DUR - .4 ? (t - DUR + .4) / .4 : Math.max(0, 1 - edge * 8) * .8);
+};
+window.__flush = () => { if (w && w.__sfx) { window.REEL.sfx.push(...w.__sfx); w.__sfx = []; } };
+window.__ready = true;
+</script></body></html>

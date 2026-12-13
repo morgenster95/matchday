@@ -362,6 +362,44 @@
     45.6,
     "Looks only, never changes a match. Back the club on Patreon."
    ]
+  ],
+  "l": [
+   [
+    0.3,
+    "Now you can build your own club in PIXKICKER."
+   ],
+   [
+    4.4,
+    "Pick a colour, a second colour, a pattern and a pixel icon. Then give it a name."
+   ],
+   [
+    12.4,
+    "Send the link to your friends."
+   ],
+   [
+    15.6,
+    "Eleven players and a goalkeeper, and you are in the league."
+   ],
+   [
+    21.6,
+    "Your club plays in your own colours, thirty minutes after you are ready."
+   ],
+   [
+    28.5,
+    "The match is on the big screen, for everyone. This one is a made-up example."
+   ],
+   [
+    37.5,
+    "Every goal counts for your club."
+   ],
+   [
+    48.3,
+    "Seasons last two weeks. Average two points a match, and your club goes up."
+   ],
+   [
+    55.4,
+    "Build your club at pixkicker dot app."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."

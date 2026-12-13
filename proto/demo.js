@@ -6,8 +6,10 @@ import { makeRng, makePlayer, playMatch, rewards, roundRobin, upgradeCost, NATIO
 // ?arch=<date>: a finished day from data/archive/<date>.json (the same matches again, e.g. for the day cut-downs on YouTube)
 const ARCH = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('arch') : null;
 export const LIVE = typeof location !== 'undefined' && (/[?#&]world=1/.test(location.href) || !!globalThis.PK_LAUNCH || !!ARCH);
+// ?cworld=clubdemo: a made-up world for the clubs reel (data/archive/clubdemo.json, tools/make-clubdemo.mjs); the real game never sets it
+const CWORLD = typeof location !== 'undefined' ? (new URLSearchParams(location.search || '?' + location.hash.slice(1)).get('cworld') || '').replace(/[^a-z0-9_-]/g, '') : '';
 const W0 = ARCH ? await fetch(new URL(`../data/archive/${ARCH}.json`, import.meta.url)).then((r) => r.json()).then((a) => ({ day: a.day, today: { date: a.date, slots: a.slots }, players: [{ handle: 'archive', nation: 'ZZZ', pos: 'MID', stats: {}, diary: [] }], teams: null })).catch(() => null)
-  : LIVE ? await fetch(new URL('../data/world.json', import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  : LIVE ? await fetch(new URL(`../data/${CWORLD ? 'archive/' + CWORLD : 'world'}.json`, import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
 // ?club=<fixture id>: a match of the club league on the big screen. The two clubs are registered as pseudo nations ('~club-id') with their colours,
 // the squads are the frozen ones of the fixture (same seed = same match for everybody). Only this one match is in the list.
 const CLUBQ = typeof location !== 'undefined' ? new URLSearchParams(location.search || '?' + location.hash.slice(1)).get('club') : null;
