@@ -95,7 +95,7 @@ for (const h of cands) {
 }
 for (const [ci, c] of clips.entries()) { if (ci === 1) { PS = T; T += INTRO; } c.from = T; c.to = T + c.len; T += c.len; }   // hook clip first, then the patron looks
 const DUR = Math.round((T + OUTRO) * 10) / 10;
-window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [], music: true, picks: clips.map((c) => [c.h.h, c.h.a, c.h.minute, c.h.player, c.h.score, !!c.h.pen, c.from, c.to]) };
+window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [], music: true, crowd: 0.3, musicGain: 0.4, picks: clips.map((c) => [c.h.h, c.h.a, c.h.minute, c.h.player, c.h.score, !!c.h.pen, c.from, c.to]) };
 
 // ---- cards ----
 const tops = {}; for (const [s, sl] of A.slots.entries()) for (const e of sl.result.events) if (e.type === 'goal') { const k = e.player + '|' + sl.result.xi.flat().includes(e.player); tops[k] = (tops[k] || 0) + 1; }

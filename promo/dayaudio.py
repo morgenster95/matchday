@@ -96,7 +96,7 @@ for a, b, p in busy:   # cut lines get a short fade at the cut
     i = int(b * SR)
     if i < N and i > 2000: voice[i - 1500:i] *= np.linspace(1, 0, 1500)
 duck = 1 - 0.45 * np.clip(np.convolve(np.abs(voice) > 0.01, np.ones(int(0.25 * SR)) / (0.25 * SR), 'same') * 3, 0, 1)
-mix += bed * lvl * duck * 1.0
+mix += bed * lvl * duck * R.get('crowd', 1.0)   # R.crowd: a video with a narration wants the crowd much lower
 mix += voice
 if len(sys.argv) > 4:   # a narration track (ElevenLabs) laid over the whole video
     p = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[4], '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True); x = np.frombuffer(p.stdout, dtype=np.float32).astype(np.float64)
@@ -123,7 +123,7 @@ if R.get('music'):   # a very quiet synthesized bed under the narration: a warm 
             i1 = int((q + 0.5) * BT * SR); j1 = min(N, i1 + len(hat))
             if i1 < N: mus[i1:j1] += hat[: j1 - i1] * 0.05
     fi = int(1.5 * SR); fo = int(2.2 * SR); mus[:fi] *= np.linspace(0, 1, fi); mus[-fo:] *= np.linspace(1, 0, fo)
-    mix += mus * duck * 0.9 + mus * 0.1
+    mix += (mus * duck * 0.9 + mus * 0.1) * R.get('musicGain', 1.0)
 pk = np.max(np.abs(mix)); mix = np.tanh(mix * 0.95)   # soft limiter
 with wave.open(OUT, 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32000).astype('<i2').tobytes())
