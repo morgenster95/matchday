@@ -295,6 +295,21 @@ test('TRAIN: +15 coins once a day under a training post, a non-player is told wh
   r = applyComment(st, { id: 'c5', text: 'train', username: 'ann', mediaId: 'T1' }, now + 24 * 3600e3); assert.equal(r.type, 'train', 'the next day again');
 });
 
+test('TRAIN once-posts: every such post pays once per player, next to the daily one', async () => {
+  const { newState, applyComment, TRAIN_COINS } = await import('../engine/game.js');
+  const st = newState(); st.trainPosts = ['T1', 'O1', 'O2']; st.trainOncePosts = ['O1', 'O2'];
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  applyComment(st, { id: 'a0', text: 'Brazil', username: 'bob', mediaId: 'X' }, now);
+  const c0 = st.players.bob.coins;
+  let r = applyComment(st, { id: 'a1', text: 'TRAIN', username: 'bob', mediaId: 'T1' }, now); assert.equal(r.type, 'train');
+  r = applyComment(st, { id: 'a2', text: 'TRAIN', username: 'bob', mediaId: 'O1' }, now); assert.equal(r.type, 'train', 'a one-time post pays even after the daily one');
+  assert.equal(st.players.bob.coins, c0 + 2 * TRAIN_COINS);
+  r = applyComment(st, { id: 'a3', text: 'train', username: 'bob', mediaId: 'O1' }, now + 24 * 3600e3); assert.equal(r.type, 'trained', 'not again under the same post');
+  r = applyComment(st, { id: 'a4', text: 'train', username: 'bob', mediaId: 'O2' }, now + 24 * 3600e3); assert.equal(r.type, 'train', 'a newer post pays');
+  r = applyComment(st, { id: 'a5', text: 'train', username: 'bob', mediaId: 'T1' }, now + 24 * 3600e3); assert.equal(r.type, 'train', 'the daily post still works once a day');
+  assert.equal(st.players.bob.coins, c0 + 4 * TRAIN_COINS);
+});
+
 test('engine v4: from V4_FROM on, deterministic, sane goals, real build-up in every shot, defence events, v3 days stay v3', async () => {
   const { playMatch, makeRng, makePlayer, POS, XI_SHAPE } = await import('../sim/match.js');
   const { V4_FROM } = await import('../engine/game.js');

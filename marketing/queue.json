@@ -231,6 +231,17 @@
         "permalink": "https://www.instagram.com/stories/pixkicker/4051505330754871209",
         "at": "2026-12-13T21:25:25.588Z"
       }
+    },
+    {
+      "id": "post-train-2",
+      "type": "image",
+      "files": [
+        "pixkicker_train_post.jpg"
+      ],
+      "publishAt": "2026-12-13T21:37:44.863Z",
+      "train": "once",
+      "approved": "user 13. 12. 2026: 'chci train post zveřejnit - jen jako obrázek' + 'B' (every training post pays once per player)",
+      "caption": "Train your pixel footballer here. 💪\n\nComment TRAIN under this post and your player gets +15 coins. Every new training post pays once more.\n\nSpend the coins on stats, boots and hats, and climb the leagues.\n\nNo player yet? Comment your country on one of our other posts first, then come back and comment TRAIN.\n\n#pixelart #football #soccer #indiegame #retrogaming"
     }
   ]
 }

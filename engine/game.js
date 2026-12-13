@@ -19,6 +19,7 @@ export const SEASON_DAYS = 30;
 export const LOCK_MIN = 10;
 export const V4_FROM = '2026-12-12';               // engine v4 (sim/play4.js) for matchdays from this date on; earlier locks replay with v3                          // lock a match this many minutes before kick-off
 export const TRAIN_COINS = 15;
+const isTrainPost = (state, id) => (state.trainPosts || []).includes(id) || (state.trainOncePosts || []).includes(id);
 export const START_COINS = 20;
 export const SWITCH_HOURS = 24;
 export const SITE = 'pixkicker.app';
@@ -295,7 +296,7 @@ export function applyComment(state, c, nowMs = Date.now()) {
   if (code) return { type: 'claim', code, handle, player: p || null };
   const { nations } = nationsIn(text);
   if (!p) {
-    if ((hasWord(text, 'train') || hasWord(text, 'training')) && (state.trainPosts || []).includes(c.mediaId)) return { type: 'needplayer', reply: `@${handle}, training is for players. Comment your country on one of our other posts to get your footballer first, then come back here and comment TRAIN. 💪` };
+    if ((hasWord(text, 'train') || hasWord(text, 'training')) && isTrainPost(state, c.mediaId)) return { type: 'needplayer', reply: `@${handle}, training is for players. Comment your country on one of our other posts to get your footballer first, then come back here and comment TRAIN. 💪` };
     if (nations.length > 1) return { type: 'ask', reply: `@${handle}, we spotted ${nations.slice(0, 3).map(nationName).join(' and ')} in your comment. Which country do you play for? Comment just one and your footballer is ready.` };
     if (nations.length === 0) {
       const t = text.trim();
@@ -316,7 +317,14 @@ export function applyComment(state, c, nowMs = Date.now()) {
   }
   if (!p.igId && c.userId) p.igId = c.userId;
   // TRAIN counts only under our training posts (queue items with train: true, user 10. 12.); elsewhere it is ignored
-  if ((hasWord(text, 'train') || hasWord(text, 'training')) && (state.trainPosts || []).includes(c.mediaId)) {
+  if ((hasWord(text, 'train') || hasWord(text, 'training')) && isTrainPost(state, c.mediaId)) {
+    if ((state.trainOncePosts || []).includes(c.mediaId)) {   // a one-time session: every such post pays once per player (user 13. 12.), next to the daily one
+      const done = (p.trainedPosts ||= []);
+      if (done.includes(c.mediaId)) return { type: 'trained', reply: `@${handle}, you already trained under this post. Watch for our next training post. 💪` };
+      done.push(c.mediaId); p.trainings = (p.trainings || 0) + 1; p.coins += TRAIN_COINS;
+      addEntry(p, state.day, `Extra training on my own. +${TRAIN_COINS} coins.`);
+      return { type: 'train', player: p, reply: `💪 Training done, @${handle}! +${TRAIN_COINS} coins (${p.coins} now). Trainings: ${p.trainings}. Next session: our next training post.` };
+    }
     const today = dateKey(nowMs);
     if (p.lastTrain === today) return { type: 'trained', reply: `@${handle}, you already trained today. Rest up, the next session opens at 00:00 UTC.` };
     p.lastTrain = today; p.trainings = (p.trainings || 0) + 1; p.coins += TRAIN_COINS;

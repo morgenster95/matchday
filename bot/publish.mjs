@@ -72,7 +72,7 @@ async function main() {
     delete item.fails; delete item.lastError;
     if (process.env.PUBLISHED_LOG) fs.appendFileSync(process.env.PUBLISHED_LOG, `${item.id}\n`);
     save(q); console.log(`✓ ${item.id}: ${item.published.permalink}`);
-    if (item.train) { const st = loadState(); (st.trainPosts ||= []).push(item.published.id); saveState(st); console.log(`💪 ${item.id}: TRAIN counts under this post`); }
+    if (item.train) { const st = loadState(); (st.trainPosts ||= []).push(item.published.id); if (item.train === 'once') (st.trainOncePosts ||= []).push(item.published.id); saveState(st); console.log(`💪 ${item.id}: TRAIN counts under this post`); }
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
