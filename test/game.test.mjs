@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newState, applyComment, step, replay, publicWorld, CODES } from '../engine/game.js';
 import { NATIONS } from '../sim/match.js';
+import { matchesOn } from '../proto/schedule.js';
 
 const T0 = Date.parse('2026-12-11T09:00:00Z');
 let n = 0;
@@ -41,7 +42,7 @@ test('three matchdays: locks, evening edition, web replay gives the same result'
   assert.equal(st.history.length, 3);
   assert.equal(st.day, 4, 'the fourth matchday started at midnight');
   const played = Object.values(st.teams).reduce((a, t) => a + t.P, 0);
-  assert.equal(played, 3 * 32);
+  assert.equal(played, [0, 1, 2].reduce((a, d) => a + 2 * matchesOn(Date.UTC(2026, 11, 11 + d)), 0), '2 nations per match, matches per day from the schedule');
   const p = Object.values(st.players)[0];
   assert.ok(p.diary.length >= 2, 'diary grows');
   console.log(Object.keys(st.players).length, 'players;', p.handle, p.diary);
