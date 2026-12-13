@@ -6,7 +6,7 @@ import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../../proto/
 import { poseAt } from '../../proto/pose.js'; import { CELEBS } from '../../proto/perks.js'; import { stadiumCanvas } from '../../proto/fut.js'; import { NATIONS } from '../../sim/match.js';
 await document.fonts.load('40px Silkscreen');
 const IMG = new URLSearchParams(location.search).get('img') || 'cover';
-const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], founder: [240, 135, 8], summary: [480, 270, 4], cover2500: [500, 125, 5] }[IMG], [LW, LH, S] = SPEC;
+const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], founder: [240, 135, 8], showcase: [240, 135, 8], summary: [480, 270, 4], cover2500: [500, 125, 5] }[IMG], [LW, LH, S] = SPEC;
 const L = document.createElement('canvas'); L.width = LW; L.height = LH; const g = L.getContext('2d');
 const dot = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const stad = stadiumCanvas();
@@ -64,6 +64,13 @@ if (IMG === 'cover') {
   g.fillStyle = '#000'; g.fillRect(0, 0, 190, 60);                                           // headline bar on the scene
   trail('rainbow', 30, 236, 26); stand(NAT[0], 0, 34, 236, 'run1', { hat: 'crown', boots: '#ffd84a' });
   cel('heli', NAT[1], 1, 90, 236, 1.05); cel('plane', NAT[2], 2, 148, 236, 1.3, { hat: 'halo' });
+} else if (IMG === 'showcase') {
+  g.fillStyle = '#0a1330'; g.fillRect(0, 0, LW, LH);
+  for (const [y0, y1] of [[22, 54], [80, 114]]) for (let y = y0, k = 0; y < y1; y += 4, k++) dot(0, y, LW, 4, k % 2 ? '#2f9a3a' : '#38a843');
+  const TR = [['spark', 'SPARKS'], ['streak', 'SPEED LINES'], ['fire', 'FIRE'], ['rainbow', 'RAINBOW'], ['stars', 'STARS']];
+  TR.forEach(([k, n], i) => { const x = 50 + i * 45; trail(k, x - 4, 50, 34); stand(NAT[i % NAT.length], i, x, 50, 'run1', { boots: '#ffd84a', ...(k === 'rainbow' ? { hat: 'crown' } : {}) }); });
+  const CE = [['plane', 'AIRPLANE', 1.3], ['roar', 'POWER LANDING', 1.0], ['slide', 'KNEE SLIDE', 1.0], ['flex', 'STRONG MAN', 1.0], ['salute', 'THE GENERAL', 1.0], ['heli', 'HELICOPTER', 1.05]];
+  CE.forEach(([k, n, t], i) => cel(k, NAT[(i + 2) % NAT.length], i, 24 + i * 38, 112, t, i === 0 ? { hat: 'halo' } : i === 3 ? { hat: 'tophat', hatCol: '#2a55c9' } : {}));
 } else {
   bg(65);
   trail('rainbow', 36, 118, 26); stand(NAT[0], 0, 40, 118, 'run1', { hat: 'crown', boots: '#ffd84a' });
@@ -95,6 +102,13 @@ if (IMG === 'cover') {
     ['CHAIRMAN', '$10 / MONTH', '#b56cff', ['EVERYTHING IN THE FOUNDER PASS', 'YOUR MESSAGE ON THE LED BOARDS', 'PURPLE CARD FRAME', 'MY THANKS BY NAME IN A POST']]];
   TX.forEach(([n, pr, col, ls], i) => { const y = 178 + i * 400; T(n, 1000, y + 38, 44, col); T(pr, 1850, y + 38, 34, '#fff', 'right'); ls.forEach((l, k) => T((k ? '+ ' : '') + l, 1000, y + 100 + k * 44, 28, k === 0 && i ? '#a9c0ea' : '#e8eefc')); });
   led(0, 975, 1920, 85, 'LOOKS ONLY. NEVER CHANGES THE MATCH.  -  PLAY FREE AT PIXKICKER.APP  -  LOOKS ONLY. NEVER CHANGES THE MATCH.', 34);
+} else if (IMG === 'showcase') {
+  T('WHAT THE FOUNDER PASS LOOKS LIKE', 960, 60, 50, '#ffd84a', 'center');
+  T('BOOT TRAILS', 60, 150, 30, '#f4f1e4');
+  ['SPARKS', 'SPEED LINES', 'FIRE', 'RAINBOW', 'STARS'].forEach((n, i) => T(n, (50 + i * 45) * 8 - 90, 452, 22, '#a9c0ea', 'center'));
+  T('GOAL CELEBRATIONS', 60, 592, 30, '#f4f1e4');
+  ['AIRPLANE', 'POWER LANDING', 'KNEE SLIDE', 'STRONG MAN', 'THE GENERAL', 'HELICOPTER'].forEach((n, i) => T(n, (24 + i * 38) * 8, 938, 20, '#a9c0ea', 'center'));
+  led(0, 975, 1920, 105, 'FOUNDER PASS  -  $5 ONCE  -  GOLD BOOTS  -  NEON BOOTS  -  HALO  -  TOP HAT', 34);
 } else if (IMG === 'founder') {
   panel(100, 40, 1060, 400); T('FOUNDER PASS', 150, 110, 84, '#ffd84a'); T('$5 ONCE', 150, 215, 120, '#f4f1e4'); T('YOURS FOREVER. NO MONTHLY PAYMENT.', 150, 330, 34, '#a9c0ea'); T('PIXKICKER.APP', 150, 392, 28, '#f2b53f');
   led(0, 960, 1920, 120, 'ALL CELEBRATIONS  -  TRAILS  -  GOLD FRAME  -  RIBBON', 40);
