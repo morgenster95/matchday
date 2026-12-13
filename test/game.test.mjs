@@ -339,3 +339,11 @@ test('patron perks: only members of the right level, bot checks every order', as
   assert.equal(p.perks.trail, 'rainbow'); assert.equal(snap(p).perks.cel, 'heli'); assert.equal(snap(p).patron, 'chairman'); assert.ok(!('msg' in snap(p).perks));
   const q = { ...p, patron: undefined }; assert.ok(!('perks' in snap(q)), 'no patron, no perks on the squad');
 });
+
+test('Founder Pass: all supporter and sponsor looks plus the chairman celebrations and trails, but no LED message', async () => {
+  const { canUse, PERKS, LED_MAX, rank } = await import('../engine/shop.js');
+  const f = { patron: 'founder' };
+  assert.ok(rank('founder') > rank('sponsor') && rank('founder') < rank('chairman'));
+  for (const k of ['cel', 'trail']) for (const x of PERKS[k]) assert.ok(canUse(f, x.lvl), `${k}:${x.id} for the founder`);
+  assert.equal(LED_MAX.founder, 0); assert.ok(!canUse(f, 'chairman'), 'the LED message stays with chairman');
+});

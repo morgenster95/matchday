@@ -199,6 +199,7 @@ function liveTable() {
 }
 
 // a player's club: small crest + name (empty without a club)
+const ribbon = (p) => (p && p.patron ? ` <span class="gm" title="${p.patron === 'founder' ? 'Founder' : 'Patron'}">🎗</span>` : '');   // the ribbon next to a patron's name, everywhere his name is shown
 const clubTag = (p) => { const k = p && p.club && (WORLD_DATA?.clubs || []).find((x) => x.id === p.club); return k ? ` <span class="ctag" title="${esc(k.name)}">${logoSvg(k.logo, 14)}<i>${esc(k.name)}</i></span>` : ''; };
 function tableView() {
   let h = `<h2>Live table · ${finishedToday().length} of ${matches.length} today's matches in</h2><div class="card"><table>
@@ -234,7 +235,7 @@ function playerView(handle) {
 </div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
   for (const k of trainable(p.pos)) h += statRow(k, sv(p, k), k === MAIN[p.pos]);
-  h += `</div><div class="card plock supcard"><b>🎗 Patron looks</b><p class="dim small" style="margin:4px 0 8px">Every player can unlock goal celebrations, boot trails and a card frame.</p><a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">BECOME A PATRON</a></div><h2>Diary</h2><div class="card diary">`;
+  h += `</div><div class="card plock supcard"><b>🎗 Founder Pass · $5 once</b><p class="dim small" style="margin:4px 0 8px">Goal celebrations, boot trails, a gold card frame and the 🎗 ribbon by your name. One payment, yours forever.</p><a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">GET THE FOUNDER PASS</a></div><h2>Diary</h2><div class="card diary">`;
   for (const e of [...p.diary].reverse().slice(0, 8)) h += `<p><b>Day ${e.day || 'one'}</b>${esc(e.text)}</p>`;
   view.innerHTML = h + '</div>';
   paintCards(view, () => p, lookOf);
@@ -254,7 +255,7 @@ const ROWY = { home: { GK: 7, DEF: 19, MID: 32, FWD: 44 }, away: { FWD: 56, MID:
 // the goals of the match: who scored (real players by name, the computer's as 'player'), minute and assist; only what has happened by now
 function goalsHtml(x, st, el) {
   if (!x.m || hideScores || !(st === 'ft' || st === 'live')) return '';
-  const real = new Set(allPlayers.map((q) => q.handle)), who = (n, t) => (real.has(n) ? esc(n) : `<i class="dim">${esc(nm(t ? x.a : x.h))} player</i>`);
+  const real = new Set(allPlayers.map((q) => q.handle)), who = (n, t) => (real.has(n) ? esc(n) + ribbon(allPlayers.find((q) => q.handle === n)) : `<i class="dim">${esc(nm(t ? x.a : x.h))} player</i>`);
   const gl = (x.m.events || []).filter((e) => e.type === 'goal' && (st === 'ft' || clockMinute(el) >= e.minute));
   if (!gl.length) return '';
   return `<h3>Goals</h3><div class="card">${gl.map((e) => `<div class="row" ${real.has(e.player) ? `data-h="${esc(e.player)}" style="cursor:pointer"` : ''}>${e.minute}' ⚽ ${who(e.player, e.team)}${e.assist ? ` <span class="muted">(assist ${who(e.assist, e.team)})</span>` : ''}</div>`).join('')}</div>`;
@@ -291,7 +292,7 @@ function matchView(slot) {
     ${pitchHtml(xi[0], xi[1], x)}
     <p class="muted small">Players with a name are real. Tap one to see the card. The rest are played by the computer.</p>
     ${goalsHtml(x, st, el)}
-    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => { const sm = (x.m?.subs || []).find((e) => e.on === q.handle), came = sm && (st === 'ft' || (st === 'live' && clockMinute(el) >= sm.minute)); return `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)} <i class="dim">${came ? `on ${sm.minute}'` : q.pos}</i>${gcount(q.handle) ? ' ⚽'.repeat(gcount(q.handle)) : ''}</span>`; }).join('')}</div><p class="muted small">Real players on the bench come on during the match (a change every 15 match minutes), so everyone gets a game.</p>` : ''}`;
+    ${bench.length ? `<h3>Reserves</h3><div class="card bench">${bench.map((q) => { const sm = (x.m?.subs || []).find((e) => e.on === q.handle), came = sm && (st === 'ft' || (st === 'live' && clockMinute(el) >= sm.minute)); return `<span class="lp2" data-h="${esc(q.handle)}">${esc(q.handle)}${ribbon(q)} <i class="dim">${came ? `on ${sm.minute}'` : q.pos}</i>${gcount(q.handle) ? ' ⚽'.repeat(gcount(q.handle)) : ''}</span>`; }).join('')}</div><p class="muted small">Real players on the bench come on during the match (a change every 15 match minutes), so everyone gets a game.</p>` : ''}`;
   view.querySelectorAll('canvas[data-pp]').forEach((cv) => {
     const real = allPlayers.find((pl) => pl.handle === cv.dataset.pp);
     paint(cv, lookOf(real || { handle: 'cpu' + cv.dataset.n + cv.dataset.pos + (cv.offsetLeft || ''), nation: cv.dataset.n, pos: cv.dataset.pos }));
@@ -318,7 +319,7 @@ function nationsView(code) {
   h += `<h2>Squad · ${t.squad.length} players</h2><div class="card"><table><tr><th class="n">Player</th><th>Pos</th><th>Apps</th><th>Goals</th><th>Form</th></tr>`;
   const order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
   for (const p of [...t.squad].sort((a, b) => order[a.pos] - order[b.pos] || b.apps - a.apps)) {
-    h += `<tr class="${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}" style="cursor:pointer"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
+    h += `<tr class="${p === ME ? 'mine' : ''}" data-h="${esc(p.handle)}" style="cursor:pointer"><td class="n"><canvas class="mini" data-av="${p.handle}"></canvas>${p.handle}${ribbon(p)}${p.perk === 'armband' ? ' ©' : ''}${p.injured ? ' <span class="ai">INJURED</span>' : ''}</td>
       <td>${p.pos}</td><td>${p.apps}</td><td>${p.goals}</td><td>${formHtml(p.form)}</td></tr>`;
   }
   if (!t.squad.length) h += `<tr><td class="n dim" colspan="5">Nobody yet. Be the first footballer of ${nm(code)}!</td></tr>`;
@@ -464,17 +465,17 @@ function ownerHtml(p) {
   if (waiting.length) h += `<div class="pending">${waiting.length} order${waiting.length > 1 ? 's' : ''} sent. Your coach confirms within 10 minutes.</div>`;
   return { h, v };
 }
-const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', chairman: 'CHAIRMAN' };
+const LVN = { supporter: 'SUPPORTER', sponsor: 'SPONSOR', founder: 'FOUNDER', chairman: 'CHAIRMAN' };
 // patron perks: goal celebration, boot trail, card frame, LED message. Everything is looks only; the bot checks the level of every order.
 function patronBox(v) {
   const pat = v.patron, perks = v.perks || {}, top = canUse(v, 'chairman');
   const first = (type) => perks[type] || PERKS[type][0].id;
   const row = (type, title) => `<div class="prow"><b>${title}</b><div class="pvbox"><canvas class="pv" data-kind="${type}:${first(type)}"></canvas><span class="tag">PREVIEW</span><div class="who"><b>${(PERKS[type].find((x) => x.id === first(type)) || {}).name || ''}</b></div></div><div class="chips">` +
     `<button class="chip ${!perks[type] ? 'on' : ''} ${pat ? '' : 'lock'}" data-perk="${type}:" ${pat ? '' : 'data-lock="1"'}>None</button>` +
-    PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with Patreon.'}</p></div>`;
+    PERKS[type].map((x) => { const ok = canUse(v, x.lvl); return `<button class="chip ${perks[type] === x.id ? 'on' : ''} ${ok ? '' : 'lock'}" data-perk="${type}:${x.id}" ${ok ? '' : 'data-lock="1"'}>${ok ? '' : '🎗 '}${x.name}${ok ? '' : ' · ' + LVN[x.lvl]}</button>`; }).join('') + `</div><p class="dim small" style="margin:4px 0 0">Tap an option to see it. ${pat ? '' : 'Unlock with the Founder Pass.'}</p></div>`;
   let h = `<h2>🎗 Patron perks</h2><div class="card ${pat ? '' : 'plock'}">`;
-  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Goal celebrations, boot trails, a card frame, and with Chairman a message on the LED boards around the pitch. Looks only, they never change a match. Tap an option to see a preview.</p><a class="kbtn patbtn" href="${PATREON}" target="_blank" rel="noopener">🎗 BECOME A PATRON</a><p class="dim small" style="margin:6px 0 8px">After you join, send your Instagram name and tier to @pixkicker. We switch your perks on within a day.</p>`;
-  else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>${top ? '' : `<a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">⬆ UPGRADE ON PATREON</a>`}`;
+  if (!pat) h += `<p class="dim" style="margin:0 0 8px">Founder Pass, $5 once and yours forever: every goal celebration and boot trail, gold boots, hats, a gold card frame and the 🎗 ribbon next to your name everywhere. Looks only, they never change a match. Tap an option to see a preview.</p><a class="kbtn patbtn" href="${PATREON}" target="_blank" rel="noopener">🎗 GET THE FOUNDER PASS</a><p class="dim small" style="margin:6px 0 8px">After you buy it, send your Instagram name to @pixkicker. We switch your perks on within a day.</p>`;
+  else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>${top || pat === 'founder' ? '' : `<a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">⬆ GET THE FOUNDER PASS</a>`}`;
   h += row('cel', 'Goal celebration') + row('trail', 'Boot trail');
   h += `<div class="prow"><b>Card frame</b><div class="chips"><button class="chip ${perks.frame !== 'off' ? 'on' : ''}" data-perk="frame:" ${pat ? '' : 'disabled'}>On</button><button class="chip ${perks.frame === 'off' ? 'on' : ''}" data-perk="frame:off" ${pat ? '' : 'disabled'}>Off</button></div></div>`;
   h += `<div class="prow"><b>Message on the LED boards</b>${top ? '' : '<p class="dim small" style="margin:4px 0">🎗 CHAIRMAN only: your own message scrolls on the stadium boards.</p>'}<input id="ledIn" maxlength="40" placeholder="${top ? 'up to 40 letters, numbers, . , ! ? - :' : 'for Chairman'}" value="${(perks.msg || '').replace(/"/g, '')}" ${top ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${top ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +
@@ -670,7 +671,7 @@ function topView() {
     <div class="card"><table class="lbt">`;
   rows.forEach((x, i) => {
     const m = ME && x.p.handle === ME.handle;
-    h += `<tr class="${m ? 'mine' : ''}" data-h="${esc(x.p.handle)}"><td class="rk">${i + 1}</td><td class="n">${kit(x.p.nation)} ${esc(x.p.handle)}${clubTag(x.p)}${x.p.patron ? ' <span class="gm" title="Patron">🎗</span>' : ''}</td><td class="n dim">${x.p.pos}</td><td class="vv"><b>${x.v}</b><span class="dim">${B[2]}</span></td></tr>`;
+    h += `<tr class="${m ? 'mine' : ''}" data-h="${esc(x.p.handle)}"><td class="rk">${i + 1}</td><td class="n">${kit(x.p.nation)} ${esc(x.p.handle)}${clubTag(x.p)}${ribbon(x.p).replace(/^ /, ' ')}</td><td class="n dim">${x.p.pos}</td><td class="vv"><b>${x.v}</b><span class="dim">${B[2]}</span></td></tr>`;
   });
   if (!rows.length) h += `<tr><td class="dim">Nobody on this board yet. It fills up after the first matches.</td></tr>`;
   h += `</table>${mine >= 20 ? `<p class="dim small" style="margin:6px 0 0">You are number ${mine + 1} on this board.</p>` : ''}</div><p class="dim small">Best individual players in all of PIXKICKER, counted after every match.</p>`;

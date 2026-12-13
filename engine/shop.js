@@ -22,17 +22,17 @@ export const SHOP = [
   { id: 'boot:vipneon', name: 'Patron neon boots', price: 0, patron: 'sponsor', look: { bootBody: '#5fe0ff', boot: '#1d6f8a' } },
 ];
 // patron levels (Patreon: Supporter 4 USD, Sponsor 6 USD, Chairman 10 USD; the words Captain and Legend are kept for in-game titles earned by playing). Cosmetics only, never any effect on a match.
-export const LEVELS = ['supporter', 'sponsor', 'chairman'];
+export const LEVELS = ['supporter', 'sponsor', 'founder', 'chairman'];   // founder = the one-time Founder Pass (5 USD, forever): every supporter and sponsor look, a gold frame and the ribbon; chairman (10 USD a month) keeps the exclusive looks and the LED message
 export const rank = (l) => LEVELS.indexOf(l) + 1;
 export const canUse = (p, need) => !need || rank(p && p.patron) >= rank(need);
 export const PERKS = {
   cel: [{ id: 'plane', name: 'Airplane', lvl: 'supporter' }, { id: 'roar', name: 'Power landing', lvl: 'supporter' }, { id: 'slide', name: 'Knee slide', lvl: 'sponsor' },
-    { id: 'flex', name: 'Strong man', lvl: 'sponsor' }, { id: 'salute', name: 'The general', lvl: 'chairman' }, { id: 'heli', name: 'Helicopter', lvl: 'chairman' }],
+    { id: 'flex', name: 'Strong man', lvl: 'sponsor' }, { id: 'salute', name: 'The general', lvl: 'founder' }, { id: 'heli', name: 'Helicopter', lvl: 'founder' }],
   trail: [{ id: 'spark', name: 'Sparks', lvl: 'supporter' }, { id: 'streak', name: 'Speed lines', lvl: 'sponsor' }, { id: 'fire', name: 'Fire', lvl: 'sponsor' },
-    { id: 'rainbow', name: 'Rainbow', lvl: 'chairman' }, { id: 'stars', name: 'Stars', lvl: 'chairman' }],
+    { id: 'rainbow', name: 'Rainbow', lvl: 'founder' }, { id: 'stars', name: 'Stars', lvl: 'founder' }],
 };
 export const MSG_RE = /^[A-Za-z0-9 .,!?'\-:]{1,40}$/;
-export const LED_MAX = { supporter: 0, sponsor: 0, chairman: 1 };
+export const LED_MAX = { supporter: 0, sponsor: 0, founder: 0, chairman: 1 };
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'];
 export const POS_NAME = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Striker' };
 export const STAT_NAME = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defending', gk: 'goalkeeping', ref: 'reflexes', dist: 'distribution' };
