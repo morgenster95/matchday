@@ -13,7 +13,7 @@ Patreon allows images only; paste the texts below. All images are pixel art draw
 | Payment | monthly, charged up front |
 
 ## Headline (one line under the name)
-Pick a country. Play a match every day. Back the club and your player gets goal celebrations, boot trails, and for the top tier your message on the LED boards.
+Pick a country. Play a match every day. The Founder Pass is $5, once: every goal celebration and boot trail, a gold card frame and a ribbon by your name. Forever.
 
 ## About (paste in "About")
 PIXKICKER is a football game you play on Instagram. 200 nations, one match a day, played live.
@@ -29,55 +29,76 @@ The game is free for everyone, and it stays free. Patreon is how you help me kee
 - new goal celebrations, boot trails, hats and stadium looks
 - new leagues, cups and game modes
 
-## Tiers
-Summary graphic of all perks: `summary.png` (1920 x 1080, use as the pinned post or tier overview).
-Images: `tier1.png`, `tier2.png`, `tier3.png` (460 x 200). Every tier includes everything below it.
+## What is sold (changed 13 Dec 2026: one payment instead of monthly tiers)
+Patreon takes about 10% plus card fees, and monthly 4 and 6 dollar tiers did not sell. So the main offer is now ONE thing, bought once.
 
-### Supporter, $4 / month  (`tier1.png`)
-- Patron mark on your player card (gold card frame)
-- Halo hat
-- Goal celebrations: **Airplane**, **Power landing**
-- Boot trail: **Sparks**
+### Founder Pass, $5 once  (a Shop product on Patreon: "Digital product", one-time purchase; image `founder_1920x1080.png`)
+Yours forever. No monthly payment.
+- **All goal celebrations:** Airplane, Power landing, Knee slide, Strong man, The general, Helicopter
+- **All boot trails:** Sparks, Speed lines, Fire, Rainbow, Stars
+- Halo and top hat, Patron gold boots and neon boots
+- **Gold card frame** with the FOUNDER mark
+- **The ribbon next to your name** everywhere in the game (tables, match pages, club pages, squads)
+- Your name in the club's thank-you now and then (daily news, videos)
+In the game it is the patron level `founder`.
 
-### Sponsor, $6 / month  (`tier2.png`)
-Everything in Supporter, plus:
-- Top hat, **Patron gold boots**, **Patron neon boots**
-- Goal celebrations: **Knee slide**, **Strong man**
-- Boot trails: **Speed lines**, **Fire**
-- Brighter card frame
-
-### Chairman, $10 / month  (`tier3.png`)
-Everything in Sponsor, plus:
-- Goal celebrations: **The general** (salute), **Helicopter**
-- Boot trails: **Rainbow**, **Stars**
-- Purple card frame with the rainbow patron mark
+### Chairman, $10 / month (optional, `tier3.png`)
+Everything in the Founder Pass, plus
 - **Your own message on the LED boards** around the pitch (1 message, I approve it first). Only Chairman gets this.
+- Purple card frame with the rainbow mark
 - My thanks by name in a post
+In the game it is the patron level `chairman`. The old Supporter ($4) and Sponsor ($6) tiers are retired (nobody had them): remove them on the page.
+
+Why it is a one-time pass: players are young, a monthly bill is a big step, and a 5 dollar pass is a small step. It is also a "launch" offer: the price may go up later, so buying early is a reason to buy now.
+
+## Shop product text (paste into the Founder Pass product)
+**Title:** PIXKICKER Founder Pass
+
+**Description:**
+One payment, yours forever. No monthly bill.
+
+You get:
+- Every goal celebration (airplane, knee slide, strong man, the general, helicopter and more)
+- Every boot trail (sparks, speed lines, fire, rainbow, stars)
+- Gold boots, neon boots, halo and top hat
+- A gold card frame with the FOUNDER mark
+- The ribbon next to your name everywhere in the game
+
+It is looks only. It never changes a match, a stat or a result. The game stays free for everybody.
+
+How to switch it on: after you buy it, send your Instagram name (the one your player uses) to @pixkicker. I switch it on by hand, usually within a day. Then open pixkicker.app, tap My player and pick your look.
+
+Play free: pixkicker.app
 
 ## Welcome message (sent to every new patron; paste per tier)
 Thank you for backing PIXKICKER!
 
-To switch your perks on, send **your Instagram name** (the one your player uses) to @pixkicker on Instagram, and tell me which tier you joined. I add you by hand, usually within a day. Then open pixkicker.app, tap My player, and pick your celebration, trail and look in the Patron perks box. Tap any option to see a preview first.
+To switch your perks on, send **your Instagram name** (the one your player uses) to @pixkicker on Instagram, and tell me whether you bought the Founder Pass or joined Chairman. I add you by hand, usually within a day. Then open pixkicker.app, tap My player, and pick your celebration, trail and look in the Patron perks box. Tap any option to see a preview first.
 
 Chairman only: your LED message. Type it in the same box (up to 40 letters, numbers and . , ! ? - :). I read every message before it goes on the boards.
 
 Perks are looks only. They never change the match. Enjoy the pitch!
 
-## First post (use `post.png` as the image, 1920 x 1080)
-**Title:** Welcome to the club
+## First post, REPLACES the old welcome post (use `founder_1920x1080.png`, 1920 x 1080)
+**Title:** The Founder Pass: $5, once, forever
 
 **Text:**
-PIXKICKER now has a Patreon. Thank you for being here.
+PIXKICKER is free and it stays free. If you want to back the club, there is now one simple way: the Founder Pass. $5, one payment, no monthly bill.
 
-What changes in the game today:
-- Goal celebrations: when your player scores, he celebrates in his own way (airplane, knee slide, helicopter and more)
-- Boot trails: fire, rainbow, stars and more while he runs
-- LED boards (Chairman): your own message scrolls on the stadium boards around the pitch
-- A card frame in your tier colour
+What you get, for good:
+- Every goal celebration: airplane, knee slide, strong man, the general, helicopter and more
+- Every boot trail: sparks, speed lines, fire, rainbow, stars
+- Gold boots, neon boots, halo and top hat
+- A gold card frame with the FOUNDER mark
+- A ribbon next to your name everywhere in the game, so everybody sees who backed the club
 
-Everything is looks only. The match is the same for everyone.
+Looks only. It never changes a match, a stat or a result. The match is the same for everyone.
 
-How to join: pick a tier, then send your Instagram name to @pixkicker. Play free: pixkicker.app
+How to get it: buy the Founder Pass in the Shop tab, then send your Instagram name to @pixkicker. I switch it on by hand, usually within a day.
+
+Want your own message on the stadium LED boards? That is the Chairman tier, $10 a month.
+
+Play free: pixkicker.app
 
 ## News post: Clubs (use `clubs_1920x1080.png` as the image, 1920 x 1080)
 **Title:** Clubs are here

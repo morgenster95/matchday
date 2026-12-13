@@ -6,7 +6,7 @@ import { VARIANTS, buildSprite, buildPosed, buildFrontPosed } from '../../proto/
 import { poseAt } from '../../proto/pose.js'; import { CELEBS } from '../../proto/perks.js'; import { stadiumCanvas } from '../../proto/fut.js'; import { NATIONS } from '../../sim/match.js';
 await document.fonts.load('40px Silkscreen');
 const IMG = new URLSearchParams(location.search).get('img') || 'cover';
-const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], summary: [480, 270, 4], cover2500: [500, 125, 5] }[IMG], [LW, LH, S] = SPEC;
+const SPEC = { cover: [320, 80, 5], tier1: [115, 50, 4], tier2: [115, 50, 4], tier3: [115, 50, 4], post: [240, 135, 8], founder: [240, 135, 8], summary: [480, 270, 4], cover2500: [500, 125, 5] }[IMG], [LW, LH, S] = SPEC;
 const L = document.createElement('canvas'); L.width = LW; L.height = LH; const g = L.getContext('2d');
 const dot = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const stad = stadiumCanvas();
@@ -96,6 +96,9 @@ if (IMG === 'cover') {
     ['CHAIRMAN', '$10', '#b56cff', ['EVERYTHING IN SPONSOR', 'HELICOPTER + THE GENERAL', 'RAINBOW + STARS TRAILS', 'PURPLE CARD FRAME', 'YOUR MESSAGE ON THE LED BOARDS']]];
   TX.forEach(([n, pr, col, ls], i) => { const y = 172 + i * 260; T(n, 1000, y + 38, 40, col); T(pr + ' / MONTH', 1850, y + 38, 30, '#fff', 'right'); ls.forEach((l, k) => T((k || n === 'SUPPORTER' ? '+ ' : '') + l, 1000, y + 86 + k * 33, 24, k === 0 && n !== 'SUPPORTER' ? '#a9c0ea' : '#e8eefc')); });
   led(0, 975, 1920, 85, 'LOOKS ONLY. NEVER CHANGES THE MATCH.  -  PLAY FREE AT PIXKICKER.APP  -  LOOKS ONLY. NEVER CHANGES THE MATCH.', 34);
+} else if (IMG === 'founder') {
+  panel(100, 40, 1060, 400); T('FOUNDER PASS', 150, 110, 84, '#ffd84a'); T('$5 ONCE', 150, 215, 120, '#f4f1e4'); T('YOURS FOREVER. NO MONTHLY PAYMENT.', 150, 330, 34, '#a9c0ea'); T('PIXKICKER.APP', 150, 392, 28, '#f2b53f');
+  led(0, 960, 1920, 120, 'ALL CELEBRATIONS  -  TRAILS  -  GOLD FRAME  -  RIBBON', 40);
 } else if (IMG === 'post') {
   panel(120, 50, 1000, 330); T('WELCOME TO', 170, 120, 56, '#f2b53f'); T('THE CLUB', 170, 220, 120, '#f4f1e4'); T('Thank you for backing PIXKICKER', 170, 322, 34, '#a9c0ea');
   led(0, 960, 1920, 120, 'CHAIRMEN ON THE LED BOARDS  -  CELEBRATIONS  -  BOOT TRAILS', 44);
