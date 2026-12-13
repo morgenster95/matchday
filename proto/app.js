@@ -11,6 +11,7 @@ import { SHOP, applyOrder, trainable, POSITIONS, POS_NAME, isHat, previewPos, PE
 import * as acc from './account.js';
 import { cardHtml, paintCards, rating, TIERS, badgeSvg } from './cards.js';
 import { kickoff, hhmm, LEN, EVENING, clockMinute, isHalfTime, scoreAt } from './schedule.js';
+import { clubsPage } from './clubs.js';
 
 const $ = (s) => document.querySelector(s);
 const VIEWER = new URL('./index.html', import.meta.url).href;   // match viewer next to this file
@@ -648,7 +649,7 @@ function route() {
   curTab = tab;
   if (tab === 'matches' || tab === 'nations') fromMatch = null;
   document.querySelectorAll('#bar [data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
-  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView }[tab] || matchesView)();
+  ({ matches: matchesView, table: tableView, nations: () => nationsView(arg), player: () => playerView(arg), match: () => matchView(+arg), me: meView, leagues: leaguesView, top: topView, clubs: async () => { if (!acct.known) await loadAcct(); if (curTab === 'clubs') clubsPage({ view, esc, ME, acct, acc, allPlayers, clubs: WORLD_DATA?.clubs || [], paint, lookOf, arg, owner: isOwner() }); } }[tab] || matchesView)();
   view.scrollTop = 0; if (tab !== 'matches') scrollTo(0, 0);
   document.body.classList.toggle('sheet', tab !== 'matches');
 }

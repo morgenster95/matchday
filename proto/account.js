@@ -78,8 +78,8 @@ export async function myOrders(uid) {
   const d = await fs.getDoc(fs.doc(db, 'orders', uid));
   return d.exists() ? d.data().list || [] : [];
 }
-export async function sendOrder(uid, handle, op, k, done = []) {
-  const o = { id: `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, op, k };
+export async function sendOrder(uid, handle, op, k, done = [], extra = {}) {
+  const o = { id: `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, op, k, ...extra };
   if (DEV) { devOrders = [...devOrders, o]; return o; }
   const { fs, db } = await lib();
   const ref = fs.doc(db, 'orders', uid);

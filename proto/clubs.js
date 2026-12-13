@@ -1,0 +1,89 @@
+// Clubs page (docs/CLUBS.md): create a club, join one, club page with the captain's buttons. Orders go to orders/{uid} (op 'club'),
+// the bot applies them within ~10 minutes (engine/clubs.js). The code of an invite-only club never leaves the captain's browser and the order.
+export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c'];
+export const ICONS = { star: '★', knight: '♞', anchor: '⚓', eagle: '🦅', flame: '🔥', bolt: '⚡', crown: '♛', clover: '☘' };
+const MAX = 20, MIN = 11;
+const SHIELD = 'M2 2h28v18c0 8-8 12-14 15C10 32 2 28 2 20z';
+export const logoSvg = (l, w = 56) => `<svg class="clogo" width="${w}" height="${Math.round(w * 1.12)}" viewBox="0 0 32 36"><path d="${SHIELD}" fill="${l.shield}" stroke="#07122b" stroke-width="2"/><rect x="2" y="15" width="28" height="6" fill="${l.stripe}"/><text x="16" y="12.5" text-anchor="middle" font-size="9" fill="#fff" stroke="#07122b" stroke-width=".4">${ICONS[l.icon] || '★'}</text></svg>`;
+const segBar = (n) => `<div class="seg">${Array.from({ length: MAX }, (_, i) => `<i class="${i < n ? 'on' + (i >= MIN ? ' sub' : '') : ''} ${i === MIN - 1 ? 'min' : ''}"></i>`).join('')}</div>`;
+const randCode = (name) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(4)); return `${(name.replace(/[^A-Za-z]/g, '').toUpperCase() + 'CLUB').slice(0, 4)}-${[...r].map((x) => a[x % a.length]).join('')}`; };
+const codeKey = (id) => `pk_club_code_${id}`;
+
+// c = { view, esc, ME, acct, acc, allPlayers, clubs, paint, lookOf, arg, reload, nav }
+export function clubsPage(c) {
+  const { view, esc, ME, acct, acc, allPlayers, clubs, paint, lookOf, nav } = c;
+  const [id, joinCode] = (c.arg || '').split('/');
+  const byId = Object.fromEntries(clubs.map((x) => [x.id, x]));
+  const mine = ME && ME.club && byId[ME.club];
+  const pending = (acct.orders || []).filter((o) => o.op === 'club');
+  const signedIn = !!(c.owner && acct.user && ME);
+  let busy = false;
+  const send = async (k, extra, msg, btn) => {
+    if (busy) return; busy = true; if (btn) { btn.textContent = '…'; btn.disabled = true; }
+    try { const o = await acc.sendOrder(acct.user.uid, ME.handle, 'club', k, ME.ordersDone || [], extra); acct.orders = [...(acct.orders || []), o]; view.querySelector('#cmsg').innerHTML = `<div class="card okc">✔ Orders received. ${esc(msg)} It shows up here in a few minutes (up to 10).</div>`; view.scrollTop = 0; scrollTo(0, 0); }
+    catch (e) { busy = false; if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } view.querySelector('#cmsg').innerHTML = `<div class="card errc">${esc(e.message || 'Order failed. Try again.')}</div>`; }
+  };
+  const need = () => !signedIn ? `<div class="card"><div class="hd">CLUBS</div><p>Claim your player first (tab <b>My player</b>), then you can found or join a club.</p><a class="kbtn red" href="#me">MY PLAYER</a></div>` : '';
+  const pend = pending.length ? `<div class="card okc">⏳ ${pending.length} club order${pending.length > 1 ? 's' : ''} on the way. The coach applies them within 10 minutes.</div>` : '';
+
+  // ---- one club ----
+  if (id && byId[id]) {
+    const k = byId[id], cap = ME && k.captain === ME.handle, inIt = mine && mine.id === k.id, code = localStorage.getItem(codeKey(k.id));
+    const members = k.members.map((h) => allPlayers.find((p) => p.handle === h)).filter(Boolean);
+    const order = { GK: 0, DEF: 1, MID: 2, FWD: 3 }; members.sort((a, b) => (b.handle === k.captain) - (a.handle === k.captain) || order[a.pos] - order[b.pos]);
+    const ready = members.length >= MIN;
+    view.innerHTML = `<a class="kbtn" href="#clubs" style="display:inline-block;margin-bottom:8px">◀ Clubs</a><div id="cmsg">${pend}</div>
+      <div class="card"><div class="row">${logoSvg(k.logo, 64)}<div class="sp"><h2 style="margin:0">${esc(k.name)}</h2><div class="muted">Captain ${esc(k.captain)}</div>
+        <span class="pill ${k.open ? 'g' : 'y'}">${k.open ? '🔓 OPEN' : '🔒 INVITE ONLY'}</span> ${ready ? '<span class="pill g">READY</span>' : '<span class="pill y">FORMING</span>'}</div></div>
+        <div class="row" style="margin-top:8px"><b class="hd2">${members.length} / ${MAX} PLAYERS</b><span class="sp"></span><span class="muted">gold = ${MIN} needed</span></div>${segBar(members.length)}
+        <div class="muted">${ready ? `✔ Enough players for the league · ${MAX - members.length} spots left` : `${MIN - members.length} more players needed to play in the league. Until then members play for their nation.`}</div>
+        <div style="margin-top:8px">${cap && !k.open ? `<button class="kbtn sm gr" id="cInvite">🔗 COPY INVITE LINK</button> ` : ''}${cap ? `<button class="kbtn sm" id="cOpen">${k.open ? '🔒 MAKE INVITE ONLY' : '🔓 MAKE OPEN'}</button> ${!k.open ? '<button class="kbtn sm" id="cCode">♻ NEW CODE</button>' : ''}` : ''}
+        ${!inIt && signedIn && !mine && members.length < MAX ? `<button class="kbtn red" id="cJoin">JOIN THIS CLUB</button>` : ''}${inIt ? `<button class="kbtn sm ghost" id="cLeave" ${cap && members.length > 1 ? 'disabled title="Pass the armband first"' : ''}>LEAVE CLUB</button>${cap && members.length > 1 ? '<span class="muted"> pass the armband first</span>' : ''}` : ''}</div></div>
+      <div class="card"><div class="hd">PLAYERS</div><div class="chips">${members.map((p) => `<div class="chip" data-h="${esc(p.handle)}"><canvas data-pc="${esc(p.handle)}"></canvas><span class="pos ${p.pos}">${p.pos}</span><b>${esc(p.handle)}</b>${p.handle === k.captain ? '<span class="cap2">©</span>' : ''}${cap && p.handle !== ME.handle ? `<button class="xb" data-kick="${esc(p.handle)}" title="Drop from the club">✕</button><button class="xb gold" data-arm="${esc(p.handle)}" title="Pass the armband">©</button>` : ''}</div>`).join('')}</div>
+        ${cap ? '<p class="muted small">✕ drops a player from the club · © passes the captain\'s armband.</p>' : ''}</div>`;
+    members.forEach((p) => { const cv = view.querySelector(`canvas[data-pc="${CSS.escape(p.handle)}"]`); if (cv) paint(cv, lookOf(p)); });
+    view.querySelectorAll('.chip[data-h]').forEach((d) => d.onclick = (e) => { if (!e.target.closest('button')) location.hash = `player/${d.dataset.h}`; });
+    const on = (sel, fn) => { const b = view.querySelector(sel); if (b) b.onclick = () => fn(b); };
+    on('#cJoin', (b) => { if (k.open) return send('join', { club: k.id }, `You are joining ${k.name}.`, b); const cd = (joinCode || prompt('Invite code:') || '').trim().toUpperCase(); if (cd) send('join', { club: k.id, code: cd }, `You are joining ${k.name}.`, b); });
+    on('#cLeave', (b) => confirm(`Leave ${k.name}? You can join another club after 7 days.`) && send('leave', {}, `You are leaving ${k.name}.`, b));
+    on('#cOpen', (b) => { const open = !k.open, ex = { open }; if (!open && !code) { const nc = randCode(k.name); localStorage.setItem(codeKey(k.id), nc); ex.code = nc; } send('set', ex, open ? 'The club is now open.' : 'The club is now invite only.', b); });
+    on('#cCode', (b) => { const nc = randCode(k.name); localStorage.setItem(codeKey(k.id), nc); send('set', { code: nc }, 'New invite code ready. The old links stop working.', b); });
+    on('#cInvite', () => { const cd = localStorage.getItem(codeKey(k.id)); if (!cd) return alert('Make a new code first.'); const link = `https://pixkicker.app/#clubs/${k.id}/${cd}`; (navigator.clipboard?.writeText(link) || Promise.reject()).then(() => alert(`Invite link copied:\n${link}`)).catch(() => prompt('Copy the invite link:', link)); });
+    view.querySelectorAll('[data-kick]').forEach((b) => b.onclick = () => confirm(`Drop ${b.dataset.kick} from ${k.name}?`) && send('kick', { target: b.dataset.kick }, `${b.dataset.kick} is dropped.`, b));
+    view.querySelectorAll('[data-arm]').forEach((b) => b.onclick = () => confirm(`Pass the captain's armband to ${b.dataset.arm}? You stay in the club as a player.`) && send('armband', { target: b.dataset.arm }, `${b.dataset.arm} is the new captain.`, b));
+    return;
+  }
+  // ---- list + create ----
+  const q = (view.dataset.cq || '').toLowerCase();
+  const list = [...clubs].filter((x) => !q || x.name.toLowerCase().includes(q)).sort((a, b) => (a.members.length >= MAX) - (b.members.length >= MAX) || b.members.length - a.members.length);
+  view.innerHTML = `<div id="cmsg">${pend}</div><h2>Clubs</h2>${need()}
+    ${mine ? `<div class="card"><div class="hd">YOUR CLUB</div><div class="row">${logoSvg(mine.logo, 44)}<div class="sp"><b>${esc(mine.name)}</b><div class="muted">${mine.members.length} / ${MAX} players</div></div><a class="kbtn red sm" href="#clubs/${mine.id}">OPEN</a></div></div>` : ''}
+    ${signedIn && !mine ? `<div class="card" style="border:2px dashed #ffd84a;text-align:center"><div class="hd" style="color:#ffd84a">NO CLUB YET?</div><div class="muted" style="margin-bottom:6px">We put you in an open club with free spots that needs your position.</div><button class="kbtn red" id="cAuto">⚡ JOIN A CLUB FOR ME</button><button class="kbtn" id="cNew">＋ CREATE A CLUB</button></div>
+      <div class="card" id="cForm" hidden><div class="hd">CREATE YOUR CLUB</div><input id="cName" class="in" maxlength="18" placeholder="Club name (3-18 letters)" autocomplete="off">
+        <div class="row" style="margin-top:8px"><div id="cPrev"></div><div class="sp"><div class="muted">SHIELD</div><div id="cSh"></div><div class="muted">STRIPE</div><div id="cSt"></div></div></div><div class="muted">ICON</div><div id="cIc"></div>
+        <div class="hd" style="margin-top:8px">WHO CAN JOIN?</div><div class="tog"><button class="kbtn gr" id="cOp">🔓 OPEN</button><button class="kbtn ghost" id="cIn">🔒 INVITE ONLY</button></div>
+        <button class="kbtn red" id="cGo" style="width:100%;margin-top:10px">CREATE CLUB</button><div class="muted small">You become the captain. Up to ${MAX} players, ${MIN} to play in the league.</div></div>` : ''}
+    <input id="cSearch" class="in" placeholder="🔍 search clubs…" value="${esc(view.dataset.cq || '')}" style="margin:6px 0">
+    ${list.map((x) => `<div class="card cl" data-c="${x.id}"><div class="row">${logoSvg(x.logo, 44)}<div class="sp"><b class="hd2">${esc(x.name)}</b><div class="muted">${x.members.length} / ${MAX} · ${x.open ? 'open' : '🔒 invite only'}${x.members.length >= MIN ? '' : ' · forming'}</div>${segBar(x.members.length).replace('class="seg"', 'class="seg mini"')}</div>${signedIn && !mine ? (x.members.length >= MAX ? '<span class="kbtn sm ghost">FULL</span>' : x.open ? `<button class="kbtn gr sm" data-join="${x.id}">JOIN</button>` : `<button class="kbtn sm" data-code="${x.id}">CODE</button>`) : '<span class="kbtn sm">VIEW</span>'}</div></div>`).join('') || '<p class="muted">No clubs yet. Be the first: create one!</p>'}
+    <div class="card"><div class="hd">RULES</div><div class="muted">• one club at a time, your national team stays<br>• switch clubs once every 7 days<br>• the captain can drop players and pass the armband<br>• a club needs ${MIN} players to enter the league; max ${MAX}</div></div>`;
+  view.querySelector('#cSearch').oninput = (e) => { view.dataset.cq = e.target.value; clubsPage(c); const i = view.querySelector('#cSearch'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  view.querySelectorAll('.cl').forEach((d) => d.onclick = (e) => { if (!e.target.closest('button')) location.hash = `clubs/${d.dataset.c}`; });
+  view.querySelectorAll('[data-join]').forEach((b) => b.onclick = () => send('join', { club: b.dataset.join }, 'You are joining the club.', b));
+  view.querySelectorAll('[data-code]').forEach((b) => b.onclick = () => { const cd = (prompt('Invite code:') || '').trim().toUpperCase(); if (cd) send('join', { club: b.dataset.code, code: cd }, 'You are joining the club.', b); });
+  const auto = view.querySelector('#cAuto'); if (auto) auto.onclick = () => send('auto', {}, 'We are looking for a club for you.', auto);
+  const nw = view.querySelector('#cNew'); if (nw) {
+    let sh = SHIELDS[0], st = STRIPES[0], ic = 'star', open = true;
+    const prev = () => { view.querySelector('#cPrev').innerHTML = logoSvg({ shield: sh, stripe: st, icon: ic }, 72); };
+    const sw = (el, arr, cur, set) => { el.innerHTML = arr.map((v) => `<span class="sw ${v === cur() ? 'sel' : ''}" data-v="${v}" style="background:${v}"></span>`).join(''); el.querySelectorAll('.sw').forEach((s) => s.onclick = () => { set(s.dataset.v); paintAll(); }); };
+    const paintAll = () => { sw(view.querySelector('#cSh'), SHIELDS, () => sh, (v) => (sh = v)); sw(view.querySelector('#cSt'), STRIPES, () => st, (v) => (st = v));
+      view.querySelector('#cIc').innerHTML = Object.entries(ICONS).map(([k, g]) => `<span class="ic ${k === ic ? 'sel' : ''}" data-i="${k}">${g}</span>`).join(''); view.querySelectorAll('#cIc .ic').forEach((s) => s.onclick = () => { ic = s.dataset.i; paintAll(); });
+      view.querySelector('#cOp').classList.toggle('ghost', !open); view.querySelector('#cOp').classList.toggle('gr', open); view.querySelector('#cIn').classList.toggle('ghost', open); view.querySelector('#cIn').classList.toggle('gr', !open); prev(); };
+    nw.onclick = () => { const f = view.querySelector('#cForm'); f.hidden = !f.hidden; paintAll(); };
+    view.querySelector('#cOp').onclick = () => { open = true; paintAll(); }; view.querySelector('#cIn').onclick = () => { open = false; paintAll(); };
+    view.querySelector('#cGo').onclick = (e) => { const name = view.querySelector('#cName').value.trim().replace(/\s+/g, ' ');
+      if (!/^[A-Za-z0-9][A-Za-z0-9 ]{1,16}[A-Za-z0-9]$/.test(name)) return alert('The name needs 3-18 letters or numbers.'); if (clubs.some((x) => x.name.toLowerCase() === name.toLowerCase())) return alert('That name is taken.');
+      const code = open ? '' : randCode(name); if (code) localStorage.setItem(codeKey(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')), code);
+      send('create', { name, shield: sh, stripe: st, icon: ic, open, code }, `${name} is being founded.`, e.target); };
+  }
+  if (joinCode && id && !byId[id]) view.querySelector('#cmsg').innerHTML += '<div class="card errc">That club does not exist (anymore).</div>';
+}

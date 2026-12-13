@@ -8,6 +8,7 @@
 import { highlightsOf } from './highlights.js';
 import { NATIONS, POS, XI_SHAPE, MAIN, WORLD, makeRng, makePlayer, playMatch, rewards, roundRobin, setWorldLevel, upgradeCost, overall } from '../sim/match.js';
 import { applyOrder } from './shop.js';
+import { applyClubOrder, publicClubs } from './clubs.js';
 import { nationsIn, positionIn, hasWord, nationName } from './nations.js';
 import { kickoff, EVENING, firstKo, matchesOn, hhmm } from '../proto/schedule.js';
 
@@ -26,7 +27,7 @@ const STATN = { pace: 'speed', shoot: 'shooting', pass: 'passing', def: 'defendi
 export function newState() {
   return {
     version: 1, day: 0, season: 1, players: {}, teams: Object.fromEntries(CODES.map((c) => [c, blankRow()])),
-    today: null, history: [], seasons: [], trainPosts: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [],
+    today: null, history: [], seasons: [], trainPosts: [], seenComments: [], mediaCounts: {}, commandsDone: [], news: [], clubs: {},
   };
 }
 const blankRow = () => ({ last: 0, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0, form: [] });
@@ -333,7 +334,7 @@ export function confirmClaim(state, handle, uid) {
 export function applyOrders(state, handle, uid, list) {
   const p = state.players[handle]; if (!p || !uid || p.ownerUid !== uid || !Array.isArray(list)) return 0;
   let n = 0; const notes = [];
-  for (const o of list.slice(0, 40)) { const before = (p.ordersDone || []).length; const t = applyOrder(p, o, state.day); if ((p.ordersDone || []).length > before) n++; if (t) notes.push(t); }
+  for (const o of list.slice(0, 40)) { const before = (p.ordersDone || []).length; const t = o && o.op === 'club' ? applyClubOrder(state, p, o) : applyOrder(p, o, state.day); if ((p.ordersDone || []).length > before) n++; if (t) notes.push(t); }
   const ups = notes.filter((t) => t.startsWith('Trained'));
   const other = notes.filter((t) => !t.startsWith('Trained'));
   if (ups.length) other.unshift(ups.length > 1 ? `Extra drills: ${ups.length} sessions. ${ups.at(-1)}` : ups[0]);
@@ -350,11 +351,11 @@ export function archiveOf(state) {
 // ---------- public data for the web (data/world.json) ----------
 export function publicWorld(state, nowMs = Date.now()) {
   const T = state.today;
-  const pl = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
+  const pl = (p) => ({ act: activity(p), handle: p.handle, nation: p.nation, pos: p.pos, club: p.club || null, stats: p.stats, coins: p.coins, goals: p.goals, assists: p.assists, apps: p.apps, motm: p.motm || 0, st: p.st || null,
     injured: p.injured, fatigue: p.fatigue, form: p.form || [], tricks: p.tricks || [], trainings: p.trainings || 0, joinedDay: p.joinedDay, diary: p.diary.slice(-30), style: p.style || {}, owned: p.owned || [], ...(p.patron ? { patron: p.patron, perks: { ...perksOf(p), ...(p.perks && p.perks.msg ? { msg: p.perks.msg, msgOk: !!p.perks.msgOk } : {}) } } : {}), claimed: !!p.ownerUid, ordersDone: (p.ordersDone || []).slice(-60), posDay: p.posDay ?? null, rating: Math.round(overall(p)) });
   return {
     updated: new Date(nowMs).toISOString(), day: state.day, season: state.season, round: T ? T.round : null,
-    teams: sortedTable(state), players: Object.values(state.players).map(pl),
+    teams: sortedTable(state), clubs: publicClubs(state), players: Object.values(state.players).map(pl),
     today: T ? { date: T.date, day: T.day, settled: T.settled, slots: T.slots.map((s) => ({ h: s.h, a: s.a, seed: s.seed, fin: !!s.fin, lock: s.lock ? { level: s.lock.level, squads: s.lock.squads, subs: !!s.lock.subs, v2: !!s.lock.v2, v3: !!s.lock.v3, v4: !!s.lock.v4 } : null })) } : null,
     last: state.history.slice(-3).map(({ rec, ...h }) => h),
     led: Object.values(state.players).filter((p) => p.patron === 'chairman' && p.perks && p.perks.msg && p.perks.msgOk).slice(0, 30).map((p) => ({ n: p.handle.toUpperCase().slice(0, 14), t: p.perks.msg })),
