@@ -66,7 +66,7 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // ---- the clips: the best moments of the day, in the order they were played (the day's story) ----
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 11, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
-const cands = highlightsOf(A.slots, 60).filter((h) => h.type === 'goal' && !h.trick).sort((a, b) => (b.why.includes('hat-trick') - a.why.includes('hat-trick')) || (!!b.pen - !!a.pen) || a.slot - b.slot || a.minute - b.minute);
+const cands = highlightsOf(A.slots, 60).filter((h) => h.type === 'goal' && !h.trick).sort((a, b) => (b.why.some((x) => /real player/i.test(x)) - a.why.some((x) => /real player/i.test(x))) || (b.why.includes('hat-trick') - a.why.includes('hat-trick')) || (!!b.pen - !!a.pen) || a.slot - b.slot || a.minute - b.minute);
 const LENS = [8.5, 11, 10];   // fixed clip lengths: the narration is timed to them
 const clips = []; let T = 0;
 const PAT = true;
@@ -91,6 +91,7 @@ async function clean(c) {
 }
 for (const h of cands) {
   if (clips.length >= N) break;
+  if (clips.some((c) => c.h.slot === h.slot)) continue;   // one clip per match: three different games
   const len = LENS[clips.length], c = { h, len, start: Math.max(0, h.t - LEAD) };
   const r = await sceneAt(DATE, h, { portrait: FMT === 'v' }); if (!r) continue; c.origin = r.origin; c.start = Math.max(r.origin, r.at - 3.8);
   if (await clean(c)) clips.push(c); else console.log('skipped (ball jumps):', h.h, h.a, h.minute);
