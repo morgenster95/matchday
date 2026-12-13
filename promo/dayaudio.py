@@ -113,6 +113,15 @@ if R.get('music'):   # a very quiet synthesized bed under the narration: a warm 
             m = ch[(k * 2) % 3] + 12 + (12 if k % 4 == 3 else 0); tk = np.arange(int(0.55 * SR)) / SR; note = np.sin(2 * np.pi * f(m) * tk) * np.exp(-tk * 5) * np.minimum(1, tk / 0.006)
             i0 = int((t0 + k * BAR / 8) * SR); j0 = min(N, i0 + len(note))
             if i0 < N: mus[i0:j0] += note[: j0 - i0] * 0.045
+    if R['music'] == 'beat' or R['music'] is True:   # a light four-on-the-floor beat (118 BPM): soft kick, offbeat hat, a little bass; far under the voice
+        BT = 60 / 118; rr = np.random.default_rng(5)
+        tk = np.arange(int(0.28 * SR)) / SR; kick = np.sin(2 * np.pi * (48 * tk + 70 * (1 - np.exp(-tk * 22)) / 22 * 22 * 0.12 + 40 * tk)) * np.exp(-tk * 13)
+        th = np.arange(int(0.05 * SR)) / SR; hat = np.diff(rr.standard_normal(len(th) + 1)) * np.exp(-th * 90)
+        for q in range(int(DUR / BT) + 1):
+            i0 = int(q * BT * SR); j0 = min(N, i0 + len(kick))
+            if i0 < N: mus[i0:j0] += kick[: j0 - i0] * 0.11
+            i1 = int((q + 0.5) * BT * SR); j1 = min(N, i1 + len(hat))
+            if i1 < N: mus[i1:j1] += hat[: j1 - i1] * 0.05
     fi = int(1.5 * SR); fo = int(2.2 * SR); mus[:fi] *= np.linspace(0, 1, fi); mus[-fo:] *= np.linspace(1, 0, fo)
     mix += mus * duck * 0.9 + mus * 0.1
 pk = np.max(np.abs(mix)); mix = np.tanh(mix * 0.95)   # soft limiter

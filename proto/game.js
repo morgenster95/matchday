@@ -940,7 +940,7 @@ function drawSpriteActor(a, kit, x, y) {
   if (a.trick) { an = a.trick.id === 'chip' ? 'kick' : 'bicycle'; const n = an === 'bicycle' ? 13 : 9; fr = Math.min(n - 1, Math.floor((a.trick.t / a.trick.T.end) * n)); }
   else if (a.anim === 'run') fr = 1 + (Math.floor(a.walk * 2) % 8);
   else if (a.anim === 'kick') { an = 'kick'; fr = clamp(Math.floor((1 - a.animT / 0.3) * 6) + 2, 1, 8); }
-  else if (a.anim === 'fall' || a.anim === 'dive') { an = 'run'; fr = a.anim === 'dive' ? 3 : 1; }   // upright, no lying
+  else if (a.anim === 'fall' || a.anim === 'dive') { fr = 0; if (a.anim === 'dive') y -= 5 * Math.sin(Math.PI * Math.min(1, Math.max(0, (1.2 - a.animT) / 0.75))); }   // upright in the same view as the other players (the standing sprite), a short hop for the dive
   const s = strip(an, kit); if (!s) return false;
   const flip = a.trick ? a.trick.flip : a.fx < 0;
   ctx.save(); ctx.translate(x, 0); if (flip) ctx.scale(-1, 1);

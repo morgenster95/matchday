@@ -13,7 +13,7 @@
   .plate { background: #0d1410; border: 5px solid #000; border-bottom: 9px solid #f2b53f; box-shadow: 0 8px 0 rgba(0,0,0,.5); }
   #chip { position: absolute; z-index: 4; padding: 10px 20px 8px; font-size: 30px; letter-spacing: .08em; color: #f2b53f; }
   .h #chip { left: 28px; top: 4px; font-size: 24px; padding: 6px 16px 4px; } .v #chip { left: 34px; top: 40px; font-size: 34px; }
-  #hook { position: absolute; z-index: 6; left: 0; right: 0; top: 600px; text-align: center; display: none; font-family: Silkscreen, monospace; text-shadow: 0 6px 0 #000, 0 0 30px #000; } #hook b { display: block; font-size: 96px; color: #ffd84a; letter-spacing: 4px; } #hook span { display: block; margin-top: 16px; font-size: 52px; color: #fff; }
+  #hook { position: absolute; z-index: 6; left: 0; right: 0; top: 600px; text-align: center; display: none; font-family: Silkscreen, monospace; text-shadow: 0 6px 0 #000, 0 0 30px #000; } #hook b { display: block; font-size: 80px; color: #ffd84a; letter-spacing: 4px; } #hook span { display: block; margin-top: 16px; font-size: 40px; color: #fff; }
   #lt { position: absolute; z-index: 4; padding: 14px 26px 12px; opacity: 0; transition: none; }
   .h #lt { left: 328px; width: 1215px; top: 950px; height: 96px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 24px; padding: 6px 24px; } .v #lt { left: 34px; right: 34px; bottom: 250px; }
   #lt .l1 { font-size: 44px; letter-spacing: .04em; } .v #lt .l1 { font-size: 46px; }
@@ -46,7 +46,7 @@
 </style></head>
 <body>
 <div id="side"></div><div id="stage"></div>
-<div id="hook"><b>A REAL PLAYER</b><span>JUST SCORED A HAT-TRICK</span></div><div id="chip" class="plate"></div><div id="count"></div><div id="lt" class="plate"></div>
+<div id="hook"><b>ICE-COLD PENALTY</b><span>SCORED BY A FAN FROM INSTAGRAM</span></div><div id="chip" class="plate"></div><div id="count"></div><div id="lt" class="plate"></div>
 <canvas id="perk" width="45" height="80"></canvas><div id="plab"><b></b><span></span></div><div id="intro" class="card"></div><div id="outro" class="card"></div><div id="pat" class="card"></div><div id="fade"></div>
 <script type="module">
 import { sceneAt } from './scan.js';
@@ -66,23 +66,36 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // ---- the clips: the best moments of the day, in the order they were played (the day's story) ----
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 11, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
-const picks = highlightsOf(A.slots, 60).filter((h) => h.type === 'goal' && !h.trick).slice(0, N).sort((a, b) => (b.why.includes('hat-trick') - a.why.includes('hat-trick')) || a.slot - b.slot || a.minute - b.minute);
+const cands = highlightsOf(A.slots, 60).filter((h) => h.type === 'goal' && !h.trick).sort((a, b) => (b.why.includes('hat-trick') - a.why.includes('hat-trick')) || (!!b.pen - !!a.pen) || a.slot - b.slot || a.minute - b.minute);
+const LENS = [8.5, 11, 10];   // fixed clip lengths: the narration is timed to them
 const clips = []; let T = 0;
 const PAT = true;
 const PERKS = [   // the patron looks, big and close: [label, sub, kind, look, trail/celebration]
   ['GOLD BOOTS', 'FIRE TRAIL', 'trail:fire', { boots: '#ffd84a' }],
   ['NEON BOOTS', 'SPARK TRAIL', 'trail:spark', { boots: '#5fe0ff' }],
   ['STRONG MAN', '', 'cel:flex', { boots: '#ffd84a', hat: 'tophat', hatCol: '#2a55c9' }],
-], PER = 3.6, INTRO = PERKS.length * PER, RES = 8, PATLEN = 5.5, OUTRO = RES + PATLEN;
+], PER = 3.0, INTRO = PERKS.length * PER, RES = 7, PATLEN = 5.5, OUTRO = RES + PATLEN;
 let PS = 0;
-for (const [ci, h] of picks.entries()) {
-  if (ci === 1) { PS = T; T += INTRO; }   // hook clip first, then the patron looks
-  const len = (LEN[h.type] || 10) + (h.trick ? 1.5 : 0) + (h.pen ? 3 : 0), start = Math.max(0, h.t - LEAD);
-  clips.push({ h, from: T, to: T + len, start, len }); T += len;
+// a clip is only used when the ball never jumps (a loose ball handed to a far player) inside its window: this plays the window invisibly and looks for jumps
+async function clean(c) {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-9999px;top:0;width:540px;height:960px';
+  f.src = `../proto/index.html?embed=1&rec=1&cmt=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20&portrait=1`;
+  document.body.appendChild(f); await new Promise((ok) => { f.onload = ok; });
+  const x = f.contentWindow; for (let i = 0; i < 400 && !x.__tick; i++) await new Promise((r) => setTimeout(r, 50));
+  const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60);
+  let prev = null, bad = false;
+  for (let i = 0; i < c.len * 60 && !bad; i++) { x.__tick(1 / 60); const b = S.ball; if (prev && b.mode !== 'fly' && b.mode !== 'screen' && Math.hypot(b.x - prev.x, b.y - prev.y) > 4) bad = true; prev = { x: b.x, y: b.y }; }
+  f.remove(); return !bad;
 }
-for (const c of clips) if (c.h.type === 'goal') { const r = await sceneAt(DATE, c.h, { portrait: FMT === 'v' }); if (r) { c.origin = r.origin; c.start = Math.max(r.origin, r.at - (r.trick ? 0.6 : 4.5)); } }   // start where the goal scene really is
+for (const h of cands) {
+  if (clips.length >= N) break;
+  const len = LENS[clips.length], c = { h, len, start: Math.max(0, h.t - LEAD) };
+  const r = await sceneAt(DATE, h, { portrait: FMT === 'v' }); if (!r) continue; c.origin = r.origin; c.start = Math.max(r.origin, r.at - 3.8);
+  if (await clean(c)) clips.push(c); else console.log('skipped (ball jumps):', h.h, h.a, h.minute);
+}
+for (const [ci, c] of clips.entries()) { if (ci === 1) { PS = T; T += INTRO; } c.from = T; c.to = T + c.len; T += c.len; }   // hook clip first, then the patron looks
 const DUR = Math.round((T + OUTRO) * 10) / 10;
-window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [] };
+window.REEL = { dur: DUR, fmt: FMT, date: DATE, clips: clips.map((c) => ({ from: c.from, to: c.to, slot: c.h.slot, type: c.h.type })), sfx: [], music: true, picks: clips.map((c) => [c.h.h, c.h.a, c.h.minute, c.h.player, c.h.score, !!c.h.pen, c.from, c.to]) };
 
 // ---- cards ----
 const tops = {}; for (const [s, sl] of A.slots.entries()) for (const e of sl.result.events) if (e.type === 'goal') { const k = e.player + '|' + sl.result.xi.flat().includes(e.player); tops[k] = (tops[k] || 0) + 1; }
@@ -134,16 +147,16 @@ function perkScene(i, k) {
     pc.fillStyle = 'rgba(0,0,0,.3)'; pc.beginPath(); pc.ellipse(x, PGY + 1, 7, 1.6, 0, 0, 7); pc.fill();
     for (const q of (sc.view === 'front' ? buildFrontPosed : buildPosed)(VARIANTS.G, look, { ...p, x: 0 })) pdot(x + q.x, PGY + q.y, 1, 1, q.c);
   } else {
-    const id = kind.slice(6); x = 5 + ((k / PER) * (PW - 10)); const pose = ['idle', 'run1', 'idle', 'run3'][Math.floor(k * 8) % 4], R = Math.random, n = Math.floor(k * 30), bx = x - 2;
-    if (n % 2 === 0) { const P = (o) => pparts.push({ t: k, k: id, ...o });
-      if (id === 'spark') P({ x: bx + (R() - .5) * 3, y: PGY - R() * 3, life: .6, c: ['#5fe0ff', '#7a8cff', '#e6ffff'][n % 3] });
-      else if (id === 'fire') for (const o of [-1, 1]) P({ x: bx + o * .5, y: PGY - 1 + (R() - .5) * 2, life: .75, v: 5 + R() * 4 });
+    const id = kind.slice(6); x = 5 + ((k / PER) * (PW - 10)); const pose = ['run1', 'idle', 'run3', 'idle'][Math.floor(k * 14) % 4], R = Math.random, n = Math.floor(k * 30), bx = x - 2;
+    { const P = (o) => pparts.push({ t: k, k: id, ...o });
+      if (id === 'spark') for (let j = 0; j < 4; j++) P({ x: bx + (R() - .5) * 3 - j * 1.5, y: PGY - R() * 4, life: .32 + R() * .15, c: ['#5fe0ff', '#7a8cff', '#e6ffff'][n % 3] });
+      else if (id === 'fire') for (const o of [-1, 0, 1]) P({ x: bx + o * .8 - 1, y: PGY - 1 + (R() - .5) * 2, life: .45, v: 8 + R() * 6 });
       else if (id === 'rainbow') P({ x: bx, y: PGY - 1, life: 1 }); }
     pparts = pparts.filter((q) => k - q.t < q.life);
     for (const q of pparts) { const age = (k - q.t) / q.life; pc.globalAlpha = Math.max(0, 1 - age * age);
       if (q.k === 'fire') pdot(q.x, q.y - age * q.v, age < .5 ? 2 : 1, age < .5 ? 2 : 1, FIRE[Math.min(4, Math.floor(age * 5))]);
       else if (q.k === 'rainbow') for (let r = 0; r < 6; r++) pdot(q.x, q.y - 6 + r, 2, 1, RB[r]);
-      else pdot(q.x, q.y - age * q.life * 6, 2, 2, q.c); }
+      else pdot(q.x - age * 5, q.y - age * 9 * (1 - age) , 2, 2, q.c); }
     pc.globalAlpha = 1; pc.fillStyle = 'rgba(0,0,0,.3)'; pc.beginPath(); pc.ellipse(x, PGY + 1, 7, 1.6, 0, 0, 7); pc.fill();
     for (const q of buildSprite(VARIANTS.G, look, pose)) pdot(x + q.x, PGY + q.y, 1, 1, q.c);
   }
@@ -156,7 +169,7 @@ window.__frame = async (t, dt = 1 / 30) => {
   $('#intro').classList.remove('on'); $('#outro').classList.toggle('on', t >= T && t < T + RES); $('#pat').classList.toggle('on', PAT && t >= T + RES);
   if (c !== cur) { cur = c; if (c) { w = await load(c); $('#lt').innerHTML = lower(c.h); $('#count').textContent = `${clips.indexOf(c) + 1} / ${clips.length}`; } else { if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx); w = null; $('#stage').innerHTML = ''; $('#count').textContent = ''; } }
   if (c && w) { w.__vt = t; w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw(); }
-  { const hk = $('#hook'); hk.style.display = t < 3.4 ? 'block' : 'none'; hk.style.opacity = String(Math.min(1, t * 6, (3.4 - t) * 5)); hk.style.transform = `scale(${1 + Math.max(0, .25 - t) * .8})`; }
+  { const hk = $('#hook'); hk.style.display = t < 4.2 ? 'block' : 'none'; hk.style.opacity = String(Math.min(1, t * 6, (4.2 - t) * 5)); hk.style.transform = `scale(${1 + Math.max(0, .25 - t) * .8})`; }
   $('#chip').style.display = c ? 'block' : 'none'; $('#count').style.display = c ? 'block' : 'none';
   const k = c ? t - c.from : 9, left = c ? c.to - t : 9;
   $('#lt').style.opacity = c ? String(Math.max(0, Math.min(1, Math.min((k - 0.4) * 4, left * 4)))) : '0';
