@@ -35,3 +35,11 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 - State: `state.clubLeague = { table, rounds (last 6) }`; web gets `world.clubLeague` (table + last 3 rounds). Club page and Clubs list show the table and the last club day.
 - Club matches give only a diary line (no coins, no stats, no fatigue) while the nations stay the main job; the match is not live in the viewer yet.
 - NOT built yet: watching a club match live/as a replay, the per-player entry condition (7 trainings + rating 55), splitting into League Two/One/Elite with promotion, coins and stats for club matches.
+
+## Divisions and seasons (built 13 Dec 2026, user: "2 týdny, mince minimálně stejně jako národní, stačí 11 hráčů")
+- Divisions: League Two (every new club starts here) -> League One -> Elite League. Each division has its own Swiss pairing and table.
+- A season = 2 weeks = 6 club days (Tue/Thu/Sat). At the end: the top 2 of a division go up, the bottom 2 of the divisions above go down, **only in a division with 6+ clubs** (`MIN_DIV`, `MOVE`). Then every table starts at 0 (`endSeason` in `engine/clubleague.js`, past champions in `clubLeague.seasons`).
+- Coins: the same pay as a national match (`rewards`: win 25, draw 15, loss 10, goal 8, assist 5, clean sheet 6, MOTM 10) times the division multiplier (`LEAGUE_PAY`: two 1.5, one 2, elite 3); +30 coins for every member of a promoted club. A diary line for every member.
+- Entry: only 11 players per club (the 7 trainings + rating 55 condition does NOT apply to club members, user's decision).
+- "7 trainings" in the game = days on which the player commented TRAIN under a training post (`p.trainings`), not coins spent on skills.
+- Web: Clubs list and club page show the divisions (promotion ▲ / relegation ▼ marks), season progress and the last club day. Leaderboards and scorers show the club crest and name next to the flag.

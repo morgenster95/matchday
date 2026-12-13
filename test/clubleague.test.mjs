@@ -35,3 +35,21 @@ test('club league: a club under 11 does not play; a rest does not repeat; no rem
   const t2 = { a: { Pts: 3, rest: 0, last: 'b' }, b: { Pts: 3, rest: 0, last: 'a' }, c: { Pts: 1, rest: 0, last: 'd' }, d: { Pts: 1, rest: 0, last: 'c' } };
   const { pairs } = pairClubs(['a', 'b', 'c', 'd'], t2, 'x'); assert.ok(!pairs.some(([x, y]) => (x === 'a' && y === 'b') || (x === 'b' && y === 'a')));
 });
+
+test('club league: a 2-week season ends with promotion; coins and a fresh table', async () => {
+  const { SEASON_DAYS } = await import('../engine/clubleague.js');
+  const st = world(8); st.players.p0_0.coins = 0;
+  const days = ['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-22', '2026-12-24', '2026-12-26'];
+  assert.equal(days.length, SEASON_DAYS);
+  let last; days.forEach((d, i) => { last = playClubDay(st, { date: d, day: 9 + i }, snap, {}); });
+  assert.ok(last.ended, 'season ended after 6 club days');
+  const { champs, moves } = last.ended; assert.equal(moves.filter((m) => m[2]).length, 2);   // 2 up from League Two
+  for (const [id, to] of moves) assert.equal(st.clubLeague.table[id].div, to);
+  assert.equal(st.clubLeague.season, 2); assert.equal(st.clubLeague.days, 0);
+  assert.ok(Object.values(st.clubLeague.table).every((t) => t.P === 0 && t.Pts === 0));   // a new table
+  assert.ok(Object.values(st.players).some((p) => p.coins > 0));
+  assert.equal(champs[0].div, 'two');
+  const out = publicWorld(st).clubLeague; assert.equal(out.season, 2); assert.equal(out.table.filter((r) => r.div === 'one').length, 2);
+  // next club day: two divisions play separately
+  const r = playClubDay(st, { date: '2026-12-29', day: 16 }, snap, {}); assert.ok(r.fixtures.some((f) => f.div === 'one') && r.fixtures.some((f) => f.div === 'two'));
+});
