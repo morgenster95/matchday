@@ -8,7 +8,8 @@ export const CLUB_DAYS = [2, 4, 6];
 export const SEASON_DAYS = 6;                       // a season = 6 club days = 2 weeks
 export const DIVS = ['elite', 'one', 'two'];        // top to bottom; every new club starts in 'two'
 export const DIV_NAME = { two: 'League Two', one: 'League One', elite: 'Elite League' };
-export const MOVE = 2, MIN_DIV = 6, MIN_P = 3;      // MIN_P: a club needs 3 played matches (a rest counts) in the season to be promoted or relegated                 // 2 go up / 2 go down, only in a division with at least 6 clubs
+export const MOVE = 2, UP_AVG = 2, DOWN_AVG = 0.6, MIN_DIV = 6, MIN_P = 3;      // every club above UP_AVG points per match goes up, every club below DOWN_AVG goes down (at most half of a division each way)
+const _old = 0;      // MIN_P: a club needs 3 played matches (a rest counts) in the season to be promoted or relegated                 // 2 go up / 2 go down, only in a division with at least 6 clubs
 export const PROMO_COINS = 30;
 export const DEBUT_MIN = 30, LOCK_MIN = 5, MATCH_MIN = 28, ANNOUNCE_MIN = 10, CLUB_HOUR = 17;   // a club match kicks off 30 min after both clubs have 11 players (at the earliest 10 min after the pairing, so people can be told); regular club days from 17:00 UTC   // UTC weekday: Tue, Thu, Sat
 export const isClubDay = (date) => CLUB_DAYS.includes(new Date(`${date}T12:00:00Z`).getUTCDay());
@@ -140,9 +141,11 @@ export function closeClubDay(state, T) {
 // the end of a 2-week season: the top 2 of a division go up, the bottom 2 of the divisions above go down (only where a division has 6+ clubs); the table starts again
 export function endSeason(state, T) {
   const L = state.clubLeague, ids = (div) => clubTable(state).filter((r) => (r.div || 'two') === div && r.P >= MIN_P).map((r) => r.id);
+  const rowOf = (id) => clubTable(state).find((r) => r.id === id), cap = (a) => Math.max(1, Math.floor(a.length / 2));
+  const upIds = (a) => a.filter((id) => avg(rowOf(id)) >= UP_AVG).slice(0, cap(a)), downIds = (a) => a.filter((id) => avg(rowOf(id)) <= DOWN_AVG).slice(-cap(a));
   const moves = [], size = Object.fromEntries(DIVS.map((d) => [d, ids(d).length]));
-  for (const [div, up] of [['two', 'one'], ['one', 'elite']]) if (size[div] >= MIN_DIV) ids(div).slice(0, MOVE).forEach((id) => moves.push([id, up, true]));
-  for (const [div, down] of [['elite', 'one'], ['one', 'two']]) if (size[div] >= MIN_DIV) ids(div).slice(-MOVE).forEach((id) => moves.push([id, down, false]));
+  for (const [div, up] of [['two', 'one'], ['one', 'elite']]) if (size[div] >= MIN_DIV) upIds(ids(div)).forEach((id) => moves.push([id, up, true]));
+  for (const [div, down] of [['elite', 'one'], ['one', 'two']]) if (size[div] >= MIN_DIV) downIds(ids(div)).forEach((id) => moves.push([id, down, false]));
   const champs = DIVS.filter((d) => size[d]).map((d) => ({ div: d, club: ids(d)[0], table: clubTable(state).filter((r) => (r.div || 'two') === d).map((r) => [r.id, r.Pts]) }));
   L.seasons.push({ season: L.season, date: T.date, champs }); L.seasons = L.seasons.slice(-10);
   for (const [id, to, up] of moves) {
@@ -155,7 +158,7 @@ export function endSeason(state, T) {
 }
 
 // public view: the table and the last rounds (goal lists are kept short)
-export const publicLeague = (state) => { const L = state.clubLeague || {}; return { season: L.season || 1, days: CLUB_DAYS, seasonLen: SEASON_DAYS, played: L.days || 0, move: MOVE, minDiv: MIN_DIV,
+export const publicLeague = (state) => { const L = state.clubLeague || {}; return { season: L.season || 1, days: CLUB_DAYS, seasonLen: SEASON_DAYS, played: L.days || 0, move: MOVE, upAvg: UP_AVG, downAvg: DOWN_AVG, minDiv: MIN_DIV,
   table: clubTable(state).map((r) => ({ id: r.id, div: r.div || 'two', avg: +avg(r).toFixed(2), P: r.P, W: r.W, D: r.D, L: r.L, GF: r.GF, GA: r.GA, Pts: r.Pts, form: r.form, rest: r.rest })),
   rounds: (L.rounds || []).filter((r) => r.fixtures.length).slice(-1).map((r) => ({ date: r.date, rest: r.rest, fixtures: r.fixtures.map(({ div, h, a, score }) => ({ div, h, a, score })) })),
   // the scheduled, live and just finished club matches: the web shows the countdown and replays a locked one from its frozen squads (same seed, same match)

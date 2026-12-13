@@ -76,7 +76,7 @@ function leagueCard(esc, L, byId, only, myClub) {
     const big = rows.length >= (L.minDiv || 6), mv = L.move || 2;
     const cut = !only && rows.length > 16 ? rows.filter((r, i) => i < 14 || r.id === myClub) : rows, hid = rows.length - cut.length;
     h += `<div class="hd dv">${DIVN[div]} <span class="muted">· ${rows.length} clubs</span></div><table class="ctab"><tr><th></th><th class="tl">Club</th><th>P</th><th>W-D-L</th><th>GD</th><th>Pts</th><th>Avg</th></tr>${cut.map((r) => {
-      const i = rows.indexOf(r), up = big && div !== 'elite' && i < mv, down = big && div !== 'two' && i >= rows.length - mv;
+      const i = rows.indexOf(r), ua = L.upAvg ?? 2, da = L.downAvg ?? 0.6, cp = Math.max(1, Math.floor(rows.length / 2)), up = big && div !== 'elite' && i < cp && (r.avg ?? 0) >= ua && r.P >= 3, down = big && div !== 'two' && i >= rows.length - cp && (r.avg ?? 0) <= da && r.P >= 3;
       return `<tr class="${only === r.id ? 'me' : ''} ${up ? 'up' : down ? 'down' : ''}"><td>${i + 1}${up ? '▲' : down ? '▼' : ''}</td><td class="tl"><a href="#clubs/${r.id}">${nm(r.id)}</a></td><td>${r.P}</td><td>${r.W}-${r.D}-${r.L}</td><td>${r.GF - r.GA >= 0 ? '+' : ''}${r.GF - r.GA}</td><td><b>${r.Pts}</b></td><td class="muted">${(r.avg ?? 0).toFixed(2)}</td></tr>`; }).join('')}</table>${hid > 0 ? `<div class="muted small">… ${hid} more clubs (open your club to see its place)</div>` : ''}`;
   }
   const fx = last ? last.fixtures.filter((f) => !only || f.h === only || f.a === only).slice(0, only ? 10 : 8) : [];
@@ -182,7 +182,7 @@ export function clubsPage(c) {
     nw.onclick = () => { const f = view.querySelector('#cForm'); f.hidden = !f.hidden; paintAll(); };
     view.querySelector('#cOp').onclick = () => { open = true; paintAll(); }; view.querySelector('#cIn').onclick = () => { open = false; paintAll(); };
     view.querySelector('#cGo').onclick = (e) => { const name = view.querySelector('#cName').value.trim().replace(/\s+/g, ' ');
-      if (!/^[A-Za-z0-9][A-Za-z0-9 ]{1,16}[A-Za-z0-9]$/.test(name)) return alert('The name needs 3-18 letters or numbers.'); if (clubs.some((x) => x.name.toLowerCase() === name.toLowerCase())) return alert('That name is taken.');
+      if (!/^[A-Za-z0-9][A-Za-z0-9 ]{1,16}[A-Za-z0-9]$/.test(name)) return alert('The name needs 3-18 letters or numbers.'); const cid = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); if (clubs.some((x) => x.id === cid || x.name.toLowerCase() === name.toLowerCase())) return alert('A club with this name already exists. Pick another name.');
       const code = open ? '' : randCode(name); if (code) localStorage.setItem(codeKey(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')), code);
       send('create', { name, shield: sh, stripe: st, icon: ic, pattern: pt, open, code }, `${name} is being founded.`, e.target); };
   }

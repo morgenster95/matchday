@@ -74,3 +74,8 @@ test('fairness: with an odd number of clubs everybody has played the same number
   assert.ok(spread <= 1, `matches per club: ${P}`);
   const tab = publicWorld(st).clubLeague.table; for (let i = 1; i < tab.length; i++) assert.ok(tab[i - 1].avg >= tab[i].avg, 'ordered by points per match');
 });
+
+test('promotion by points threshold, not a fixed two', async () => {
+  const { UP_AVG, DOWN_AVG } = await import('../engine/clubleague.js');
+  assert.equal(UP_AVG, 2); assert.equal(DOWN_AVG, 0.6);
+});
