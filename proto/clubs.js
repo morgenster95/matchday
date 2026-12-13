@@ -1,27 +1,65 @@
 // Clubs page (docs/CLUBS.md): create a club, join one, club page with the captain's buttons. Orders go to orders/{uid} (op 'club'),
 // the bot applies them within ~10 minutes (engine/clubs.js). The code of an invite-only club never leaves the captain's browser and the order.
 export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f', '#ff7a4e', '#38d2ff', '#d94fa0', '#7a4a2b', '#6b7480', '#1b2a6b'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c', '#c8483a', '#2c63d6', '#8a6bff', '#d94fa0', '#b8c0cc', '#7a4a2b'];
-// 8x8 pixel icons ('#' = pixel), drawn white with a dark outline
-export const ICONS = {
-  star: ['...##...', '...##...', '########', '.######.', '..####..', '..####..', '.##..##.', '##....##'],
-  knight: ['......##', '.....###', '....###.', '#..###..', '.####...', '..##....', '.#..#...', '#.......'],
-  anchor: ['...##...', '..#..#..', '...##...', '.######.', '...##...', '#..##..#', '.#.##.#.', '..####..'],
-  eagle: ['#......#', '##....##', '###..###', '########', '.######.', '..####..', '...##...', '...##...'],
-  flame: ['...#....', '..##....', '..###.#.', '.#####.#', '.######.', '########', '########', '.######.'],
-  bolt: ['....##..', '...##...', '..##....', '.######.', '...##...', '..##....', '.##.....', '##......'],
-  crown: ['#..##..#', '#.####.#', '########', '########', '########', '.######.', '........', '........'],
-  clover: ['.##..##.', '.##..##.', '..#..#..', '###..###', '..####..', '.##..##.', '.##..##.', '...##...'],
-  ball: ['..####..', '.######.', '##.##.##', '#.####.#', '#.####.#', '##.##.##', '.######.', '..####..'],
-  skull: ['.######.', '########', '#.####.#', '#.####.#', '########', '..#..#..', '.######.', '.#.##.#.'],
-  heart: ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...', '........'],
-  moon: ['..####..', '.###....', '###.....', '###.....', '###.....', '.###....', '..####..', '........'],
-};
-const iconRects = (name, ox, oy, col, d = 0) => (ICONS[name] || ICONS.star).flatMap((row, y) => [...row].map((ch, x) => (ch === '#' ? `<rect x="${ox + x + d}" y="${oy + y}" width="1" height="1" fill="${col}"/>` : ''))).join('');
-export const iconSvg = (name, w = 24) => `<svg width="${w}" height="${w}" viewBox="-1 -1 10 10" shape-rendering="crispEdges">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(name, 0, 0, '#07122b')}</g>`).join('')}${iconRects(name, 0, 0, '#fff')}</svg>`;
-import { rating } from './cards.js';
 const MAX = 20, MIN = 11;
-// the game's pick for a club: 4-4-2, the best by position (rating), missing places are filled with the best of the rest
-
+export const ICONS = {
+  star: ['.....##.....', '....####....', '....####....', '############', '.##########.', '..########..', '...######...', '...######...', '..###..###..', '.###....###.', '.##......##.'],
+  knight: ['..........##', '.........###', '........###.', '.......###..', '......###...', '.#...###....', '..#.###.....', '...####.....', '....###.....', '...#.##.....', '..##..#.....', '.##.........'],
+  anchor: ['....####....', '...##..##...', '....####....', '.....##.....', '..########..', '.....##.....', '.....##.....', '#....##....#', '##...##...##', '.##..##..##.', '..########..', '....####....'],
+  eagle: ['#..........#', '##........##', '###..##..###', '####.##.####', '############', '.##########.', '..########..', '...######...', '....####....', '....####....', '...##..##...', '..##....##..'],
+  flame: ['.....#......', '.....##.....', '....###.....', '....####..#.', '...#####.##.', '..#######.#.', '.###########', '.###########', '.###########', '..#########.', '...#######..', '....#####...'],
+  bolt: ['......###...', '.....###....', '....###.....', '...###......', '..#######...', '..#######...', '......###...', '.....###....', '....###.....', '...##.......', '..##........', '.#..........'],
+  crown: ['#....##....#', '.#...##...#.', '.##.####.##.', '.##.####.##.', '.##########.', '.##########.', '.##########.', '.##########.', '.##########.', '############', '############'],
+  clover: ['..###..###..', '.####..####.', '.####..####.', '..###..###..', '....####....', '..###..###..', '.####..####.', '.####..####.', '..###..###..', '......##....', '.....##.....', '....##......'],
+  ball: ['...######...', '..########..', '.###.##.###.', '###.####.###', '##.######.##', '#.########.#', '#.########.#', '##.######.##', '###.####.###', '.###.##.###.', '..########..', '...######...'],
+  skull: ['..########..', '.##########.', '############', '##..####..##', '##..####..##', '############', '.####..####.', '..########..', '...#.##.#...', '...#.##.#...', '...######...'],
+  heart: ['..###..###..', '.####..####.', '############', '############', '############', '.##########.', '..########..', '...######...', '....####....', '.....##.....'],
+  moon: ['...#####....', '..####...##.', '.####.....#.', '.###........', '####........', '####........', '####........', '####........', '.###........', '.####.....#.', '..####...##.', '...#####....'],
+};
+export const PATTERNS = ['fess', 'plain', 'pale', 'halves', 'chief', 'bend', 'cross', 'chevron', 'quarters', 'checks', 'saltire'];
+const hex2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (h, t, k) => '#' + hex2(h).map((v, i) => Math.round(v + (hex2(t)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+// icon pixels trimmed and centred in a 12x12 box
+const iconCells = (name) => { const rows = ICONS[name] || ICONS.star, h = rows.length, ys = [...rows.keys()].filter((y) => rows[y].includes('#')), y0 = ys[0], hh = ys.at(-1) - y0 + 1, oy = Math.floor((12 - hh) / 2) - y0; const out = []; rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') out.push([x, y + oy]); })); return out; };
+const iconRects = (name, ox, oy, col, d = 0) => iconCells(name).map(([x, y]) => `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="${col}"/>`).join('');
+export const iconSvg = (name, w = 24) => `<svg width="${w}" height="${w}" viewBox="-1 -1 14 14" shape-rendering="crispEdges">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(name, 0, 0, '#07122b')}</g>`).join('')}${iconRects(name, 0, 0, '#fff')}</svg>`;
+// ---- the crest: 24 x 28 pixel shield with a heraldic field, shading, a bright rim and an icon ----
+const CWID = [20, 22, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 22, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2];
+const inB = (p, x, y) => {   // is the pixel in the second colour of the pattern?
+  const dx = x - 11.5, dy = y - 13.5;
+  switch (p) {
+    case 'plain': return false;
+    case 'pale': return Math.abs(dx) < 3.2;
+    case 'halves': return dx > 0;
+    case 'chief': return y < 9;
+    case 'bend': return Math.abs(dx - dy * 0.86) < 3.4;
+    case 'cross': return Math.abs(dx) < 2.2 || Math.abs(dy + 1) < 2.2;
+    case 'chevron': return Math.abs(dy - 2 - Math.abs(dx) * 0.7) < 2.8;
+    case 'quarters': return (dx > 0) !== (dy > 0);
+    case 'checks': return ((x >> 2) + (y >> 2)) % 2 === 1;
+    case 'saltire': return Math.abs(dx - dy * 0.86) < 2 || Math.abs(dx + dy * 0.86) < 2;
+    default: return y >= 15 && y <= 19;   // fess
+  }
+};
+export const logoSvg = (l, w = 56) => {
+  const A = l.shield, B = l.stripe, P = l.pattern || 'fess', cells = [];
+  const wd = (y) => CWID[y] || 0, left = (y) => 12 - wd(y) / 2, inside = (x, y) => y >= 0 && y < 28 && x >= left(y) && x < left(y) + wd(y);
+  for (let y = -1; y <= 28; y++) for (let x = -1; x <= 24; x++) {
+    let col = null;
+    if (inside(x, y)) {
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      let base = inB(P, x, y) ? B : A;
+      if (edge) col = mix(base, '#ffffff', 0.5);
+      else {
+        const lx = x - left(y), rx = left(y) + wd(y) - 1 - x;
+        col = lx <= 1 ? mix(base, '#ffffff', 0.22) : rx <= 1 ? mix(base, '#000000', 0.3) : y > 22 ? mix(base, '#000000', 0.18) : base;
+      }
+    } else if (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1) || inside(x - 1, y - 1) || inside(x + 1, y + 1)) col = '#07122b';
+    if (col) cells.push([x, y, col]);
+  }
+  const runs = []; cells.forEach(([x, y, col]) => { const r = runs.at(-1); if (r && r.y === y && r.col === col && r.x + r.w === x) r.w++; else runs.push({ x, y, w: 1, col }); });
+  return `<svg class="clogo" width="${w}" height="${Math.round(w * 30 / 26)}" viewBox="-1 -1 26 30" shape-rendering="crispEdges">${runs.map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="1" fill="${r.col}"/>`).join('')}<g transform="translate(6 7)">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(l.icon, 0, 0, '#07122b')}</g>`).join('')}${iconRects(l.icon, 0, 0, '#fff')}</g></svg>`;
+};
 const DAYN = { 2: 'Tue', 4: 'Thu', 6: 'Sat' };
 // the club league: table and last results; `only` = a club id (shows its table row and its matches)
 function leagueCard(esc, L, byId, only) {
@@ -41,10 +79,6 @@ export function clubXI(members) {
   return xi;
 }
 const ROWY = { GK: 90, DEF: 72, MID: 50, FWD: 26 };
-// pixel crest on a 18 x 20 grid: shield (rows widths), a stripe band, an 8x8 icon
-const CW = [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 14, 14, 12, 10, 8, 6, 4, 2];
-const row = (r, g, col) => { const w = CW[Math.max(0, Math.min(17, r))] + g * 2; return `<rect x="${9 - w / 2}" y="${r + 1}" width="${w}" height="1" fill="${col}"/>`; };
-export const logoSvg = (l, w = 56) => `<svg class="clogo" width="${w}" height="${Math.round(w * 20 / 18)}" viewBox="0 0 18 20" shape-rendering="crispEdges">${Array.from({ length: 20 }, (_, r) => row(r - 1, 1, '#07122b')).join('')}${CW.map((_, r) => row(r, 0, l.shield)).join('')}${[10, 11, 12].map((r) => row(r, 0, l.stripe)).join('')}<g transform="translate(5 2)">${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => `<g transform="translate(${dx} ${dy})">${iconRects(l.icon, 0, 0, '#07122b')}</g>`).join('')}${iconRects(l.icon, 0, 0, '#fff')}</g></svg>`;
 const segBar = (n) => `<div class="seg">${Array.from({ length: MAX }, (_, i) => `<i class="${i < n ? 'on' + (i >= MIN ? ' sub' : '') : ''} ${i === MIN - 1 ? 'min' : ''}"></i>`).join('')}</div>`;
 const randCode = (name) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(4)); return `${(name.replace(/[^A-Za-z]/g, '').toUpperCase() + 'CLUB').slice(0, 4)}-${[...r].map((x) => a[x % a.length]).join('')}`; };
 const codeKey = (id) => `pk_club_code_${id}`;
@@ -105,7 +139,7 @@ export function clubsPage(c) {
     ${mine ? `<div class="card"><div class="hd">YOUR CLUB</div><div class="row">${logoSvg(mine.logo, 44)}<div class="sp"><b>${esc(mine.name)}</b><div class="muted">${mine.members.length} / ${MAX} players</div></div><a class="kbtn red sm" href="#clubs/${mine.id}">OPEN</a></div></div>` : ''}
     ${signedIn && !mine ? `<div class="card" style="border:2px dashed #ffd84a;text-align:center"><div class="hd" style="color:#ffd84a">NO CLUB YET?</div><div class="muted" style="margin-bottom:6px">We put you in an open club with free spots that needs your position.</div><button class="kbtn red" id="cAuto">⚡ JOIN A CLUB FOR ME</button><button class="kbtn" id="cNew">＋ CREATE A CLUB</button></div>
       <div class="card" id="cForm" hidden><div class="hd">CREATE YOUR CLUB</div><input id="cName" class="in" maxlength="18" placeholder="Club name (3-18 letters)" autocomplete="off">
-        <div class="row" style="margin-top:8px"><div id="cPrev"></div><div class="sp"><div class="muted">SHIELD</div><div id="cSh"></div><div class="muted">STRIPE</div><div id="cSt"></div></div></div><div class="muted">ICON</div><div id="cIc"></div>
+        <div class="row" style="margin-top:8px"><div id="cPrev"></div><div class="sp"><div class="muted">SHIELD</div><div id="cSh"></div><div class="muted">STRIPE</div><div id="cSt"></div></div></div><div class="muted">PATTERN</div><div id="cPt"></div><div class="muted">ICON</div><div id="cIc"></div>
         <div class="hd" style="margin-top:8px">WHO CAN JOIN?</div><div class="tog"><button class="kbtn gr" id="cOp">🔓 OPEN</button><button class="kbtn ghost" id="cIn">🔒 INVITE ONLY</button></div>
         <button class="kbtn red" id="cGo" style="width:100%;margin-top:10px">CREATE CLUB</button><div class="muted small">You become the captain. Up to ${MAX} players, ${MIN} to play in the league.</div></div>` : ''}
     <input id="cSearch" class="in" placeholder="🔍 search clubs…" value="${esc(view.dataset.cq || '')}" style="margin:6px 0">
@@ -118,10 +152,11 @@ export function clubsPage(c) {
   view.querySelectorAll('[data-code]').forEach((b) => b.onclick = () => { const cd = (prompt('Invite code:') || '').trim().toUpperCase(); if (cd) send('join', { club: b.dataset.code, code: cd }, 'You are joining the club.', b); });
   const auto = view.querySelector('#cAuto'); if (auto) auto.onclick = () => send('auto', {}, 'We are looking for a club for you.', auto);
   const nw = view.querySelector('#cNew'); if (nw) {
-    let sh = SHIELDS[0], st = STRIPES[0], ic = 'star', open = true;
-    const prev = () => { view.querySelector('#cPrev').innerHTML = logoSvg({ shield: sh, stripe: st, icon: ic }, 72); };
+    let sh = SHIELDS[0], st = STRIPES[0], ic = 'star', pt = 'fess', open = true;
+    const prev = () => { view.querySelector('#cPrev').innerHTML = logoSvg({ shield: sh, stripe: st, icon: ic, pattern: pt }, 84); };
     const sw = (el, arr, cur, set) => { el.innerHTML = arr.map((v) => `<span class="sw ${v === cur() ? 'sel' : ''}" data-v="${v}" style="background:${v}"></span>`).join(''); el.querySelectorAll('.sw').forEach((s) => s.onclick = () => { set(s.dataset.v); paintAll(); }); };
     const paintAll = () => { sw(view.querySelector('#cSh'), SHIELDS, () => sh, (v) => (sh = v)); sw(view.querySelector('#cSt'), STRIPES, () => st, (v) => (st = v));
+      view.querySelector('#cPt').innerHTML = PATTERNS.map((k) => `<span class="ic pt ${k === pt ? 'sel' : ''}" data-p="${k}">${logoSvg({ shield: sh, stripe: st, icon: ic, pattern: k }, 30)}</span>`).join(''); view.querySelectorAll('#cPt .pt').forEach((s) => s.onclick = () => { pt = s.dataset.p; paintAll(); });
       view.querySelector('#cIc').innerHTML = Object.keys(ICONS).map((k) => `<span class="ic ${k === ic ? 'sel' : ''}" data-i="${k}">${iconSvg(k, 26)}</span>`).join(''); view.querySelectorAll('#cIc .ic').forEach((s) => s.onclick = () => { ic = s.dataset.i; paintAll(); });
       view.querySelector('#cOp').classList.toggle('ghost', !open); view.querySelector('#cOp').classList.toggle('gr', open); view.querySelector('#cIn').classList.toggle('ghost', open); view.querySelector('#cIn').classList.toggle('gr', !open); prev(); };
     nw.onclick = () => { const f = view.querySelector('#cForm'); f.hidden = !f.hidden; paintAll(); };
@@ -129,7 +164,7 @@ export function clubsPage(c) {
     view.querySelector('#cGo').onclick = (e) => { const name = view.querySelector('#cName').value.trim().replace(/\s+/g, ' ');
       if (!/^[A-Za-z0-9][A-Za-z0-9 ]{1,16}[A-Za-z0-9]$/.test(name)) return alert('The name needs 3-18 letters or numbers.'); if (clubs.some((x) => x.name.toLowerCase() === name.toLowerCase())) return alert('That name is taken.');
       const code = open ? '' : randCode(name); if (code) localStorage.setItem(codeKey(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')), code);
-      send('create', { name, shield: sh, stripe: st, icon: ic, open, code }, `${name} is being founded.`, e.target); };
+      send('create', { name, shield: sh, stripe: st, icon: ic, pattern: pt, open, code }, `${name} is being founded.`, e.target); };
   }
   if (joinCode && id && !byId[id]) view.querySelector('#cmsg').innerHTML += '<div class="card errc">That club does not exist (anymore).</div>';
 }

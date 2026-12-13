@@ -5,6 +5,7 @@ import { ORDER_RE } from './shop.js';
 
 export const CLUB_MAX = 20, CLUB_MIN = 11, SWITCH_DAYS = 7;
 export const SHIELDS = ['#2c63d6', '#c8483a', '#2e9a5c', '#8a6bff', '#111111', '#f2c43f', '#ff7a4e', '#38d2ff', '#d94fa0', '#7a4a2b', '#6b7480', '#1b2a6b'], STRIPES = ['#ffd84a', '#ffffff', '#38d2ff', '#ff7a4e', '#111111', '#2e9a5c', '#c8483a', '#2c63d6', '#8a6bff', '#d94fa0', '#b8c0cc', '#7a4a2b'];
+export const PATTERNS = ['fess', 'plain', 'pale', 'halves', 'chief', 'bend', 'cross', 'chevron', 'quarters', 'checks', 'saltire'];
 export const ICONS = ['star', 'knight', 'anchor', 'eagle', 'flame', 'bolt', 'crown', 'clover', 'ball', 'skull', 'heart', 'moon'];
 const BAD = /(fuck|shit|nazi|hitler|rape|nigg|cunt|bitch|whore|slut|dick|cock|porn|sex|isis|kkk|fag|retard|\bass\b)/i;
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ]{1,16}[A-Za-z0-9]$/;
@@ -28,7 +29,7 @@ export function applyClubOrder(state, p, o) {
     if (p.club || waited) return null;
     const name = String(o.name || '').trim().replace(/\s+/g, ' '), id = clubId(name);
     if (!NAME_RE.test(name) || BAD.test(name) || !id || state.clubs[id]) return null;
-    const logo = { shield: SHIELDS.includes(o.shield) ? o.shield : SHIELDS[0], stripe: STRIPES.includes(o.stripe) ? o.stripe : STRIPES[0], icon: ICONS.includes(o.icon) ? o.icon : ICONS[0] };
+    const logo = { shield: SHIELDS.includes(o.shield) ? o.shield : SHIELDS[0], stripe: STRIPES.includes(o.stripe) ? o.stripe : STRIPES[0], icon: ICONS.includes(o.icon) ? o.icon : ICONS[0], pattern: PATTERNS.includes(o.pattern) ? o.pattern : PATTERNS[0] };
     const c = state.clubs[id] = { id, name, logo, open: o.open !== false, captain: p.handle, members: [], codeHash: CODE_RE.test(String(o.code || '')) ? sha(o.code) : null, createdDay: day };
     return join(c) + ' You are the captain.';
   }
