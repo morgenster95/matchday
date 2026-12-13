@@ -22,6 +22,7 @@ function put(state, c, p, day, text) {
 }
 
 export function autoClubs(state) {
+  if (!state.autoClubs || state.autoClubs.on !== true) return [];   // OFF by default (user 13 Dec 2026: wait); switch on only with his go-ahead
   state.clubs = state.clubs || {};
   const day = state.day, pool = Object.values(state.players).filter((p) => !p.club && !p.noAuto).sort((x, y) => act(y) - act(x) || hash(x.handle) - hash(y.handle)), log = [];
   if (!pool.length) return log;

@@ -7,7 +7,7 @@ import { playClubsNow } from '../engine/clubleague.js';
 
 const POS = { GK: 318, DEF: 1204, MID: 1174, FWD: 650 };   // the live game's mix on 13 Dec 2026
 function big() {
-  const st = newState(); st.day = 8; let n = 0;
+  const st = newState(); st.day = 8; st.autoClubs = { on: true }; let n = 0;
   for (const [pos, k] of Object.entries(POS)) for (let i = 0; i < k; i++) { const h = `u${pos}${i}`; st.players[h] = { handle: h, nation: ['CZE', 'KOR', 'FIN'][n++ % 3], pos, stats: { pace: 50, shoot: 50, pass: 50, def: 50, gk: 50 }, fatigue: 0, injured: 0, coins: 0, diary: [], goals: 0, assists: 0, apps: 0, form: [], ordersDone: [], ownerUid: n % 10 === 0 ? 'x' : undefined }; }
   return st;
 }
