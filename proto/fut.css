@@ -252,3 +252,7 @@ body { background: #0f2554; }
 .chip .xb { width: 24px; height: 24px; background: linear-gradient(#ff7a4e, #c9361a); border: 2px solid #07122b; color: #fff; font-size: 13px; padding: 0; box-shadow: inset 0 2px 0 #ffb49a; cursor: pointer; } .chip .xb.gold { background: linear-gradient(#ffe36a, #f0b400); color: #1a1400; box-shadow: inset 0 2px 0 #fff3b8; }
 .okc { border-color: #38d27a !important; } .errc { border-color: #ff5a3c !important; color: #ffb4a4; }
 .cl { cursor: pointer; }
+
+.cpitch { position: relative; width: 100%; aspect-ratio: 4 / 5; border: 3px solid #07122b; overflow: hidden; background: repeating-linear-gradient(0deg, #3d8c39 0 38px, #357f33 38px 76px); }
+.cpitch .l { position: absolute; border: 2px solid rgba(255,255,255,.65); } .cpitch .pb { left: 25%; right: 25%; bottom: 0; height: 16%; border-bottom: 0; } .cpitch .pm { left: 0; right: 0; top: 50%; height: 0; } .cpitch .cc { left: 38%; width: 24%; top: 38%; aspect-ratio: 1; border-radius: 50%; }
+.cpitch .pp { width: 22%; } .cpitch .pp .cap2 { position: absolute; right: 18%; top: 2%; background: #ffd84a; color: #1a1400; font: 12px 'Silkscreen', monospace; padding: 0 4px; border: 1px solid #07122b; }

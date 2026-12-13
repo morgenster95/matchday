@@ -17,6 +17,9 @@ Players can found and join clubs; clubs play the club leagues (League Two → On
 - While there are few clubs, all play in one pool; when enough exist (League Two 32), split into leagues with promotion/relegation.
 - Club matches use the free slots of the schedule (26 slots a day from 14 Dec 2026, see proto/schedule.js).
 
+## Fatigue (user, 13 Dec 2026)
+Fatigue is counted per match, not summed: a player who plays two matches in a day (nation + club) starts the second one with the fatigue reset, it does not add up.
+
 ## Mockup
 Screens (create, club page captain view, find a club, next match/table): shown to the user 13 Dec 2026 (not in the repo).
 
