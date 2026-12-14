@@ -8,7 +8,7 @@ Players can found and join clubs; clubs play the club leagues (League Two → On
 - Club is **Open** (anyone taps Join) or **Invite only** (invite code / link, e.g. HAWK-7Q2K); the captain can switch it and make a new code.
 - Name: 3-18 letters, unique, bad-word filter. Logo is built from presets (shield colour, stripe colour, icon): no image uploads.
 - One club at a time per player; switching clubs once every 7 days (not on matchdays). Players without a club can press "Join a club for me": the game puts them into a club with free spots that needs their position.
-- Entry to League Two: the player needs the existing condition (7 trainings + rating 55), the club needs 11 players.
+- Entry to League Two: the player needs rating 55 and 3 matches played (user 14. 12.: the 7 trainings are gone), the club needs 11 players.
 - Lineup: the game picks the best 11 by position from the club members (like the national team); real players only, missing spots are not filled for league play (11 are required).
 
 ## Fixtures
@@ -34,13 +34,13 @@ Screens (create, club page captain view, find a club, next match/table): shown t
 - Pairing: Swiss, by points then goal difference; no immediate rematch if avoidable; odd club out = rest (1 point), a club does not rest twice before the others. A club needs 11 members.
 - State: `state.clubLeague = { table, rounds (last 6) }`; web gets `world.clubLeague` (table + last 3 rounds). Club page and Clubs list show the table and the last club day.
 - Club matches give only a diary line (no coins, no stats, no fatigue) while the nations stay the main job; the match is not live in the viewer yet.
-- NOT built yet: watching a club match live/as a replay, the per-player entry condition (7 trainings + rating 55), splitting into League Two/One/Elite with promotion, coins and stats for club matches.
+- NOT built yet: watching a club match live/as a replay, the per-player entry condition (rating 55 + 3 matches), splitting into League Two/One/Elite with promotion, coins and stats for club matches.
 
 ## Divisions and seasons (built 13 Dec 2026, user: "2 týdny, mince minimálně stejně jako národní, stačí 11 hráčů")
 - Divisions: League Two (every new club starts here) -> League One -> Elite League. Each division has its own Swiss pairing and table.
 - A season = 2 weeks = 6 club days (Tue/Thu/Sat). At the end: **every club with 2.0 or more points per match goes up, every club with 0.6 or less goes down (user 13. 12.; at most half of a division each way, so not only two clubs move)**, **only in a division with 6+ clubs** (`MIN_DIV`, `MOVE`). Then every table starts at 0 (`endSeason` in `engine/clubleague.js`, past champions in `clubLeague.seasons`).
 - Coins: the same pay as a national match (`rewards`: win 25, draw 15, loss 10, goal 8, assist 5, clean sheet 6, MOTM 10) times the division multiplier (`LEAGUE_PAY`: two 1.5, one 2, elite 3); +30 coins for every member of a promoted club. A diary line for every member.
-- Entry: only 11 players per club (the 7 trainings + rating 55 condition does NOT apply to club members, user's decision).
+- Entry: only 11 players per club (the per-player League Two condition, rating 55 + 3 matches, does NOT apply to club members, user's decision).
 - "7 trainings" in the game = days on which the player commented TRAIN under a training post (`p.trainings`), not coins spent on skills.
 - Web: Clubs list and club page show the divisions (promotion ▲ / relegation ▼ marks), season progress and the last club day. Leaderboards and scorers show the club crest and name next to the flag.
 

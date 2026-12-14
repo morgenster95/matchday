@@ -586,7 +586,7 @@ const CLUBS = ['Harbour Rovers', 'Northgate FC', 'Red Mill United', 'Ironbridge 
 const PYR = [
   { k: 'elite', clubs: 8, need: 'Top 2 of League One' },
   { k: 'one', clubs: 16, need: 'Top 4 of League Two' },
-  { k: 'two', clubs: 32, need: '7 trainings + rating 55' },
+  { k: 'two', clubs: 32, need: 'Rating 55 + 3 matches played' },
   { k: 'cup', clubs: teams.length, need: 'Everyone starts here. Claim a player.' },
 ];
 const TASKS = [
@@ -599,7 +599,7 @@ const TASKS = [
 function sample(p, add) { const s = {}; for (const k in p.stats) s[k] = Math.min(99, p.stats[k] + ((k === 'gk' || k === 'ref' || k === 'dist') && p.pos !== 'GK' ? 0 : add)); return { ...p, stats: s }; }
 function leaguesView() {
   const p = ME || { handle: 'you', nation: 'BRA', pos: 'FWD', apps: 0, stats: { pace: 44, shoot: 50, pass: 44, def: 44, gk: 20 } };
-  const steps = [['Train 7 days', LIVE ? (ME?.trainings || 0) : EMPTY ? 0 : 4, 7], ['Reach rating 55', rating(p), 55], ['Play 5 matches', Math.min(p.apps, 5), 5]];
+  const steps = [['Reach rating 55', rating(p), 55], ['Play 3 matches', Math.min(p.apps, 3), 3]];
   const done = steps.reduce((a, [, v, m]) => a + Math.min(1, v / m), 0) / steps.length;
   let h = `<a class="kbtn" href="#me" id="backBtn" style="display:inline-block;margin-bottom:8px">◀ Back</a><h3>Road to League Two</h3><div class="road">${cardHtml(p, { tier: 'cup' })}<div class="steps">`;
   for (const [t, v, m] of steps) h += `<div class="stp ${v >= m ? 'ok' : ''}"><span>${v >= m ? '✓' : '·'} ${t}</span><b>${Math.min(v, m)}/${m}</b><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
