@@ -97,6 +97,12 @@ async function main() {
       if (c.cmd === 'unpatron' && state.players[c.handle]) { const q = state.players[c.handle]; delete q.patron; if (q.perks) { delete q.perks.cel; delete q.perks.trail; delete q.perks.msgOk; } for (const it of SHOP) if (it.patron) { if ((it.look.hat && q.style?.hat === it.look.hat) || (it.look.bootBody && q.style?.bootBody === it.look.bootBody)) for (const k of Object.keys(it.look)) delete q.style[k]; } console.log(`🎗 @${c.handle} is no longer a patron`); }
       if (c.cmd === 'msgOk' && state.players[c.handle]?.perks?.msg) state.players[c.handle].perks.msgOk = c.ok !== false;   // approve (or reject: ok false) the LED message
       if (c.cmd === 'coins' && state.players[c.handle] && Number.isFinite(c.amount)) { state.players[c.handle].coins = (state.players[c.handle].coins || 0) + c.amount; console.log(`💰 @${c.handle}: ${c.amount > 0 ? '+' : ''}${c.amount} coins`); }   // owner gift or correction
+      if (c.cmd === 'trainPost' && c.mediaId) {   // a post that pays TRAIN once per player (user 14. 12.); retro: answer the TRAIN comments that were already seen
+        (state.trainPosts ||= []).includes(c.mediaId) || state.trainPosts.push(c.mediaId);
+        if (c.once) { (state.trainOncePosts ||= []).includes(c.mediaId) || state.trainOncePosts.push(c.mediaId); }
+        if (c.retro) (state.retroMedia ||= []).includes(c.mediaId) || state.retroMedia.push(c.mediaId);
+        console.log(`💪 train post ${c.mediaId}${c.once ? ' (once)' : ''}${c.retro ? ', retro' : ''}`);
+      }
       if (c.cmd === 'news') state.news.push({ day: state.day, kind: 'special', text: c.text });
       state.commandsDone.push(c.id);
     }
@@ -108,6 +114,7 @@ async function main() {
     for (const m of await mediaToPoll(state)) {
       try {
         for await (const c of comments(m.id, me.id)) {
+          if ((state.retroMedia || []).includes(m.id) && /train/i.test(c.text || '') && !(state.retroDone ||= []).includes(c.id)) { state.retroDone.push(c.id); state.seenComments = state.seenComments.filter((x) => x !== c.id); }   // TRAIN comments seen before the post was a training post
           if (state.seenComments.includes(c.id)) continue;
           const r = applyComment(state, c, NOW());
           if (!r) continue;

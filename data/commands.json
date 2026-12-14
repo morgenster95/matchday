@@ -1,1 +1,46 @@
-[{"id":"unsee-newnations-1","cmd":"unsee","suffixes":["124384","843518","180065"]},{"id":"start-bonus-1","cmd":"startBonus"},{"id":"enlist-quanlsts68-1","cmd":"enlist","handle":"quanlsts68","text":"Vietnam"},{"id":"coins-hodnepijumaloctu-1","cmd":"coins","handle":"hodnepijumaloctu","amount":5000},{"id":"patron-hodnepijumaloctu-legend-1","cmd":"patron","handle":"hodnepijumaloctu","level":"legend"},{"id":"patron-hodnepijumaloctu-chairman-1","cmd":"patron","handle":"hodnepijumaloctu","level":"chairman"}]
+[
+  {
+    "id": "unsee-newnations-1",
+    "cmd": "unsee",
+    "suffixes": [
+      "124384",
+      "843518",
+      "180065"
+    ]
+  },
+  {
+    "id": "start-bonus-1",
+    "cmd": "startBonus"
+  },
+  {
+    "id": "enlist-quanlsts68-1",
+    "cmd": "enlist",
+    "handle": "quanlsts68",
+    "text": "Vietnam"
+  },
+  {
+    "id": "coins-hodnepijumaloctu-1",
+    "cmd": "coins",
+    "handle": "hodnepijumaloctu",
+    "amount": 5000
+  },
+  {
+    "id": "patron-hodnepijumaloctu-legend-1",
+    "cmd": "patron",
+    "handle": "hodnepijumaloctu",
+    "level": "legend"
+  },
+  {
+    "id": "patron-hodnepijumaloctu-chairman-1",
+    "cmd": "patron",
+    "handle": "hodnepijumaloctu",
+    "level": "chairman"
+  },
+  {
+    "id": "trainpost-reel-train8",
+    "cmd": "trainPost",
+    "mediaId": "17920534008580988",
+    "once": true,
+    "retro": true
+  }
+]
