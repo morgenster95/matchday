@@ -4,7 +4,8 @@
 <style>
   html, body { margin: 0; overflow: hidden; background: #070a0e; }
   body { position: relative; width: 1080px; height: 1920px; font-family: 'Silkscreen', monospace; color: #eef0e6; }
-  .sc { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(#14325a, #08101f 75%); text-align: center; }
+  .sc { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(rgba(5,12,30,.7), rgba(5,12,30,.55) 45%, rgba(5,12,30,.75)); text-align: center; }
+  #bg { position: absolute; inset: 0; background: #0a3a1c; } #bg iframe { border: 0; width: 100%; height: 100%; }
   .sc.on { display: flex; }
   .pill { background: #ffd84a; color: #111; border: 6px solid #000; padding: 14px 34px 10px; font-size: 52px; letter-spacing: .1em; }
   h1 { font-size: 110px; line-height: 1.08; margin: 40px 40px 0; text-shadow: 0 8px 0 #000; letter-spacing: .05em; font-weight: 400; }
@@ -25,6 +26,7 @@
   #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9; }
 </style></head>
 <body>
+<div id="bg"></div>
 <div id="s1" class="sc"><span class="pill">1</span><h1>PICK A<br><span class="gold">COUNTRY</span></h1><div class="nat" id="nat"><b id="nc"></b><span id="nn"></span></div></div>
 <div id="s2" class="sc"><span class="pill">2</span><h1>JOIN A<br><span class="gold">CLUB</span></h1><div id="crest" style="margin-top:50px"></div><div class="btn" id="jb">JOIN</div><div class="dots" id="dots"></div></div>
 <div id="s3" class="sc"><span class="pill">3</span><h1><span class="gold">TRAIN</span></h1><div class="cm" id="cm"></div><div class="coin" id="coin" style="visibility:hidden"><i></i>+15 COINS</div><div class="url">PIXKICKER.APP</div></div>
@@ -37,8 +39,15 @@ const DUR = 8, T1 = 2.6, T2 = 5.2;
 window.REEL = { dur: DUR, fmt: 'v', clips: [], sfx: [], music: true, crowd: 0, musicGain: 0.5 };
 const N = [['BRA', 'BRAZIL', '#f2d22e', '#15612b'], ['ENG', 'ENGLAND', '#f2f2f2', '#c8202f'], ['JPN', 'JAPAN', '#2a55c9', '#f2f2f2'], ['ARG', 'ARGENTINA', '#8fc8f0', '#f2f2f2'], ['GER', 'GERMANY', '#f2f2f2', '#222a30'], ['ESP', 'SPAIN', '#d63a3a', '#f2d22e'], ['CZE', 'CZECHIA', '#d63a3a', '#23306b']];
 const HAWK = { shield: '#2c63d6', stripe: '#ffd84a', icon: 'anchor', pattern: 'fess' };
+let w = null;
+const load = () => new Promise((ok) => { const f = document.createElement('iframe');
+  f.src = '../proto/index.html?embed=1&rec=1&nosay=1&arch=2026-12-13&m=2&liveAt=420&style=cute20&v=cute20&portrait=1';
+  f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); x.__sfx = []; ok(x); }; wait(); };
+  $('#bg').appendChild(f); });
 const show = (id) => { for (const e of document.querySelectorAll('.sc')) e.classList.toggle('on', e.id === id); };
-window.__frame = async (t) => {
+window.__frame = async (t, dt = 1 / 30) => {
+  if (!w) w = await load();
+  w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw();
   show(t < T1 ? 's1' : t < T2 ? 's2' : 's3');
   if (t < T1) { const k = t, i = k < 1.7 ? Math.floor(k * 9) % N.length : N.length - 1, n = N[i]; const el = $('#nat');
     el.style.background = `linear-gradient(${n[2]} 0 62%, ${n[3]} 62%)`; el.style.color = n[2] === '#f2f2f2' || n[2] === '#f2d22e' || n[2] === '#8fc8f0' ? '#111' : '#fff';
@@ -50,6 +59,6 @@ window.__frame = async (t) => {
   const edge = [0, T1, T2].map((e) => Math.abs(t - e)).reduce((a, b) => Math.min(a, b));
   $('#fade').style.opacity = String(t > DUR - .3 ? (t - DUR + .3) / .3 : Math.max(0, 1 - edge * 10) * .7);
 };
-window.__flush = () => {};
+window.__flush = () => { if (w && w.__sfx) { window.REEL.sfx.push(...w.__sfx); w.__sfx = []; } };
 window.__ready = true;
 </script></body></html>
