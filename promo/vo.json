@@ -438,6 +438,20 @@
     26.5,
     "Founder Pass: five dollars, once. Pixkicker dot app."
    ]
+  ],
+  "n": [
+   [
+    0.3,
+    "Pick a country."
+   ],
+   [
+    2.9,
+    "Join a club."
+   ],
+   [
+    5.5,
+    "Train."
+   ]
   ]
  },
  "_note": "Voice chosen by the user 10. 12.: Ryan (en-GB-RyanNeural). Line starts are minimums, vo.py never overlaps sentences."
