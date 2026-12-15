@@ -231,6 +231,7 @@ function playerView(handle) {
   if (ME && p.handle === ME.handle) { location.replace('#me'); return; }   // your own player: straight to your card with training and shop
   let h = `<a class="kbtn" href="${fromMatch != null ? '#match/' + fromMatch : '#nations/' + p.nation}" style="display:inline-block;margin-bottom:8px">◀ ${fromMatch != null ? 'Back to match' : esc(nm(p.nation))}</a><div class="mehead">${cardHtml(p, { tier: 'cup', big: true })}<div>
     <div class="badges">${p.perk === 'armband' ? '<span>Captain</span>' : ''}${p.claimed ? '<span>Claimed</span>' : ''}<span>${p.apps} apps</span><span>${p.goals} goals</span><span>${p.assists} assists</span>${p.patron ? `<span>🎗 ${LVN[p.patron] || 'PATRON'}</span>` : ''}</div>
+    <div style="margin-top:8px">${clubTag(p) ? '<b>Club:</b>' + clubTag(p) : '<span class="dim small">No club yet</span>'}</div>
     ${p.injured ? '<p class="live">INJURED ' + p.injured + ' days</p>' : ''}<div style="margin-top:6px">${formHtml(p.form)}</div>
 </div></div>`;
   h += `<h2>Season statistics</h2>${statTiles(p)}<h2>Skills</h2><div class="card">`;
@@ -705,6 +706,7 @@ function find() {
   const nat = Object.keys(NATIONS).find((c) => NATIONS[c].name.toLowerCase() === v || c.toLowerCase() === v);
   const p = nat ? null : allPlayers.find((x) => x.handle.toLowerCase() === v) || allPlayers.find((x) => x.handle.toLowerCase().includes(v));
   const code = nat || p?.nation;
+  if (p) { $('#find').value = ''; location.hash = `player/${p.handle}`; return; }   // a player name opens the player directly
   if (!code) { $('#find').value = ''; $('#find').placeholder = 'Nobody found. Try another name'; return; }
   const slot = slots.findIndex((i) => matches[i].h === code || matches[i].a === code);
   if (slot >= 0 && statusOf(slot) !== 'next') show(slot);
