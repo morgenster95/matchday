@@ -136,19 +136,20 @@ export function overall(p) {
 
 // Picks the XI: fit players with the best overall minus fatigue; missing places
 // are filled by AI reserves (like the grey vacant posts in Fronta).
-export function pickXI(squad, nation = squad[0]?.nation || '???') {
+export function pickXI(squad, nation = squad[0]?.nation || '???', keep = false) {   // keep (lock flag): a patron always starts, and is never taken off (see the substitutions below)
+  const pri = (p) => (keep && p.patron ? 1000 : 0);
   const level = squad.length ? WORLD.reserve : WORLD.aiOnly;
   const xi = [], used = new Set(), gaps = [];
   for (const pos of POS) {
     const fit = squad
       .filter((p) => p.pos === pos && !p.injured)
-      .sort((a, b) => (overall(b) - b.fatigue * 8 + (b.act || 0)) - (overall(a) - a.fatigue * 8 + (a.act || 0)));
+      .sort((a, b) => (overall(b) - b.fatigue * 8 + (b.act || 0) + pri(b)) - (overall(a) - a.fatigue * 8 + (a.act || 0) + pri(a)));
     const need = XI_SHAPE[pos];
     for (let i = 0; i < need; i++) { if (fit[i]) { xi.push(fit[i]); used.add(fit[i]); } else { gaps.push([xi.length, pos, i + 1]); xi.push(null); } }
   }
   // A real player always plays: when a position has too few players, a real player left over from another position fills the gap
   // (out of position, the closest position first; a real keeper may play outfield, but only a real keeper plays in goal). Only a missing player is a computer stand-in.
-  const left = squad.filter((p) => !used.has(p) && !p.injured).sort((a, b) => (overall(b) - b.fatigue * 8 + (b.act || 0)) - (overall(a) - a.fatigue * 8 + (a.act || 0)));
+  const left = squad.filter((p) => !used.has(p) && !p.injured).sort((a, b) => (overall(b) - b.fatigue * 8 + (b.act || 0) + pri(b)) - (overall(a) - a.fatigue * 8 + (a.act || 0) + pri(a)));
   for (const [k, pos, n] of gaps) {
     let best = -1;
     if (pos !== 'GK') left.forEach((p, i) => { const d = Math.abs(POS.indexOf(p.pos) - POS.indexOf(pos)); if (best < 0 || d < Math.abs(POS.indexOf(left[best].pos) - POS.indexOf(pos))) best = i; });
@@ -182,8 +183,8 @@ export const TUNE = {
 };
 
 export function playMatch(home, away, rng, tune = TUNE) {
-  const H = { ...home, xi: home.xi || pickXI(home.squad, home.code) };
-  const A = { ...away, xi: away.xi || pickXI(away.squad, away.code) };
+  const H = { ...home, xi: home.xi || pickXI(home.squad, home.code, home.keep) };
+  const A = { ...away, xi: away.xi || pickXI(away.squad, away.code, away.keep) };
   H.str = teamStrength(H.xi, home.squad.length || 0);
   A.str = teamStrength(A.xi, away.squad.length || 0);
   const formH = Math.exp(rng.normal() * tune.form);

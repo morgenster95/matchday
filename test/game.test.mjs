@@ -310,13 +310,13 @@ test('TRAIN once-posts: every such post pays once per player, next to the daily 
   assert.equal(st.players.bob.coins, c0 + 4 * TRAIN_COINS);
 });
 
-test('keep: a patron in the XI is never substituted off when the lock says keep (locks without it rotate him as before)', async () => {
+test('keep: a patron always starts and is never substituted off when the lock says keep (locks without it as before)', async () => {
   const { playMatch, makeRng, makePlayer, POS, XI_SHAPE } = await import('../sim/match.js');
-  const sq = (code, seed, patronAt) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < XI_SHAPE[pos]; k++) { const p = makePlayer(makeRng(seed + ++i), `${code}${i}`, code, pos); if (i === patronAt) p.patron = 'founder'; out.push(p); } for (let j = 0; j < 40; j++) out.push(makePlayer(makeRng(seed + 900 + j), `${code}b${j}`, code, POS[j % POS.length])); return out; };
+  const sq = (code, seed, patronAt) => { const out = []; let i = 0; for (const pos of POS) for (let k = 0; k < XI_SHAPE[pos]; k++) { const p = makePlayer(makeRng(seed + ++i), `${code}${i}`, code, pos); out.push(p); } for (let j = 0; j < 40; j++) out.push(makePlayer(makeRng(seed + 900 + j), `${code}b${j}`, code, POS[j % POS.length])); if (patronAt) { const b = out.find((p) => p.handle === `${code}b${patronAt}`); b.patron = 'founder'; b.stats = { pace: 20, shoot: 20, pass: 20, def: 20, gk: 20 }; b.pos = 'MID'; } return out; };   // the patron is a weak bench player
   for (let s = 1; s <= 20; s++) {
-    const run = (keep) => playMatch({ code: 'BRA', v3: true, v4: true, subs: true, keep, squad: sq('BRA', 1, 5) }, { code: 'ENG', v3: true, v4: true, subs: true, squad: sq('ENG', 50, 0) }, makeRng(s));
+    const run = (keep) => playMatch({ code: 'BRA', v3: true, v4: true, subs: true, keep, squad: sq('BRA', 1, 7) }, { code: 'ENG', v3: true, v4: true, subs: true, squad: sq('ENG', 50, 0) }, makeRng(s));
     const a = run(false), b = run(true);
-    assert.ok(!b.subs.some((e) => e.player === 'BRA5'), 'the patron stays on'); if (s === 1) assert.ok(a.subs.some((e) => e.player === 'BRA5'), 'without keep he rotates off');
+    assert.ok(b.xi[0].some((p) => p.handle === 'BRAb7'), 'a patron always starts, even when weak'); assert.ok(!b.subs.some((e) => e.player === 'BRAb7'), 'and is never taken off'); assert.ok(!a.xi[0].some((p) => p.handle === 'BRAb7'), 'without keep a weak bench player does not start');
   }
 });
 
