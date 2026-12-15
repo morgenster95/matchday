@@ -42,5 +42,11 @@
     "mediaId": "17920534008580988",
     "once": true,
     "retro": true
+  },
+  {
+    "id": "patron-haamsamyt-founder-1",
+    "cmd": "patron",
+    "handle": "haamsamyt",
+    "level": "founder"
   }
 ]
