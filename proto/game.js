@@ -75,7 +75,7 @@ const tnm = (c) => (c[0] === '~' ? NATIONS[c]?.name || c : c);
 // (world data, refreshed by the loop every ~5 min), and for the signed-in owner his own pending order at once (window.__myPerks of the page around the viewer)
 const CURLOOK = (() => { const m = {}; for (const q of WORLD_DATA?.players || []) if (q.patron || q.perks) m[q.handle] = { patron: q.patron, perks: q.perks || {} }; return m; })();
 const myPerks = () => { try { return window.parent !== window ? window.parent.__myPerks || null : null; } catch (e) { return null; } };
-function lookOf(p) {
+function perkLook(p) {
   if (p.ai) return p;
   const cur = CURLOOK[p.handle], mine = ME_H && p.handle === ME_H ? myPerks() : null;
   if (!cur && !mine) return p;
@@ -87,7 +87,7 @@ function startMatch(idx, highlights, liveStart = null) {
   const actors = [];
   for (const ti of [0, 1]) {
     m.xi[ti].forEach((p0, slot) => {
-      const p = lookOf(p0), hh = hash(p.handle);
+      const p = perkLook(p0), hh = hash(p.handle);
       const label = p.ai || ANON ? `${tag(ti ? a : h)} ${slot + 1}` : p.handle;   // anon=1: public demo, no made-up handles
       const base = FORM[slot];
       const x = ti === 0 ? base[0] : 105 - base[0];
@@ -718,6 +718,8 @@ function phaseSteps(ph) {
 // ---------- simulation tick ----------
 // camera: eases toward the ball (or the trick star), once per simulation step so it moves together with the players
 function camStep(real) {
+  const fol = window.__follow && byHandle(window.__follow);   // proof videos only: the camera stays with one player
+  if (fol) { const k = 1 - Math.pow(0.9, real * 60); S.cam.z = 2; S.cam.x += (px(fol.x) - S.cam.x) * k; S.cam.y += (py(fol.y) - 6 * G - S.cam.y) * k; return; }
   const star = S.actors.find((q) => q.trick);
   if (star) { const k = 1 - Math.pow(0.9, real * 60);
     let sx = px(star.x); if (PORTRAIT) { const gx = goalX(star.ti); if (Math.abs(gx - star.x) < 24) sx = px((star.x + gx) / 2); }   // phone: keep the goal in the picture (the star in the middle of a narrow window hid it)
