@@ -380,6 +380,8 @@ function withOrders(p) {
   for (const o of waiting) applyOrder(v, o, DAY);
   return { v, waiting };
 }
+// the viewer (an iframe of this page) shows the owner's own pending perk orders at once
+Object.defineProperty(window, '__myPerks', { get() { try { return ME && isOwner() ? withOrders(ME).v.perks || null : null; } catch (e) { return null; } } });
 function say(t, bad) { const e = $('#accMsg'); if (e) { e.textContent = t; e.className = bad ? 'live small' : 'pending'; } }
 async function doSignIn() {
   if (acc.inApp()) {
@@ -476,6 +478,7 @@ function patronBox(v) {
   let h = `<h2>🎗 Patron perks</h2><div class="card ${pat ? '' : 'plock'}">`;
   if (!pat) h += `<p class="dim" style="margin:0 0 8px">Founder Pass, $5 once and yours forever: every goal celebration and boot trail, gold boots, hats, a gold card frame and the 🎗 ribbon next to your name everywhere. Looks only, they never change a match. Tap an option to see a preview.</p><a class="kbtn patbtn" href="${PATREON}" target="_blank" rel="noopener">🎗 GET THE FOUNDER PASS</a><p class="dim small" style="margin:6px 0 8px">After you buy it, send your Instagram name to us in a private message on Patreon. We switch your perks on within a day.</p>`;
   else h += `<p style="margin:0 0 8px"><b>${LVN[pat]}</b> · thank you! Pick your looks. Only looks, nothing changes in the match.</p>${top || pat === 'founder' ? '' : `<a class="kbtn patbtn small" href="${PATREON}" target="_blank" rel="noopener">⬆ GET THE FOUNDER PASS</a>`}`;
+  if (pat) h += `<div class="card" style="margin:0 0 10px;padding:10px 12px"><b>How it works</b><p class="dim small" style="margin:6px 0 0">Tap a look and it is saved at once. You see it in your own match view right away, everyone else within about 5 minutes.<br>The boot trail shows while you run on the pitch. The celebration shows when you score.<br>In a nation with many players everybody gets a turn, so you may play only part of a match. You can only be seen while you are on the pitch.</p></div>`;
   h += row('cel', 'Goal celebration') + row('trail', 'Boot trail');
   h += `<div class="prow"><b>Card frame</b><div class="chips"><button class="chip ${perks.frame !== 'off' ? 'on' : ''}" data-perk="frame:" ${pat ? '' : 'disabled'}>On</button><button class="chip ${perks.frame === 'off' ? 'on' : ''}" data-perk="frame:off" ${pat ? '' : 'disabled'}>Off</button></div></div>`;
   h += `<div class="prow"><b>Message on the LED boards</b>${top ? '' : '<p class="dim small" style="margin:4px 0">🎗 CHAIRMAN only: your own message scrolls on the stadium boards.</p>'}<input id="ledIn" maxlength="40" placeholder="${top ? 'up to 40 letters, numbers, . , ! ? - :' : 'for Chairman'}" value="${(perks.msg || '').replace(/"/g, '')}" ${top ? '' : 'disabled'} style="width:100%"><button class="kbtn" id="ledGo" ${top ? '' : 'disabled'} style="margin-top:6px">Send message</button>` +

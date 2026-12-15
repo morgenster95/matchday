@@ -71,13 +71,23 @@ function awayKit(home, away) {
 // club matches use pseudo nation codes ('~club-id', see demo.js): a short tag for the scoreboard, the full name for the commentary
 const tag = (c) => (c[0] === '~' ? (NATIONS[c]?.name || c).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() : c);
 const tnm = (c) => (c[0] === '~' ? NATIONS[c]?.name || c : c);
+// patron looks are cosmetic: a locked match keeps the squads as they were, but the boot trail and the celebration shown are the CURRENT ones
+// (world data, refreshed by the loop every ~5 min), and for the signed-in owner his own pending order at once (window.__myPerks of the page around the viewer)
+const CURLOOK = (() => { const m = {}; for (const q of WORLD_DATA?.players || []) if (q.patron || q.perks) m[q.handle] = { patron: q.patron, perks: q.perks || {} }; return m; })();
+const myPerks = () => { try { return window.parent !== window ? window.parent.__myPerks || null : null; } catch (e) { return null; } };
+function lookOf(p) {
+  if (p.ai) return p;
+  const cur = CURLOOK[p.handle], mine = ME_H && p.handle === ME_H ? myPerks() : null;
+  if (!cur && !mine) return p;
+  return { ...p, ...(cur ? { patron: cur.patron } : {}), perks: { ...(cur ? cur.perks : p.perks || {}), ...(mine || {}) } };
+}
 function startMatch(idx, highlights, liveStart = null) {
   const mx = matches[idx], h = !mx.m && mx.fmH ? mx.fmH : mx.h, a = !mx.m && mx.fmA ? mx.fmA : mx.a, m = mx.m || mx.fm;
   const rng = makeRng(900 + idx);
   const actors = [];
   for (const ti of [0, 1]) {
-    m.xi[ti].forEach((p, slot) => {
-      const hh = hash(p.handle);
+    m.xi[ti].forEach((p0, slot) => {
+      const p = lookOf(p0), hh = hash(p.handle);
       const label = p.ai || ANON ? `${tag(ti ? a : h)} ${slot + 1}` : p.handle;   // anon=1: public demo, no made-up handles
       const base = FORM[slot];
       const x = ti === 0 ? base[0] : 105 - base[0];

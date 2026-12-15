@@ -210,7 +210,7 @@ export function playMatch(home, away, rng, tune = TUNE) {
           const b = bench[0]; let best = -1, bk = null;
           occ[ti].forEach((hist, k) => {
             const cur = hist.at(-1), pos = T.xi[k].pos;
-            if (cur.p.ai || (v3 && cur.m === minute) || (pos === 'GK' && !(minute === 46 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
+            if (cur.p.ai || (home.keep && cur.p.patron) || (v3 && cur.m === minute) || (pos === 'GK' && !(minute === 46 && b.pos === 'GK'))) return;   // a keeper only changes at half time, for another keeper
             const key = dist(b.pos, pos) * 1000 + cur.m;   // closest position first, then who has been on the pitch longest
             if (best < 0 || key < best) { best = key; bk = k; }
           });
