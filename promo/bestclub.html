@@ -74,8 +74,8 @@ const real = (slot) => new Set(A.slots[slot].result.xi.flat());
 // ---- the clips: the best moments of the day, in the order they were played (the day's story) ----
 // a clip starts a little before the moment and runs until the play is over (a goal needs the build-up, the shot and the celebration)
 const LEN = { goal: 11, save: 10, miss: 10, red: 8, offside: 6, tackle: 7, yellow: 7 }, LEAD = 2.5;
-const WANT = [['GEO', 'GTM', 'temostar09', 45], ['PHL', 'PSE', 'taym_abuzariba', 66], ['MNG', 'NZL', 'arzyki35', 85], ['IND', 'IRL', 'kishore_anton_soris17', 80]];   // the approved picks (16 Dec): bicycle kick, chip equaliser, hat-trick, saved penalty
-const ALL = highlightsOf(A.slots, 300), cands = WANT.map((w) => ALL.find((h) => h.h === w[0] && h.a === w[1] && h.minute === w[3] && (h.player || h.keeper) === w[2])).filter(Boolean);
+const WANT = [['GEO', 'GTM', 'temostar09', 45, 751.0, 7.0, 0], ['PHL', 'PSE', 'taym_abuzariba', 66, 1285.0, 6.5, 1], ['MNG', 'NZL', 'arzyki35', 85, 1596.0, 6.5, 1], ['IND', 'IRL', 'kishore_anton_soris17', 80, 1514.0, 7.5, 1]];   // approved picks (16 Dec) with the measured window [start on the match clock, length, attacking team]: the shot, the goal / save and the reaction all inside it
+const ALL = highlightsOf(A.slots, 300), cands = WANT.map((w) => { const h = ALL.find((x) => x.h === w[0] && x.a === w[1] && x.minute === w[3] && (x.player || x.keeper) === w[2]); if (h) h.fix = [w[4], w[5], w[6]]; return h; }).filter(Boolean);
 const LENS = [5.5, 5.5, 5.5, 6];   // fixed clip lengths: the narration is timed to them
 const clips = []; let T = 0;
 const PAT = true;
@@ -101,8 +101,7 @@ async function clean(c) {
 for (const h of cands) {
   if (clips.length >= N) break;
   if (clips.some((c) => c.h.slot === h.slot)) continue;   // one clip per match: three different games
-  const len = LENS[clips.length], c = { h, len, start: Math.max(0, h.t - LEAD) };
-  const r = h.type === 'save' ? null : await sceneAt(DATE, h, { portrait: FMT === 'v' }); if (h.type === 'save') { c.origin = Math.max(0, h.t - 14); c.start = Math.max(c.origin, h.t - 4); } else { if (!r) continue; c.origin = r.origin; c.start = Math.max(r.origin, r.at - 3.8); }
+  const c = { h, len: h.fix[1], start: h.fix[0], origin: Math.max(0, h.t - 14) };
   if (await clean(c)) clips.push(c); else console.log('skipped (ball jumps):', h.h, h.a, h.minute);
 }
 for (const [ci, c] of clips.entries()) { if (ci === 1) { PS = T; T += INTRO; } c.from = T; c.to = T + c.len; T += c.len; }   // hook clip first, then the patron looks
@@ -128,7 +127,7 @@ function load(c) {
     if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx);
     const f = ifr();
     f.src = `../proto/index.html?embed=1&rec=1&nosay=1&arch=${DATE}&m=${c.h.slot}&liveAt=${(c.origin ?? c.start).toFixed(2)}&style=cute20&v=cute20${FMT === 'v' ? '&portrait=1' : ''}`;
-    f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); if (c.origin !== undefined) { const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60); } x.__sfx = []; ok(x); }; wait(); };
+    f.onload = () => { const x = f.contentWindow; const wait = () => { if (!x.__tick) return setTimeout(wait, 50); x.__goalCam = { from: c.start - 1.5, to: c.start + c.len + 1, team: c.h.fix ? c.h.fix[2] : 0 }; if (c.origin !== undefined) { const S = x.__state(); for (let i = 0; i < 60 * 40 && S.el < c.start; i++) x.__tick(1 / 60); } x.__sfx = []; ok(x); }; wait(); };
     $('#stage').innerHTML = ''; $('#stage').appendChild(f);
   });
 }
@@ -186,7 +185,7 @@ window.__frame = async (t, dt = 1 / 30) => {
   $('#intro').classList.remove('on'); $('#outro').classList.toggle('on', t >= T && t < T + RES); $('#pat').classList.toggle('on', PAT && t >= T + RES);
   if (c !== cur) { cur = c; if (c) { w = await load(c); $('#lt').innerHTML = lower(c.h); $('#count').textContent = `${clips.indexOf(c) + 1} / ${clips.length}`; } else { if (w && w.__sfx) window.REEL.sfx.push(...w.__sfx); w = null; $('#stage').innerHTML = ''; $('#count').textContent = ''; } }
   if (c && w) { w.__vt = t; w.__tick(dt / 2); w.__tick(dt / 2); w.__redraw(); }
-  { const hk = $('#hook'); hk.style.display = t < 4.2 ? 'block' : 'none'; hk.style.opacity = String(Math.min(1, t * 6, (4.2 - t) * 5)); hk.style.transform = `scale(${1 + Math.max(0, .25 - t) * .8})`; }
+  { const hk = $('#hook'); hk.style.display = t < 2.2 ? 'block' : 'none'; hk.style.opacity = String(Math.min(1, t * 6, (2.2 - t) * 5)); hk.style.transform = `scale(${1 + Math.max(0, .25 - t) * .8})`; }
   $('#chip').style.display = c ? 'block' : 'none'; $('#count').style.display = c ? 'block' : 'none';
   const k = c ? t - c.from : 9, left = c ? c.to - t : 9;
   $('#lt').style.opacity = c ? String(Math.max(0, Math.min(1, Math.min((k - 0.4) * 4, left * 4)))) : '0';

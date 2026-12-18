@@ -719,6 +719,9 @@ function phaseSteps(ph) {
 // camera: eases toward the ball (or the trick star), once per simulation step so it moves together with the players
 function camStep(real) {
   const fol = window.__follow && byHandle(window.__follow);   // proof videos only: the camera stays with one player
+  const gc = window.__goalCam;   // reel only (promo pages): in this match-clock window the camera frames the ball and the goal close up, so the goal, the net and the keeper are easy to see
+  if (gc && S.el >= gc.from && S.el <= gc.to) { const k = 1 - Math.pow(0.9, real * 60), b = S.ball, bx = b.mode === 'screen' && b.scr ? b.scr.x : px(b.x), by = b.mode === 'screen' && b.scr ? b.scr.y : py(b.y), gx = px(goalX(gc.team));
+    S.cam.z = 2; S.cam.x += ((bx + gx) / 2 - S.cam.x) * k; S.cam.y += (by - S.cam.y) * k; return; }
   if (fol) { const k = 1 - Math.pow(0.9, real * 60); S.cam.z = 2; S.cam.x += (px(fol.x) - S.cam.x) * k; S.cam.y += (py(fol.y) - 6 * G - S.cam.y) * k; return; }
   const star = S.actors.find((q) => q.trick);
   if (star) { const k = 1 - Math.pow(0.9, real * 60);
