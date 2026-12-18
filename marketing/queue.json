@@ -306,6 +306,25 @@
         "permalink": "https://www.instagram.com/stories/pixkicker/4052238081761966220",
         "at": "2026-12-14T21:41:15.269Z"
       }
+    },
+    {
+      "id": "reel-bestclub-1",
+      "type": "reel",
+      "files": [
+        "pixkicker_bestclub.mp4"
+      ],
+      "publishAt": "2026-12-18T13:21:19.000Z",
+      "approved": "user 18. 12. 2026: 'nasad to' (best-of reel, goals and a penalty save of 16 Dec, results, build-a-club call, 39 s)",
+      "caption": "Best of the day: a bicycle kick, a chip over the keeper, a hat-trick and a saved penalty, all by real players. ⚽ 26 matches, 85 goals.\n\nNow build your own club: pick a crest and colours, invite friends, and with 11 players you play the club league.\n\nTab: Clubs. Free, no app: pixkicker.app\n\n#pixelart #football #soccer #indiegame #retrogaming"
+    },
+    {
+      "id": "story-reel-bestclub-1",
+      "type": "story",
+      "files": [
+        "pixkicker_bestclub.mp4"
+      ],
+      "publishAt": "2026-12-18T13:31:19.000Z",
+      "approved": "user 18. 12. 2026: 'nasad to' (best-of reel, goals and a penalty save of 16 Dec, results, build-a-club call, 39 s)"
     }
   ]
 }
