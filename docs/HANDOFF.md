@@ -40,3 +40,6 @@ Repo `morgenster95/matchday` (veřejné, push rovnou do `main`: `git pull --reba
 
 ## Důležité soubory
 `engine/game.js` (TRAIN, lock flags, applyComment), `engine/clubs.js`, `engine/clubleague.js`, `engine/shop.js`, `sim/match.js` (`pickXI`, `keep`), `proto/game.js` (viewer, `perkLook`), `proto/app.js` (web: `playerView`, `clubTag`, `find`, `meView`), `proto/demo.js`, `bot/poll.mjs`, `bot/publish.mjs`, `promo/*.html` + `tools/record-day.cjs` + `promo/vo.json` (klíče hlasu: l = clubs, m = founder, n = train8), workflows `founder.yml`, `clubs.yml`, `train8.yml`, `vo.yml`, `patreon.yml`, testy `test/game.test.mjs` (35 pass).
+
+## Pravidlo uživatele (22. 12.): reely best-of
+Do dalších best-of reelů NEDÁVAT pořád dokola bicycle kick (byl ve 4 reelech za sebou). Střídat: hlavičky, lob, střela zpoza vápna, volný kop, pozdní gól, hattrick, penalta, zákrok, červená karta. Výběr z `highlightsOf` filtrovat tak, aby se `trick === 'bicycle'` nepoužil, dokud ho uživatel nechce. Postup (vzor `promo/best21.html`, workflow `best21.yml`, voice klíč `q`): v archivu dne najít záběry, změřit okno na match clocku (probe: trik start, změna skóre), kamera `window.__goalCam` (team = `h.team`), snímky po 0,5 s, pak vo + render.
